@@ -20,6 +20,10 @@ jobs:
         with:
           components: rustfmt, clippy
 
+      # Caches the dependencies and build artifacts in target, keyed by Cargo.lock and the toolchain
+      - name: Cache Rust
+        uses: Swatinem/rust-cache@v2
+
       # A pinned version, setup-just needs a GitHub token that Gitea does not have
       - name: Install just
         run: curl --proto '=https' --tlsv1.2 -sSf https://just.systems/install.sh | bash -s -- --tag 1.59.0 --to /usr/local/bin
