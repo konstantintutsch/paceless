@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Fixed
+
+- The Docker image of the sync server builds and is published again, its registry cache reference was not lowercase
+
 ## [0.5.0] - 2026-11-18
 
 ### Added
