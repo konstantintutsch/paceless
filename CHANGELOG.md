@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-11-18
+
 ### Added
 
 - Mac app built from the mock-up: today's ordered task list next to a timeline of the time worked, a plan of the coming week, a focus screen with only the next task and its timer, statistics of the time worked per goal and goals with their weekly training sessions
