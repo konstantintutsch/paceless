@@ -1,21 +1,109 @@
 import { Theme } from "theme.slint";
-import { Store, Names } from "store.slint";
-import { GoalDot, Action, InlineInput } from "components.slint";
+import { Store, Routine, Names } from "store.slint";
+import { GoalDot, Action, DragTouch, DropLine } from "components.slint";
+import { RoutineEditor } from "routine.slint";
+
+component RoutineChip inherits Rectangle {
+    in property <Routine> routine;
+    in property <bool> selected;
+    in property <bool> lifted;
+    in property <int> drop-side;
+    // Window position of a drag in flight over the chip's day; the chip reports which half of it the pointer is over.
+    in property <bool> tracking;
+    in property <length> pointer-x;
+    out property <int> slot: !self.tracking
+        || self.pointer-x < self.absolute-position.x || self.pointer-x >= self.absolute-position.x + self.width
+        ? -1 : self.pointer-x < self.absolute-position.x + self.width / 2 ? 0 : 1;
+    callback drag-moved(x: length, y: length, dx: length, dy: length);
+    callback dropped;
+    callback clicked;
+    callback double-clicked;
+
+    opacity: root.lifted ? 0.35 : 1;
+
+    border-radius: 5px;
+    background: Theme.background;
+    border-width: 1px;
+    border-color: root.selected ? Theme.muted : Theme.border;
+
+    HorizontalLayout {
+        padding-left: 10px;
+        padding-right: 10px;
+        padding-top: 5px;
+        padding-bottom: 5px;
+        spacing: 8px;
+
+        GoalDot {
+            color: root.routine.color;
+        }
+
+        Text {
+            text: root.routine.title;
+            font-size: 16px;
+            color: Theme.text;
+        }
+
+        Text {
+            text: root.routine.summary == "" ? @tr("Weekly") : @tr("{}, next: {}", root.routine.summary, root.routine.next);
+            font-size: 14px;
+            color: Theme.muted;
+        }
+    }
+
+    DragTouch {
+        tapped => {
+            root.clicked();
+        }
+        double-clicked => {
+            root.double-clicked();
+        }
+        drag-moved(x, y, dx, dy) => {
+            root.drag-moved(x, y, dx, dy);
+        }
+        dropped => {
+            root.dropped();
+        }
+    }
+
+    DropLine {
+        width: 2px;
+        height: root.height;
+        sideways: true;
+        side: root.drop-side;
+        item-width: root.width;
+    }
+}
 
 // The week of recurring tasks, which become tasks on their day.
 export component PlanView inherits FocusScope {
-    // Selected day, its selected routine (-1 for none) and the edited one
+    // Selected day and its selected routine, -1 for none
     property <int> day: 0;
     property <int> routine: -1;
-    property <int> editing-day: -1;
-    property <int> editing-routine: -1;
     property <int> routines: Store.routine-week[self.day].routines.length;
+    // Recurring task in the editor, a new one without ID
+    property <bool> editing;
+    property <Routine> edited;
     // Adding a recurring task needs a goal
     callback need-goal;
 
+    // Dragging: the lifted chip, the pointer in window coordinates, where the grab started on the chip,
+    // and the slot it would land in.
+    property <int> drag-day: -1;
+    property <int> drag-index;
+    property <length> pointer-x;
+    property <length> pointer-y;
+    property <length> grab-x;
+    property <length> grab-y;
+    property <length> ghost-width;
+    property <length> ghost-height;
+    property <int> target-day: -1;
+    property <int> target-index;
+    // Dropping a chip next to itself changes nothing, so no line is shown there.
+    property <bool> target-moves: self.target-day >= 0 && !(self.target-day == self.drag-day && (self.target-index == self.drag-index || self.target-index == self.drag-index + 1));
+
     function stop-editing() {
-        self.editing-day = -1;
-        self.editing-routine = -1;
+        self.editing = false;
+        self.routine = Math.min(self.routine, self.routines - 1);
         self.focus();
     }
 
@@ -25,18 +113,63 @@ export component PlanView inherits FocusScope {
             self.need-goal();
             return;
         }
-        self.editing-day = self.day;
-        self.editing-routine = self.routine;
+        if (self.routine >= 0) {
+            self.edited = Store.routine-week[self.day].routines[self.routine];
+        } else {
+            self.edited = { weekday: Store.routine-week[self.day].weekday };
+        }
+        self.editing = true;
     }
 
     function remove() {
         if (self.routine >= 0) {
             Store.routine-remove(Store.routine-week[self.day].routines[self.routine].id);
-            self.routine = -1;
+            self.routine = Math.min(self.routine, self.routines - 2);
+        }
+    }
+
+    // Moves a routine from (day, index) to before (day, index) and selects it
+    function move-routine(from-day: int, from: int, to-day: int, to: int) {
+        Store.routine-move(Store.routine-week[from-day].weekday, from, Store.routine-week[to-day].weekday, to);
+        self.day = to-day;
+        // The target index counts the moved routine when it stays in its day.
+        self.routine = from-day == to-day && to > from ? to - 1 : to;
+    }
+
+    function reorder(by: int) {
+        let to = self.routine + by;
+        if (self.routine >= 0 && to >= 0 && to < self.routines) {
+            self.move-routine(self.day, self.routine, self.day, by > 0 ? to + 1 : to);
+        }
+    }
+
+    // Moves the selected routine to the end of another day
+    function move-to(day: int) {
+        if (self.routine >= 0 && day >= 0 && day < 7) {
+            self.move-routine(self.day, self.routine, day, Store.routine-week[day].routines.length);
         }
     }
 
     key-pressed(event) => {
+        if (self.editing) {
+            return reject;
+        }
+        if (event.modifiers.alt && event.text == Key.LeftArrow) {
+            self.reorder(-1);
+            return accept;
+        }
+        if (event.modifiers.alt && event.text == Key.RightArrow) {
+            self.reorder(1);
+            return accept;
+        }
+        if (event.modifiers.alt && event.text == Key.UpArrow) {
+            self.move-to(self.day - 1);
+            return accept;
+        }
+        if (event.modifiers.alt && event.text == Key.DownArrow) {
+            self.move-to(self.day + 1);
+            return accept;
+        }
         if (event.text == Key.LeftArrow) {
             self.routine = Math.max(-1, self.routine - 1);
             return accept;
@@ -87,12 +220,24 @@ export component PlanView inherits FocusScope {
             height: 10px;
         }
 
-        for day[i] in Store.routine-week: Rectangle {
+        for day[i] in Store.routine-week: row := Rectangle {
+            property <bool> hovered: root.drag-day >= 0
+                && root.pointer-x >= self.absolute-position.x && root.pointer-x < self.absolute-position.x + self.width
+                && root.pointer-y >= self.absolute-position.y && root.pointer-y < self.absolute-position.y + self.height;
+
+            // Entering a day aims at its end until the pointer is over one of its chips.
+            changed hovered => {
+                if (self.hovered) {
+                    root.target-day = i;
+                    root.target-index = day.routines.length;
+                }
+            }
+
             height: 54px;
             border-radius: Theme.radius;
             background: day.today ? Theme.surface : transparent;
-            border-width: i == root.day ? 1px : day.today ? 1px : 0;
-            border-color: i == root.day && root.routine < 0 ? Theme.muted : Theme.border;
+            border-width: self.hovered || i == root.day || day.today ? 1px : 0;
+            border-color: self.hovered && day.routines.length == 0 ? Theme.accent : i == root.day && root.routine < 0 ? Theme.muted : Theme.border;
 
             TouchArea {
                 clicked => {
@@ -122,7 +267,7 @@ export component PlanView inherits FocusScope {
                     vertical-alignment: center;
                 }
 
-                if day.routines.length == 0 && root.editing-day != i: Text {
+                if day.routines.length == 0: Text {
                     text: @tr("Nothing");
                     font-size: 16px;
                     color: Theme.border;
@@ -132,77 +277,77 @@ export component PlanView inherits FocusScope {
                 for routine[j] in day.routines: VerticalLayout {
                     alignment: center;
 
-                    if root.editing-day == i && root.editing-routine == j: InlineInput {
-                        width: 420px;
-                        text: routine.text;
-                        goal-id: routine.goal-id;
-                        placeholder: @tr("Recurring task, e.g. Quality: LT2 / VO2max");
-                        submit(text, goal) => {
-                            Store.routine-edit(routine.id, text, Store.goals[goal].id);
-                            root.stop-editing();
-                        }
-                        cancel => {
-                            root.stop-editing();
-                        }
-                    }
-
-                    if root.editing-day != i || root.editing-routine != j: Rectangle {
-                        border-radius: 5px;
-                        background: Theme.background;
-                        border-width: 1px;
-                        border-color: root.day == i && root.routine == j ? Theme.muted : Theme.border;
-
-                        HorizontalLayout {
-                            padding-left: 10px;
-                            padding-right: 10px;
-                            padding-top: 5px;
-                            padding-bottom: 5px;
-                            spacing: 8px;
-
-                            GoalDot {
-                                color: routine.color;
-                            }
-
-                            Text {
-                                text: routine.title;
-                                font-size: 16px;
-                                color: Theme.text;
-                            }
-
-                            Text {
-                                text: routine.variants == "" ? @tr("Weekly") : @tr("{}, next: {}", routine.variants, routine.next);
-                                font-size: 14px;
-                                color: Theme.muted;
+                    chip := RoutineChip {
+                        routine: routine;
+                        selected: root.day == i && root.routine == j;
+                        lifted: root.drag-day == i && root.drag-index == j;
+                        tracking: row.hovered;
+                        pointer-x: root.pointer-x;
+                        drop-side: !root.target-moves || root.target-day != i ? 0
+                            : root.target-index == j ? 1
+                            : root.target-index == j + 1 && j == day.routines.length - 1 ? 2 : 0;
+                        changed slot => {
+                            if (self.slot >= 0) {
+                                root.target-day = i;
+                                root.target-index = j + self.slot;
                             }
                         }
-
-                        TouchArea {
-                            clicked => {
-                                root.day = i;
-                                root.routine = j;
-                                root.focus();
+                        clicked => {
+                            root.day = i;
+                            root.routine = j;
+                            root.focus();
+                        }
+                        double-clicked => {
+                            root.day = i;
+                            root.routine = j;
+                            root.edit();
+                        }
+                        drag-moved(x, y, dx, dy) => {
+                            root.drag-day = i;
+                            root.drag-index = j;
+                            root.grab-x = x - dx;
+                            root.grab-y = y - dy;
+                            root.ghost-width = chip.width;
+                            root.ghost-height = chip.height;
+                            root.pointer-x = chip.absolute-position.x + x;
+                            root.pointer-y = chip.absolute-position.y + y;
+                        }
+                        dropped => {
+                            if (root.target-moves) {
+                                root.move-routine(root.drag-day, root.drag-index, root.target-day, root.target-index);
                             }
-                            double-clicked => {
-                                root.day = i;
-                                root.routine = j;
-                                root.edit();
-                            }
+                            root.drag-day = -1;
+                            root.target-day = -1;
+                            root.focus();
                         }
                     }
                 }
 
-                if root.editing-day == i && root.editing-routine < 0: VerticalLayout {
+                VerticalLayout {
                     alignment: center;
 
-                    InlineInput {
-                        width: 420px;
-                        placeholder: @tr("Recurring task, e.g. Quality: LT2 / VO2max");
-                        submit(text, goal) => {
-                            Store.routine-add(day.weekday, text, Store.goals[goal].id);
-                            root.stop-editing();
+                    Rectangle {
+                        width: 30px;
+                        height: 30px;
+                        border-radius: Theme.radius;
+                        background: add.has-hover ? Theme.hover : transparent;
+
+                        Path {
+                            width: 12px;
+                            height: 12px;
+                            viewbox-width: 14;
+                            viewbox-height: 14;
+                            commands: "M 7 1 L 7 13 M 1 7 L 13 7";
+                            stroke: Theme.muted;
+                            stroke-width: 1.5px;
                         }
-                        cancel => {
-                            root.stop-editing();
+
+                        add := TouchArea {
+                            clicked => {
+                                root.day = i;
+                                root.routine = -1;
+                                root.edit();
+                            }
                         }
                     }
                 }
@@ -231,11 +376,48 @@ export component PlanView inherits FocusScope {
             }
 
             if root.routine >= 0: Action {
+                key: "⌥↑↓←→";
+                label: @tr("Move");
+            }
+
+            if root.routine >= 0: Action {
                 key: "⌘⌫";
                 label: @tr("Delete");
                 clicked => {
                     root.remove();
                 }
+            }
+        }
+    }
+
+    if root.drag-day >= 0: RoutineChip {
+        x: root.pointer-x - root.absolute-position.x - root.grab-x;
+        y: root.pointer-y - root.absolute-position.y - root.grab-y;
+        width: root.ghost-width;
+        height: root.ghost-height;
+        routine: Store.routine-week[root.drag-day].routines[root.drag-index];
+        drop-shadow-blur: 18px;
+        drop-shadow-offset-y: 6px;
+        drop-shadow-color: #0000002a;
+    }
+
+    if root.editing: Rectangle {
+        background: #00000038;
+
+        TouchArea {
+            clicked => {
+                root.stop-editing();
+            }
+        }
+
+        RoutineEditor {
+            x: (parent.width - self.width) / 2;
+            y: (parent.height - self.height) / 2;
+            width: Math.min(parent.width - 64px, 560px);
+            height: self.preferred-height;
+            routine: root.edited;
+            close => {
+                root.stop-editing();
             }
         }
     }

@@ -22,7 +22,13 @@ pub struct Routine {
 }
 
 impl Routine {
-    pub fn new(goal_id: String, weekday: i16, text: &str, position: i32) -> Self {
+    pub fn new<S: AsRef<str>>(
+        goal_id: String,
+        weekday: i16,
+        title: &str,
+        variants: &[S],
+        position: i32,
+    ) -> Self {
         let mut routine = Routine {
             id: Uuid::new_v4().to_string(),
             goal_id,
@@ -35,7 +41,7 @@ impl Routine {
             deleted: false,
             dirty: true,
         };
-        routine.set_text(text);
+        routine.set(title, variants);
 
         routine
     }
@@ -44,22 +50,11 @@ impl Routine {
         self.variants.lines().collect()
     }
 
-    /// Title and variants as typed: `Quality: LT2 / VO2max`
-    pub fn text(&self) -> String {
-        match self.variants.is_empty() {
-            true => self.title.clone(),
-            false => format!("{}: {}", self.title, self.variants().join(" / ")),
-        }
-    }
-
-    pub fn set_text(&mut self, text: &str) {
-        let (title, variants) = match text.split_once(':') {
-            Some((title, variants)) => (title, variants),
-            None => (text, ""),
-        };
+    /// Sets the title and the variants, leaving out empty ones
+    pub fn set<S: AsRef<str>>(&mut self, title: &str, variants: &[S]) {
         let variants: Vec<&str> = variants
-            .split('/')
-            .map(str::trim)
+            .iter()
+            .map(|variant| variant.as_ref().trim())
             .filter(|variant| !variant.is_empty())
             .collect();
 
@@ -130,17 +125,16 @@ mod tests {
     use super::*;
 
     #[test]
-    fn variants_are_parsed_from_the_text() {
-        let routine = Routine::new(String::new(), 3, " Quality : LT2 / VO2max /", 0);
+    fn titles_and_variants_are_trimmed() {
+        let routine = Routine::new(String::new(), 3, " Quality ", &[" LT2", "", "VO2max "], 0);
 
         assert_eq!(routine.title, "Quality");
         assert_eq!(routine.variants(), ["LT2", "VO2max"]);
-        assert_eq!(routine.text(), "Quality: LT2 / VO2max");
     }
 
     #[test]
     fn variants_alternate() {
-        let mut routine = Routine::new(String::new(), 3, "Quality: LT2 / VO2max", 0);
+        let mut routine = Routine::new(String::new(), 3, "Quality", &["LT2", "VO2max"], 0);
         routine.next_variant = 1;
 
         assert_eq!(routine.task_title(0), "Quality: VO2max");
@@ -149,14 +143,14 @@ mod tests {
 
     #[test]
     fn routines_without_variants_keep_their_title() {
-        let routine = Routine::new(String::new(), 1, "Easy Run", 0);
+        let routine = Routine::new(String::new(), 1, "Easy Run", &[] as &[&str], 0);
 
         assert_eq!(routine.task_title(5), "Easy Run");
     }
 
     #[test]
     fn task_ids_depend_on_routine_and_day() {
-        let routine = Routine::new(String::new(), 1, "Easy Run", 0);
+        let routine = Routine::new(String::new(), 1, "Easy Run", &[] as &[&str], 0);
         let day = NaiveDate::from_ymd_opt(2026, 11, 17).unwrap();
 
         assert_eq!(routine.task_id(day), routine.task_id(day));

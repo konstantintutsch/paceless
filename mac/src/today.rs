@@ -137,7 +137,8 @@ mod tests {
         let routine = Routine::new(
             goal.id.clone(),
             weekday(day(19)),
-            "Quality: LT2 / VO2max",
+            "Quality",
+            &["LT2", "VO2max"],
             0,
         );
         routines::save(conn, routine).unwrap();
@@ -156,7 +157,7 @@ mod tests {
         let conn = &mut connection();
         let goal = Goal::new("Training".into(), "#b8876c".into(), 0);
         goals::save(conn, goal.clone()).unwrap();
-        let routine = Routine::new(goal.id, weekday(day(19)), "Quality: LT2 / VO2max", 0);
+        let routine = Routine::new(goal.id, weekday(day(19)), "Quality", &["LT2", "VO2max"], 0);
         routines::save(conn, routine).unwrap();
 
         prepare(conn, day(19)).unwrap();

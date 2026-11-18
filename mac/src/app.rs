@@ -1,6 +1,6 @@
 use chrono::{DateTime, Datelike, Duration, Local, NaiveDate, NaiveDateTime, Timelike, Utc};
 use diesel::prelude::*;
-use slint::{ComponentHandle, Model, ModelRc, VecModel};
+use slint::{ComponentHandle, Model, ModelRc, SharedString, VecModel};
 use std::cell::{OnceCell, RefCell};
 use std::collections::HashMap;
 use std::rc::Rc;
@@ -453,13 +453,20 @@ impl App {
                                     let goal = goals.get(routine.goal_id.as_str());
                                     Routine {
                                         id: routine.id.as_str().into(),
-                                        text: routine.text().into(),
                                         title: routine.title.as_str().into(),
                                         goal_id: routine.goal_id.as_str().into(),
                                         color: goal
                                             .map(|goal| color(&goal.color))
                                             .unwrap_or_default(),
-                                        variants: routine.variants().join(" / ").into(),
+                                        weekday: routine.weekday as i32,
+                                        variants: model(
+                                            routine
+                                                .variants()
+                                                .into_iter()
+                                                .map(SharedString::from)
+                                                .collect(),
+                                        ),
+                                        summary: routine.variants().join(" / ").into(),
                                         next: routine
                                             .variant(open_of_routine(&routine.id))
                                             .unwrap_or_default()

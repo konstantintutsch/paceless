@@ -1,0 +1,289 @@
+import { Theme } from "theme.slint";
+import { Store, Routine, Names } from "store.slint";
+import { GoalDot, Action, Field, Button } from "components.slint";
+
+// Selectable pill, e.g. a weekday or a goal
+component Choice inherits Rectangle {
+    in property <string> text;
+    in property <color> dot: transparent;
+    in property <bool> chosen;
+    callback clicked;
+
+    height: 34px;
+    border-radius: Theme.radius;
+    border-width: 1px;
+    border-color: root.chosen ? Theme.muted : Theme.border;
+    background: root.chosen ? Theme.background : touch.has-hover ? Theme.hover : transparent;
+
+    HorizontalLayout {
+        padding-left: 12px;
+        padding-right: 12px;
+        spacing: 8px;
+        alignment: center;
+
+        if root.dot != transparent: GoalDot {
+            color: root.dot;
+        }
+
+        Text {
+            text: root.text;
+            font-size: 15px;
+            font-weight: root.chosen ? 600 : 400;
+            color: root.chosen ? Theme.text : Theme.muted;
+            vertical-alignment: center;
+            overflow: elide;
+        }
+    }
+
+    touch := TouchArea {
+        clicked => {
+            root.clicked();
+        }
+    }
+}
+
+component Label inherits VerticalLayout {
+    in property <string> text;
+    in property <string> detail;
+
+    spacing: 2px;
+
+    Text {
+        text: root.text;
+        font-size: 15px;
+        font-weight: 600;
+        color: Theme.text;
+    }
+
+    if root.detail != "": Text {
+        text: root.detail;
+        font-size: 14px;
+        color: Theme.muted;
+        wrap: word-wrap;
+    }
+}
+
+// Form of a recurring task: its title, its day, its goal and the variants used in turn.
+export component RoutineEditor inherits FocusScope {
+    // Recurring task to edit, a new one without ID
+    in property <Routine> routine;
+    callback close;
+
+    property <string> title;
+    property <int> weekday;
+    property <int> goal;
+    // A variant was added, its field takes the focus
+    property <bool> adding;
+    property <bool> valid: self.title != "" && Store.active-goals > 0;
+
+    function save() {
+        if (self.valid) {
+            Store.routine-save(self.routine.id, self.title, self.weekday, Store.goals[self.goal].id);
+            self.close();
+        }
+    }
+
+    init => {
+        self.title = self.routine.title;
+        self.weekday = self.routine.weekday;
+        self.goal = Math.max(0, Store.goal-index(self.routine.goal-id));
+        Store.routine-draft(self.routine.variants);
+        title-field.focus-text();
+    }
+
+    key-pressed(event) => {
+        if (event.text == Key.Escape) {
+            self.close();
+            return accept;
+        }
+        if (event.modifiers.control && event.text == Key.Return) {
+            self.save();
+            return accept;
+        }
+        reject
+    }
+
+    Rectangle {
+        border-radius: 12px;
+        border-width: 1px;
+        border-color: Theme.border;
+        background: Theme.surface;
+        drop-shadow-blur: 32px;
+        drop-shadow-offset-y: 10px;
+        drop-shadow-color: #00000028;
+
+        // Clicks between the fields stay in the form.
+        TouchArea { }
+
+        VerticalLayout {
+            padding: 28px;
+            spacing: 22px;
+
+            Text {
+                text: root.routine.id == "" ? @tr("New recurring task") : @tr("Recurring task");
+                font-size: 22px;
+                font-weight: 600;
+                color: Theme.text;
+            }
+
+            VerticalLayout {
+                spacing: 10px;
+
+                Label {
+                    text: @tr("Title");
+                }
+
+                title-field := Field {
+                    text <=> root.title;
+                    placeholder: @tr("e.g. Quality");
+                    accepted => {
+                        root.save();
+                    }
+                }
+            }
+
+            VerticalLayout {
+                spacing: 10px;
+
+                Label {
+                    text: @tr("Day");
+                }
+
+                HorizontalLayout {
+                    spacing: 6px;
+
+                    for day in Store.routine-week: Choice {
+                        horizontal-stretch: 1;
+                        text: Names.weekdays-short[day.weekday];
+                        chosen: day.weekday == root.weekday;
+                        clicked => {
+                            root.weekday = day.weekday;
+                        }
+                    }
+                }
+            }
+
+            VerticalLayout {
+                spacing: 10px;
+
+                Label {
+                    text: @tr("Goal");
+                }
+
+                HorizontalLayout {
+                    alignment: start;
+
+                    // Archived goals come last and are left out.
+                    for goal[i] in Store.goals: HorizontalLayout {
+                        padding-right: i < Store.active-goals - 1 ? 6px : 0;
+
+                        if i < Store.active-goals: Choice {
+                            text: goal.name;
+                            dot: goal.color;
+                            chosen: i == root.goal;
+                            clicked => {
+                                root.goal = i;
+                            }
+                        }
+                    }
+                }
+            }
+
+            VerticalLayout {
+                spacing: 10px;
+
+                Label {
+                    text: @tr("Variants");
+                    detail: @tr("Used in turn, one each week, e.g. LT2 and VO2max. Without variants, the task stays the same.");
+                }
+
+                for variant[i] in Store.routine-variants: HorizontalLayout {
+                    spacing: 10px;
+
+                    Text {
+                        width: 20px;
+                        text: i + 1;
+                        font-size: 15px;
+                        color: Theme.muted;
+                        horizontal-alignment: right;
+                        vertical-alignment: center;
+                    }
+
+                    Field {
+                        horizontal-stretch: 1;
+                        text: variant;
+                        placeholder: @tr("Variant");
+                        init => {
+                            if (root.adding) {
+                                root.adding = false;
+                                self.focus-text();
+                            }
+                        }
+                        changed text => {
+                            Store.routine-variant-set(i, self.text);
+                        }
+                        accepted => {
+                            root.save();
+                        }
+                    }
+
+                    VerticalLayout {
+                        alignment: center;
+
+                        Action {
+                            key: "×";
+                            clicked => {
+                                Store.routine-variant-remove(i);
+                            }
+                        }
+                    }
+                }
+
+                HorizontalLayout {
+                    alignment: start;
+
+                    Action {
+                        key: "+";
+                        label: @tr("Add variant");
+                        clicked => {
+                            root.adding = true;
+                            Store.routine-variant-add();
+                        }
+                    }
+                }
+            }
+
+            HorizontalLayout {
+                spacing: 10px;
+
+                if root.routine.id != "": Button {
+                    text: @tr("Delete");
+                    clicked => {
+                        Store.routine-remove(root.routine.id);
+                        root.close();
+                    }
+                }
+
+                Rectangle {
+                    horizontal-stretch: 1;
+                }
+
+                Button {
+                    text: @tr("Cancel");
+                    clicked => {
+                        root.close();
+                    }
+                }
+
+                Button {
+                    primary: true;
+                    text: @tr("Save");
+                    opacity: root.valid ? 1 : 0.5;
+                    clicked => {
+                        root.save();
+                    }
+                }
+            }
+        }
+    }
+}

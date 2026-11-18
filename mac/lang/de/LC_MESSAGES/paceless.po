@@ -24,6 +24,9 @@ msgstr "Vor {} min aktiv"
 msgid "Add"
 msgstr "Hinzufügen"
 
+msgid "Add variant"
+msgstr "Variante hinzufügen"
+
 msgid "An account with this email address exists already."
 msgstr "Mit dieser E-Mail-Adresse gibt es bereits ein Konto."
 
@@ -87,6 +90,9 @@ msgstr "Aktuelles Passwort"
 msgid "Dark"
 msgstr "Dunkel"
 
+msgid "Day"
+msgstr "Tag"
+
 msgid "Dec"
 msgstr "Dez"
 
@@ -140,6 +146,9 @@ msgstr "Fr"
 
 msgid "Friday"
 msgstr "Freitag"
+
+msgid "Goal"
+msgstr "Ziel"
 
 msgid "Goals"
 msgstr "Ziele"
@@ -207,6 +216,9 @@ msgstr "Neues Ziel"
 msgid "New password"
 msgstr "Neues Passwort"
 
+msgid "New recurring task"
+msgstr "Neue wiederkehrende Aufgabe"
+
 msgid "New task"
 msgstr "Neue Aufgabe"
 
@@ -252,8 +264,8 @@ msgstr "Planen"
 msgid "Range shown next to today's list"
 msgstr "Zeitraum neben der Tagesliste"
 
-msgid "Recurring task, e.g. Quality: LT2 / VO2max"
-msgstr "Wiederkehrende Aufgabe, z. B. Qualität: LT2 / VO2max"
+msgid "Recurring task"
+msgstr "Wiederkehrende Aufgabe"
 
 msgid "Recurring tasks, added to the top of their day's list"
 msgstr "Wiederkehrende Aufgaben, oben in die Liste ihres Tages eingefügt"
@@ -281,6 +293,9 @@ msgstr "Sa"
 
 msgid "Saturday"
 msgstr "Samstag"
+
+msgid "Save"
+msgstr "Speichern"
 
 msgid "Scan the code with your authenticator app or enter the key:"
 msgstr "Scanne den Code mit deiner Authenticator-App oder gib den Schlüssel ein:"
@@ -393,6 +408,9 @@ msgstr "Arbeitszeit"
 msgid "Timeline hours"
 msgstr "Zeitleiste"
 
+msgid "Title"
+msgstr "Titel"
+
 msgid "Today"
 msgstr "Heute"
 
@@ -413,6 +431,15 @@ msgstr "Code der Zwei-Faktor-Authentifizierung"
 
 msgid "Unknown device"
 msgstr "Unbekanntes Gerät"
+
+msgid "Used in turn, one each week, e.g. LT2 and VO2max. Without variants, the task stays the same."
+msgstr "Abwechselnd verwendet, eine pro Woche, z. B. LT2 und VO2max. Ohne Varianten bleibt die Aufgabe gleich."
+
+msgid "Variant"
+msgstr "Variante"
+
+msgid "Variants"
+msgstr "Varianten"
 
 msgid "Version {}"
 msgstr "Version {}"
@@ -446,6 +473,9 @@ msgstr "Du bekommst einen Code per E-Mail, um ein neues Passwort festzulegen."
 
 msgid "You were signed out by the server. Sign in again to keep syncing."
 msgstr "Der Server hat dich abgemeldet. Melde dich erneut an, um weiter zu synchronisieren."
+
+msgid "e.g. Quality"
+msgstr "z. B. Qualität"
 
 msgid "{0} {1} – {2} {3}"
 msgstr "{0}. {1} – {2}. {3}"

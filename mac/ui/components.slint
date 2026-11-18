@@ -171,14 +171,17 @@ export component DragTouch inherits TouchArea {
     }
 }
 
-// Line marking where a dragged item will land: side 1 above the item, 2 below it.
+// Line marking where a dragged item will land: side 1 above the item, 2 below it,
+// or before and after it for items side by side.
 export component DropLine inherits Rectangle {
     in property <int> side;
     in property <length> item-height;
+    in property <length> item-width;
+    in property <bool> sideways;
 
     visible: self.side != 0;
-    x: 0;
-    y: self.side == 1 ? -4px : self.item-height + 2px;
+    x: !self.sideways ? 0 : self.side == 1 ? -5px : self.item-width + 3px;
+    y: self.sideways ? 0 : self.side == 1 ? -4px : self.item-height + 2px;
     height: 2px;
     border-radius: 1px;
     background: Theme.accent;
@@ -369,6 +372,10 @@ export component Field inherits Rectangle {
     in property <InputType> input-type: InputType.text;
     in-out property <string> text;
     callback accepted;
+
+    public function focus-text() {
+        input.focus();
+    }
 
     height: 44px;
     border-radius: Theme.radius;

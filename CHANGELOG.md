@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+### Added
+
+- Recurring tasks are added and edited in a form with their title, day, goal and variants, instead of typed as `Title: Variant / Variant`
+- Recurring tasks can be reordered and moved to another day by dragging them or with ⌥ and the arrow keys
+
 ### Changed
 
 - Completing a task goes back to today's list

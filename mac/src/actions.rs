@@ -2,7 +2,7 @@
 
 use chrono::{Local, NaiveDate, Utc};
 use diesel::prelude::*;
-use slint::{ComponentHandle, Model};
+use slint::{ComponentHandle, Model, SharedString, VecModel};
 use std::rc::Rc;
 
 use crate::app::{App, PALETTE, calendar_day, hex};
@@ -65,15 +65,41 @@ impl App {
             .goal_update(&id, |goal| goal.color = hex(color)));
         on!(on_goal_archive, |app, id| app
             .goal_update(&id, |goal| goal.archived = !goal.archived));
-        on!(on_routine_add, |app, weekday, text, goal_id| app
-            .routine_add(weekday as i16, &text, &goal_id));
-        on!(on_routine_edit, |app, id, text, goal_id| app
-            .routine_update(&id, |routine| {
-                routine.set_text(&text);
-                routine.goal_id = goal_id.to_string();
-            }));
-        on!(on_routine_remove, |app, id| app
-            .routine_update(&id, |routine| routine.deleted = true));
+        // Variants of the recurring task in the editor
+        let variants = Rc::new(VecModel::<SharedString>::default());
+        store.set_routine_variants(variants.clone().into());
+        let draft = variants.clone();
+        store.on_routine_draft(move |list| draft.set_vec(list.iter().collect::<Vec<_>>()));
+        let draft = variants.clone();
+        store.on_routine_variant_add(move || draft.push(SharedString::new()));
+        let draft = variants.clone();
+        store.on_routine_variant_set(move |index, variant| {
+            if (index as usize) < draft.row_count() {
+                draft.set_row_data(index as usize, variant);
+            }
+        });
+        let draft = variants.clone();
+        store.on_routine_variant_remove(move |index| {
+            if (index as usize) < draft.row_count() {
+                draft.remove(index as usize);
+            }
+        });
+        on!(on_routine_save, |app, id, title, weekday, goal_id| {
+            let variants: Vec<SharedString> = variants.iter().collect();
+            app.routine_save(&id, &title, weekday as i16, &goal_id, &variants)
+        });
+        on!(on_routine_move, |app,
+                              from_weekday,
+                              from,
+                              to_weekday,
+                              to| app
+            .routine_move(
+                from_weekday as i16,
+                from as usize,
+                to_weekday as i16,
+                to as usize
+            ));
+        on!(on_routine_remove, |app, id| app.routine_remove(&id));
         on!(on_goal_index, |app, id| {
             let window = app.window();
             let store = window.global::<Store>();
@@ -278,26 +304,85 @@ impl App {
         });
     }
 
-    fn routine_add(self: &Rc<Self>, weekday: i16, text: &str, goal_id: &str) {
+    /// Saves a recurring task, a new one without ID; a new day puts it at the end of that day
+    fn routine_save(
+        self: &Rc<Self>,
+        id: &str,
+        title: &str,
+        weekday: i16,
+        goal_id: &str,
+        variants: &[SharedString],
+    ) {
         self.change(|conn| {
             let position = routines::list(conn)?
                 .iter()
-                .filter(|routine| routine.weekday == weekday)
-                .count();
-            routines::save(
-                conn,
-                Routine::new(goal_id.to_string(), weekday, text, position as i32),
-            )
-        });
-    }
-
-    fn routine_update(self: &Rc<Self>, id: &str, update: impl FnOnce(&mut Routine)) {
-        self.change(|conn| {
-            let mut routine = routines::get(conn, id)?;
-            update(&mut routine);
+                .filter(|routine| routine.weekday == weekday && routine.id != id)
+                .count() as i32;
+            let mut routine = match id.is_empty() {
+                true => Routine::new(goal_id.to_string(), weekday, title, variants, position),
+                false => routines::get(conn, id)?,
+            };
+            routine.set(title, variants);
+            routine.goal_id = goal_id.to_string();
+            if routine.weekday != weekday {
+                routine.weekday = weekday;
+                routine.position = position;
+            }
             routines::save(conn, routine)
         });
     }
+
+    fn routine_remove(self: &Rc<Self>, id: &str) {
+        self.change(|conn| {
+            let mut routine = routines::get(conn, id)?;
+            routine.deleted = true;
+            routines::save(conn, routine)
+        });
+    }
+
+    /// Moves a recurring task from (weekday, index) to before (weekday, index)
+    fn routine_move(self: &Rc<Self>, from_weekday: i16, from: usize, to_weekday: i16, to: usize) {
+        self.change(|conn| {
+            let all = routines::list(conn)?;
+            let day = |weekday: i16| -> Vec<Routine> {
+                all.iter()
+                    .filter(|routine| routine.weekday == weekday)
+                    .cloned()
+                    .collect()
+            };
+            let mut source = day(from_weekday);
+            if from >= source.len() {
+                return Ok(());
+            }
+            let mut routine = source.remove(from);
+            routine.weekday = to_weekday;
+
+            if from_weekday == to_weekday {
+                // the target index counts the moved routine when it stays in its day
+                let to = if to > from { to - 1 } else { to };
+                source.insert(to.min(source.len()), routine);
+                return renumber(conn, source);
+            }
+
+            let mut target = day(to_weekday);
+            target.insert(to.min(target.len()), routine.clone());
+            routines::save(conn, routine)?;
+            renumber(conn, source)?;
+            renumber(conn, target)
+        });
+    }
+}
+
+/// Numbers the recurring tasks of a day in their order
+fn renumber(conn: &mut SqliteConnection, day: Vec<Routine>) -> QueryResult<()> {
+    for (position, mut routine) in day.into_iter().enumerate() {
+        if routine.position != position as i32 {
+            routine.position = position as i32;
+            routines::save(conn, routine)?;
+        }
+    }
+
+    Ok(())
 }
 
 /// Ends the running entry, only if it belongs to `task` when one is given

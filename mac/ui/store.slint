@@ -33,12 +33,15 @@ export struct Block {
 // Recurring task
 export struct Routine {
     id: string,
-    // As typed, e.g. `Quality: LT2 / VO2max`
-    text: string,
     title: string,
     goal-id: string,
     color: color,
-    variants: string,
+    // Days from Monday
+    weekday: int,
+    // Used in turn, e.g. `LT2` and `VO2max`
+    variants: [string],
+    // The variants joined, e.g. `LT2 / VO2max`
+    summary: string,
     next: string,
 }
 
@@ -164,11 +167,18 @@ export global Store {
     // Archives an active goal, restores an archived one
     callback goal-archive(string);
 
-    // (weekday, text, goal ID)
-    callback routine-add(int, string, string);
-    // (ID, text, goal ID)
-    callback routine-edit(string, string, string);
+    // Variants of the recurring task in the editor
+    in property <[string]> routine-variants;
+    // Starts editing these variants
+    callback routine-draft([string]);
+    callback routine-variant-add();
+    callback routine-variant-set(int, string);
+    callback routine-variant-remove(int);
+    // (ID, empty for a new one; title; weekday; goal ID), with the variants of the editor
+    callback routine-save(string, string, int, string);
     callback routine-remove(string);
+    // Moves a recurring task from (weekday, index) to before (weekday, index)
+    callback routine-move(int, int, int, int);
 }
 
 export global Names {
