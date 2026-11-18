@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-11-18
+
 ### Added
 
 - The Mac app updates itself to the version of its sync server once the server is newer, checked at launch, after signing in and every hour, and opens again with the new version
