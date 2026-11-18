@@ -1,0 +1,1 @@
+- `regexes.yaml`: https://github.com/ua-parser/uap-core/blob/master/regexes.yaml

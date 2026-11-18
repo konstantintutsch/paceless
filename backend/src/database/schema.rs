@@ -1,0 +1,109 @@
+// @generated automatically by Diesel CLI.
+
+diesel::table! {
+    entries (id) {
+        id -> Uuid,
+        user_id -> Uuid,
+        revision -> Int8,
+        task_id -> Uuid,
+        started_at -> Timestamptz,
+        ended_at -> Nullable<Timestamptz>,
+        updated_at -> Timestamptz,
+        deleted -> Bool,
+    }
+}
+
+diesel::table! {
+    goals (id) {
+        id -> Uuid,
+        user_id -> Uuid,
+        revision -> Int8,
+        name -> Text,
+        color -> Text,
+        position -> Int4,
+        archived -> Bool,
+        updated_at -> Timestamptz,
+        deleted -> Bool,
+    }
+}
+
+diesel::table! {
+    password_resets (user_id) {
+        user_id -> Uuid,
+        code_hash -> Text,
+        expires_at -> Timestamptz,
+    }
+}
+
+diesel::table! {
+    routines (id) {
+        id -> Uuid,
+        user_id -> Uuid,
+        revision -> Int8,
+        goal_id -> Uuid,
+        title -> Text,
+        weekday -> Int2,
+        variants -> Array<Text>,
+        next_variant -> Int4,
+        position -> Int4,
+        updated_at -> Timestamptz,
+        deleted -> Bool,
+    }
+}
+
+diesel::table! {
+    sessions (id) {
+        id -> Uuid,
+        user_id -> Uuid,
+        refresh_token_hash -> Text,
+        device -> Nullable<Text>,
+        operating_system -> Nullable<Text>,
+        created_at -> Timestamptz,
+        last_used_at -> Timestamptz,
+        expires_at -> Timestamptz,
+    }
+}
+
+diesel::table! {
+    tasks (id) {
+        id -> Uuid,
+        user_id -> Uuid,
+        revision -> Int8,
+        goal_id -> Uuid,
+        routine_id -> Nullable<Uuid>,
+        title -> Text,
+        day -> Date,
+        position -> Int4,
+        completed_at -> Nullable<Timestamptz>,
+        updated_at -> Timestamptz,
+        deleted -> Bool,
+    }
+}
+
+diesel::table! {
+    users (id) {
+        id -> Uuid,
+        email -> Text,
+        password_hash -> Text,
+        totp_secret -> Nullable<Text>,
+        totp_enabled -> Bool,
+        created_at -> Timestamptz,
+    }
+}
+
+diesel::joinable!(entries -> users (user_id));
+diesel::joinable!(goals -> users (user_id));
+diesel::joinable!(password_resets -> users (user_id));
+diesel::joinable!(routines -> users (user_id));
+diesel::joinable!(sessions -> users (user_id));
+diesel::joinable!(tasks -> users (user_id));
+
+diesel::allow_tables_to_appear_in_same_query!(
+    entries,
+    goals,
+    password_resets,
+    routines,
+    sessions,
+    tasks,
+    users,
+);

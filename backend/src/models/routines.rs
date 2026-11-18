@@ -1,0 +1,54 @@
+use chrono::{DateTime, Utc};
+use diesel::prelude::*;
+use uuid::Uuid;
+
+use crate::database::schema;
+
+#[derive(Queryable, Selectable, Insertable)]
+#[diesel(table_name = schema::routines)]
+#[diesel(check_for_backend(diesel::pg::Pg))]
+pub struct Routine {
+    pub id: Uuid,
+    pub user_id: Uuid,
+    pub goal_id: Uuid,
+    pub title: String,
+    pub weekday: i16,
+    pub variants: Vec<String>,
+    pub next_variant: i32,
+    pub position: i32,
+    pub updated_at: DateTime<Utc>,
+    pub deleted: bool,
+}
+
+impl Routine {
+    pub fn new(user_id: Uuid, routine: shared::sync::Routine) -> Self {
+        Routine {
+            id: routine.id,
+            user_id,
+            goal_id: routine.goal_id,
+            title: routine.title,
+            weekday: routine.weekday,
+            variants: routine.variants,
+            next_variant: routine.next_variant,
+            position: routine.position,
+            updated_at: routine.updated_at,
+            deleted: routine.deleted,
+        }
+    }
+}
+
+impl From<Routine> for shared::sync::Routine {
+    fn from(routine: Routine) -> Self {
+        shared::sync::Routine {
+            id: routine.id,
+            goal_id: routine.goal_id,
+            title: routine.title,
+            weekday: routine.weekday,
+            variants: routine.variants,
+            next_variant: routine.next_variant,
+            position: routine.position,
+            updated_at: routine.updated_at,
+            deleted: routine.deleted,
+        }
+    }
+}

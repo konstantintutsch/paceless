@@ -1,0 +1,10 @@
+super::synced!(
+    routines,
+    crate::models::routines::Routine,
+    goal_id,
+    title,
+    weekday,
+    variants,
+    next_variant,
+    position
+);

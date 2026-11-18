@@ -1,0 +1,11 @@
+--- a/src/database/schema.rs
++++ b/src/database/schema.rs
+@@ -43,7 +43,7 @@
+         goal_id -> Uuid,
+         title -> Text,
+         weekday -> Int2,
+-        variants -> Array<Nullable<Text>>,
++        variants -> Array<Text>,
+         next_variant -> Int4,
+         position -> Int4,
+         updated_at -> Timestamptz,

@@ -1,0 +1,10 @@
+super::synced!(
+    tasks,
+    crate::models::tasks::Task,
+    goal_id,
+    routine_id,
+    title,
+    day,
+    position,
+    completed_at
+);

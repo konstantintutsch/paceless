@@ -1,0 +1,54 @@
+use chrono::{DateTime, NaiveDate, Utc};
+use diesel::prelude::*;
+use uuid::Uuid;
+
+use crate::database::schema;
+
+#[derive(Queryable, Selectable, Insertable)]
+#[diesel(table_name = schema::tasks)]
+#[diesel(check_for_backend(diesel::pg::Pg))]
+pub struct Task {
+    pub id: Uuid,
+    pub user_id: Uuid,
+    pub goal_id: Uuid,
+    pub routine_id: Option<Uuid>,
+    pub title: String,
+    pub day: NaiveDate,
+    pub position: i32,
+    pub completed_at: Option<DateTime<Utc>>,
+    pub updated_at: DateTime<Utc>,
+    pub deleted: bool,
+}
+
+impl Task {
+    pub fn new(user_id: Uuid, task: shared::sync::Task) -> Self {
+        Task {
+            id: task.id,
+            user_id,
+            goal_id: task.goal_id,
+            routine_id: task.routine_id,
+            title: task.title,
+            day: task.day,
+            position: task.position,
+            completed_at: task.completed_at,
+            updated_at: task.updated_at,
+            deleted: task.deleted,
+        }
+    }
+}
+
+impl From<Task> for shared::sync::Task {
+    fn from(task: Task) -> Self {
+        shared::sync::Task {
+            id: task.id,
+            goal_id: task.goal_id,
+            routine_id: task.routine_id,
+            title: task.title,
+            day: task.day,
+            position: task.position,
+            completed_at: task.completed_at,
+            updated_at: task.updated_at,
+            deleted: task.deleted,
+        }
+    }
+}
