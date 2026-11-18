@@ -307,7 +307,7 @@ export component GoalsView inherits FocusScope {
                         alignment: center;
 
                         if root.editing-day == i && root.editing-session == j: InlineInput {
-                            width: 280px;
+                            width: 360px;
                             text: session.text;
                             goal-id: session.goal-id;
                             placeholder: @tr("Session, e.g. Quality: LT2 / VO2max");
@@ -371,7 +371,7 @@ export component GoalsView inherits FocusScope {
                         alignment: center;
 
                         InlineInput {
-                            width: 280px;
+                            width: 360px;
                             placeholder: @tr("Session, e.g. Quality: LT2 / VO2max");
                             submit(text, goal) => {
                                 Store.session-add(day.weekday, text, Store.goals[goal].id);

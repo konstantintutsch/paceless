@@ -301,6 +301,7 @@ export component PlanView inherits FocusScope {
                     }
 
                     if root.editing == i: InlineInput {
+                        stacked: true;
                         submit(title, goal) => {
                             Store.plan-add(i, {
                                 title: title,

@@ -5,6 +5,7 @@
 ### Changed
 
 - Completing a task goes back to today's list
+- Fields for new tasks show the name of the chosen goal, not only its color
 
 ### Fixed
 

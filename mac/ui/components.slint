@@ -499,16 +499,55 @@ export component Section inherits Rectangle {
     }
 }
 
+// Goal of an inline field, by color and name; clicking it picks the next one.
+component GoalChoice inherits Rectangle {
+    in property <int> goal;
+    callback clicked;
+
+    border-radius: 5px;
+    background: touch.has-hover ? Theme.hover : transparent;
+
+    HorizontalLayout {
+        padding-left: 6px;
+        padding-right: 6px;
+        spacing: 6px;
+
+        GoalDot {
+            color: Store.goals[root.goal].color;
+        }
+
+        Text {
+            text: Store.goals[root.goal].name;
+            font-size: 14px;
+            color: Theme.muted;
+            vertical-alignment: center;
+            overflow: elide;
+        }
+    }
+
+    touch := TouchArea {
+        clicked => {
+            root.clicked();
+        }
+    }
+}
+
 // Inline field, e.g. at the end of a day. Tab cycles the active goals while it has one.
 export component InlineInput inherits FocusScope {
     in property <string> text;
     in property <string> placeholder: @tr("New task");
     in property <bool> with-goal: true;
     in property <string> goal-id;
+    // Shows the goal below the text, for narrow places
+    in property <bool> stacked;
     // Text and index of the goal
     callback submit(string, int);
     callback cancel;
     property <int> goal;
+
+    function next-goal() {
+        self.goal = Math.mod(self.goal + 1, Store.active-goals);
+    }
 
     init => {
         input.text = root.text;
@@ -522,13 +561,13 @@ export component InlineInput inherits FocusScope {
             return accept;
         }
         if (event.text == Key.Tab && self.with-goal) {
-            self.goal = Math.mod(self.goal + 1, Store.active-goals);
+            self.next-goal();
             return accept;
         }
         reject
     }
 
-    height: 40px;
+    height: root.with-goal && root.stacked ? 66px : 40px;
 
     Rectangle {
         border-radius: Theme.radius;
@@ -536,46 +575,69 @@ export component InlineInput inherits FocusScope {
         border-color: Theme.muted;
         background: Theme.background;
 
-        HorizontalLayout {
-            padding-left: 12px;
-            padding-right: 12px;
-            spacing: 10px;
+        // The goal chip pads itself, so the text gets the rest of the padding.
+        VerticalLayout {
+            padding-left: 6px;
+            padding-right: 6px;
+            padding-bottom: root.with-goal && root.stacked ? 6px : 0;
 
-            if root.with-goal: GoalDot {
-                color: Store.goals[root.goal].color;
-            }
+            HorizontalLayout {
+                height: 38px;
+                padding-left: 6px;
+                spacing: 10px;
 
-            Rectangle {
-                input := TextInput {
-                    font-size: 16px;
-                    color: Theme.text;
-                    vertical-alignment: center;
-                    accepted => {
-                        if (self.text == "") {
-                            root.cancel();
-                        } else {
-                            root.submit(self.text, root.goal);
+                Rectangle {
+                    horizontal-stretch: 1;
+
+                    input := TextInput {
+                        font-size: 16px;
+                        color: Theme.text;
+                        vertical-alignment: center;
+                        accepted => {
+                            if (self.text == "") {
+                                root.cancel();
+                            } else {
+                                root.submit(self.text, root.goal);
+                            }
                         }
+                    }
+
+                    Text {
+                        x: 0;
+                        width: parent.width;
+                        visible: input.text == "";
+                        text: root.placeholder;
+                        font-size: 16px;
+                        color: Theme.muted;
+                        vertical-alignment: center;
+                        overflow: elide;
                     }
                 }
 
-                Text {
-                    x: 0;
-                    visible: input.text == "";
-                    text: root.placeholder;
-                    font-size: 16px;
-                    color: Theme.muted;
-                    vertical-alignment: center;
+                if root.with-goal && !root.stacked: VerticalLayout {
+                    horizontal-stretch: 0;
+                    alignment: center;
+
+                    GoalChoice {
+                        height: 26px;
+                        goal: root.goal;
+                        clicked => {
+                            root.next-goal();
+                        }
+                    }
                 }
             }
-        }
 
-        // Clicking the dot cycles the goal too
-        if root.with-goal: TouchArea {
-            x: 0;
-            width: 34px;
-            clicked => {
-                root.goal = Math.mod(root.goal + 1, Store.active-goals);
+            if root.with-goal && root.stacked: HorizontalLayout {
+                alignment: start;
+
+                GoalChoice {
+                    height: 22px;
+                    goal: root.goal;
+                    clicked => {
+                        root.next-goal();
+                    }
+                }
             }
         }
     }
