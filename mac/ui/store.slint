@@ -18,6 +18,8 @@ export struct Task {
     // Worked so far
     minutes: int,
     recurring: bool,
+    // Routine the task was made from, empty for none
+    routine-id: string,
     // Upcoming task of a routine, created on its day
     preview: bool,
     done: bool,
@@ -167,6 +169,8 @@ export global Store {
     // Archives an active goal, restores an archived one
     callback goal-archive(string);
 
+    // Recurring task by ID
+    pure callback routine(string) -> Routine;
     // Variants of the recurring task in the editor
     in property <[string]> routine-variants;
     // Starts editing these variants

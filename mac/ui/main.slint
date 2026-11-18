@@ -5,6 +5,7 @@ import { FocusView } from "focus.slint";
 import { TodayView } from "today.slint";
 import { CalendarView } from "calendar.slint";
 import { PlanView } from "plan.slint";
+import { TaskEditor, Draft } from "editor.slint";
 import { StatisticsView } from "statistics.slint";
 import { GoalsView } from "goals.slint";
 import { SettingsPopup } from "settings.slint";
@@ -50,6 +51,9 @@ export component AppWindow inherits Window {
     property <bool> adding: false;
     // Task edited in the quick add bar, a new one without ID
     property <Task> editing;
+    // Task or recurring task in the editor
+    property <bool> drafting: false;
+    property <Draft> draft;
     property <int> theme: Preferences.theme;
 
     function apply-theme() {
@@ -250,6 +254,10 @@ export component AppWindow inherits Window {
                     need-goal => {
                         root.need-goal();
                     }
+                    edit-task(draft) => {
+                        root.draft = draft;
+                        root.drafting = true;
+                    }
                 }
 
                 statistics-view := StatisticsView {
@@ -260,6 +268,10 @@ export component AppWindow inherits Window {
                     visible: root.tab == 4;
                     need-goal => {
                         root.need-goal();
+                    }
+                    edit-task(draft) => {
+                        root.draft = draft;
+                        root.drafting = true;
                     }
                 }
 
@@ -300,6 +312,29 @@ export component AppWindow inherits Window {
                     root.tab = 0;
                     today-view.place(Store.add(task, false));
                 }
+            }
+        }
+    }
+
+    if root.drafting: Rectangle {
+        background: #00000038;
+
+        TouchArea {
+            clicked => {
+                root.drafting = false;
+                root.focus-tab();
+            }
+        }
+
+        TaskEditor {
+            x: (parent.width - self.width) / 2;
+            y: (parent.height - self.height) / 2;
+            width: Math.min(parent.width - 64px, 560px);
+            height: self.preferred-height;
+            draft: root.draft;
+            close => {
+                root.drafting = false;
+                root.focus-tab();
             }
         }
     }

@@ -5,6 +5,7 @@
 ### Added
 
 - Recurring tasks are added and edited in a form with their title, day, goal and variants, instead of typed as `Title: Variant / Variant`
+- Tasks of the calendar are added and edited in the same form, where a switch makes them recurring
 - Recurring tasks can be reordered and moved to another day by dragging them or with ⌥ and the arrow keys
 
 ### Changed

@@ -261,6 +261,7 @@ impl App {
                 color: goal.map(|goal| color(&goal.color)).unwrap_or_default(),
                 minutes: (seconds.get(task.id.as_str()).copied().unwrap_or_default() / 60) as i32,
                 recurring: task.routine_id.is_some(),
+                routine_id: task.routine_id.as_deref().unwrap_or_default().into(),
                 preview: false,
                 done: task.completed_at.is_some(),
             }
@@ -419,6 +420,7 @@ impl App {
                                 color: color(&goal.color),
                                 minutes: 0,
                                 recurring: true,
+                                routine_id: routine.id.as_str().into(),
                                 preview: true,
                                 done: false,
                             }

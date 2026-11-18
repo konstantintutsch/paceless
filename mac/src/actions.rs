@@ -119,6 +119,16 @@ impl App {
                 .position(|task| task.id == id)
                 .map_or(-1, |index| index as i32)
         });
+        on!(on_routine, |app, id| {
+            let window = app.window();
+            window
+                .global::<Store>()
+                .get_routine_week()
+                .iter()
+                .flat_map(|day| day.routines.iter().collect::<Vec<_>>())
+                .find(|routine| routine.id == id)
+                .unwrap_or_default()
+        });
         store.on_palette_index(|color| {
             PALETTE
                 .iter()

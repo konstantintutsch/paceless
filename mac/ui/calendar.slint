@@ -1,6 +1,7 @@
 import { Theme } from "theme.slint";
 import { Store, Task, CalendarDay, Names } from "store.slint";
-import { Action, GoalDot, DragTouch, DropLine, InlineInput } from "components.slint";
+import { Action, GoalDot, DragTouch, DropLine } from "components.slint";
+import { Draft } from "editor.slint";
 
 component Chip inherits Rectangle {
     in property <Task> task;
@@ -20,6 +21,7 @@ component Chip inherits Rectangle {
     callback drag-moved(x: length, y: length, dx: length, dy: length);
     callback dropped;
     callback clicked;
+    callback double-clicked;
 
     // Previews of routines only become tasks on their day
     opacity: root.lifted ? 0.35 : root.task.preview ? 0.6 : 1;
@@ -76,6 +78,9 @@ component Chip inherits Rectangle {
         tapped => {
             root.clicked();
         }
+        double-clicked => {
+            root.double-clicked();
+        }
         drag-moved(x, y, dx, dy) => {
             root.drag-moved(x, y, dx, dy);
         }
@@ -96,7 +101,6 @@ export component CalendarView inherits FocusScope {
     property <int> selected: 0;
     // Selected task of the selected day, -1 for none
     property <int> chip: -1;
-    property <int> editing: -1;
     property <int> count: Store.calendar[self.selected].count;
     // Only coming days can be changed
     property <bool> changeable: Store.calendar[self.selected].offset > 0;
@@ -104,6 +108,12 @@ export component CalendarView inherits FocusScope {
     property <CalendarDay> last: Store.calendar[Store.calendar.length - 1];
     // Adding a task needs a goal
     callback need-goal;
+    // Opens the editor
+    callback edit-task(Draft);
+
+    changed count => {
+        self.chip = Math.min(self.chip, self.count - 1);
+    }
 
     function add(day: int) {
         if (Store.calendar[day].offset <= 0) {
@@ -115,13 +125,40 @@ export component CalendarView inherits FocusScope {
         }
         self.selected = day;
         self.chip = -1;
-        self.editing = day;
+        self.edit-task({ switchable: true, day: day, weekday: Store.calendar[day].weekday });
+    }
+
+    // Edits a task of a coming day, or the recurring task of a preview
+    function edit(day: int, index: int) {
+        let task = Store.calendar[day].tasks[index];
+        if (Store.calendar[day].offset <= 0) {
+            return;
+        }
+        if (task.preview) {
+            let routine = Store.routine(task.routine-id);
+            self.edit-task({
+                id: routine.id,
+                title: routine.title,
+                goal-id: routine.goal-id,
+                recurring: true,
+                weekday: routine.weekday,
+                variants: routine.variants,
+            });
+        } else {
+            self.edit-task({
+                id: task.id,
+                title: task.title,
+                goal-id: task.goal-id,
+                switchable: !task.recurring,
+                day: day,
+                weekday: Store.calendar[day].weekday,
+            });
+        }
     }
 
     // Selects a day, going to the week before or after past the ends
     function select(day: int) {
         self.chip = -1;
-        self.editing = -1;
         if (day < 0) {
             Store.calendar-turn(-1);
             self.selected = Store.calendar.length - 1;
@@ -135,7 +172,6 @@ export component CalendarView inherits FocusScope {
 
     function turn(by: int) {
         self.chip = -1;
-        self.editing = -1;
         Store.calendar-turn(by);
     }
 
@@ -153,11 +189,6 @@ export component CalendarView inherits FocusScope {
     property <int> target-index;
     // Dropping a chip next to itself changes nothing, so no line is shown there.
     property <bool> target-moves: self.target-day >= 0 && !(self.target-day == self.drag-day && (self.target-index == self.drag-index || self.target-index == self.drag-index + 1));
-
-    function stop-editing() {
-        self.editing = -1;
-        self.focus();
-    }
 
     // Moves the selected task to the end of another coming day
     function move-to(day: int) {
@@ -225,7 +256,11 @@ export component CalendarView inherits FocusScope {
             return accept;
         }
         if (event.text == Key.Return) {
-            self.add(self.selected);
+            if (self.chip >= 0) {
+                self.edit(self.selected, self.chip);
+            } else {
+                self.add(self.selected);
+            }
             return accept;
         }
         reject
@@ -347,6 +382,9 @@ export component CalendarView inherits FocusScope {
                             root.chip = task.preview || day.offset <= 0 ? -1 : j;
                             root.focus();
                         }
+                        double-clicked => {
+                            root.edit(i, j);
+                        }
                         lifted: root.drag-day == i && root.drag-index == j;
                         tracking: root.drag-day >= 0 && day.offset > 0;
                         pointer-x: root.pointer-x;
@@ -380,23 +418,7 @@ export component CalendarView inherits FocusScope {
                         }
                     }
 
-                    if root.editing == i: InlineInput {
-                        stacked: true;
-                        submit(title, goal) => {
-                            Store.calendar-add(i, {
-                                title: title,
-                                goal-id: Store.goals[goal].id,
-                                goal: Store.goals[goal].name,
-                                color: Store.goals[goal].color,
-                            });
-                            root.stop-editing();
-                        }
-                        cancel => {
-                            root.stop-editing();
-                        }
-                    }
-
-                    if root.editing != i && day.offset > 0: Rectangle {
+                    if day.offset > 0: Rectangle {
                         height: 38px;
                         border-radius: Theme.radius;
                         background: add.has-hover ? Theme.hover : transparent;
@@ -445,9 +467,13 @@ export component CalendarView inherits FocusScope {
 
             if root.changeable: Action {
                 return-key: true;
-                label: @tr("Add");
+                label: root.chip >= 0 ? @tr("Edit") : @tr("Add");
                 clicked => {
-                    root.add(root.selected);
+                    if (root.chip >= 0) {
+                        root.edit(root.selected, root.chip);
+                    } else {
+                        root.add(root.selected);
+                    }
                 }
             }
         }
