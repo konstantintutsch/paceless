@@ -1,0 +1,12 @@
+# Changelog
+
+## [Unreleased]
+
+### Added
+
+- Mac app built from the mock-up: today's ordered task list next to a timeline of the time worked, a plan of the coming week, a focus screen with only the next task and its timer, statistics of the time worked per goal and goals with their weekly training sessions
+- Local storage, Paceless works fully without an account
+- Unfinished tasks move to the top of the next day
+- Weekly training sessions become a task on top of their day, with variants used in turn, e.g. `Quality: LT2 / VO2max`
+- Optional account on a sync server with sync between devices, two-factor authentication, password reset by email, signed-in devices and account deletion
+- Sync server with an OpenAPI document and Swagger UI, both disabled with `OPENAPI=false`
