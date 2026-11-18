@@ -1,0 +1,15 @@
+[package]
+name = "shared"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[dependencies]
+chrono = { version = "0.4.45", default-features = false, features = ["serde", "clock", "std"] }
+serde = { version = "1.0.229", features = ["derive"] }
+utoipa = { version = "6.0.0", features = ["chrono", "uuid"], optional = true }
+uuid = { version = "1.29.3", features = ["serde"] }
+
+[features]
+# OpenAPI schemas of the types, only the backend documents them
+openapi = ["dep:utoipa"]
