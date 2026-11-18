@@ -9,14 +9,14 @@ use crate::database::manager::{self, entries, goals, preferences, routines, task
 use crate::models::tasks::Task;
 use crate::statistics::{self, week_start};
 use crate::sync::Sync;
-use crate::{AppWindow, Block, Day, Goal, PlanDay, Preferences, Session, Store, Today, today};
+use crate::{AppWindow, Block, CalendarDay, Day, Goal, Preferences, Session, Store, Today, today};
 
 /// Colors of new goals, in turn
 pub const PALETTE: [&str; 6] = [
     "#8c9a7c", "#7d8b9c", "#b8876c", "#b9a27a", "#9a8a9c", "#7f9a96",
 ];
-/// Days shown in the plan, from tomorrow
-const PLAN_DAYS: i64 = 7;
+/// Days shown in the calendar, from tomorrow on its first page
+pub const CALENDAR_DAYS: i64 = 7;
 
 pub struct App {
     pub window: slint::Weak<AppWindow>,
@@ -210,10 +210,15 @@ impl App {
         let store = window.global::<Store>();
         let sunday = window.global::<Preferences>().get_week_start() == 1;
         let first = week_start(today, sunday);
+        let calendar_first = calendar_day(today, store.get_calendar_page(), 0);
 
         let (goal_rows, all_tasks, routine_rows, entry_rows, running) = self.db(|conn| {
             today::prepare(conn, today)?;
-            let from = midnight(first.min(today.with_ordinal(1).expect("Years have a first day")));
+            let from = midnight(
+                first
+                    .min(today.with_ordinal(1).expect("Years have a first day"))
+                    .min(calendar_first),
+            );
 
             Ok((
                 goals::list(conn)?,
@@ -257,6 +262,7 @@ impl App {
                 minutes: (seconds.get(task.id.as_str()).copied().unwrap_or_default() / 60) as i32,
                 recurring: task.routine_id.is_some(),
                 preview: false,
+                done: task.completed_at.is_some(),
             }
         };
 
@@ -367,19 +373,28 @@ impl App {
             .map(|entry| entry.seconds(now))
             .sum();
 
-        // Plan
-        let plan = (1..=PLAN_DAYS)
-            .map(|offset| {
-                let day = today + Duration::days(offset);
-                let mut day_rows: Vec<&Task> = all_tasks
+        // Calendar: what was done until today, what is planned after it
+        let calendar = (0..CALENDAR_DAYS)
+            .map(|index| {
+                let day = calendar_first + Duration::days(index);
+                let mut day_rows: Vec<Task> = all_tasks
                     .iter()
                     .filter(|task| !task.deleted && task.day == day)
+                    .cloned()
                     .collect();
-                day_rows.sort_by_key(|task| (task.position, &task.id));
-                let mut day_tasks: Vec<crate::Task> = day_rows.into_iter().map(view).collect();
+                match day > today {
+                    true => day_rows.sort_by_key(|task| (task.position, task.id.clone())),
+                    false => today::sort(&mut day_rows),
+                }
+                let mut day_tasks: Vec<crate::Task> = day_rows.iter().map(view).collect();
                 let count = day_tasks.len() as i32;
+                // routines only add tasks to coming days
+                let upcoming = match day > today {
+                    true => routine_rows.as_slice(),
+                    false => &[],
+                };
                 day_tasks.extend(
-                    routine_rows
+                    upcoming
                         .iter()
                         .filter(|routine| routine.weekday == today::weekday(day))
                         .filter(|routine| {
@@ -392,26 +407,35 @@ impl App {
                             let goal = goals[routine.goal_id.as_str()];
                             crate::Task {
                                 id: routine.task_id(day).into(),
-                                title: routine.task_title(open_of_routine(&routine.id)).into(),
+                                // its earlier days in the calendar come first
+                                title: routine
+                                    .task_title(
+                                        open_of_routine(&routine.id)
+                                            + ((day - today).num_days() as i32 - 1) / 7,
+                                    )
+                                    .into(),
                                 goal_id: goal.id.as_str().into(),
                                 goal: goal.name.as_str().into(),
                                 color: color(&goal.color),
                                 minutes: 0,
                                 recurring: true,
                                 preview: true,
+                                done: false,
                             }
                         }),
                 );
 
-                PlanDay {
+                CalendarDay {
                     weekday: today::weekday(day) as i32,
                     date: day.day() as i32,
+                    month: day.month0() as i32,
+                    offset: (day - today).num_days() as i32,
                     tasks: model(day_tasks),
                     count,
                 }
             })
             .collect();
-        store.set_plan(model(plan));
+        store.set_calendar(model(calendar));
 
         // Training
         store.set_training_week(model(
@@ -499,6 +523,11 @@ impl App {
     pub fn focus(&self) -> Option<String> {
         self.clock.borrow().focus.clone()
     }
+}
+
+/// Day at `index` of a calendar page, page 0 starts tomorrow
+pub fn calendar_day(today: NaiveDate, page: i32, index: i64) -> NaiveDate {
+    today + Duration::days(1 + CALENDAR_DAYS * page as i64 + index)
 }
 
 /// Bundled translation of the language preference: 0 system, 1 English, 2 German

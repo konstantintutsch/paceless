@@ -1,11 +1,11 @@
 //! Changes made in the views
 
-use chrono::{Duration, Local, NaiveDate, Utc};
+use chrono::{Local, NaiveDate, Utc};
 use diesel::prelude::*;
 use slint::{ComponentHandle, Model};
 use std::rc::Rc;
 
-use crate::app::{App, PALETTE, hex};
+use crate::app::{App, PALETTE, calendar_day, hex};
 use crate::database::manager::{entries, goals, routines, tasks};
 use crate::models::entries::Entry;
 use crate::models::goals::Goal;
@@ -39,18 +39,24 @@ impl App {
             .move_task(from as usize, to as usize));
         on!(on_toggle, |app| app.toggle());
         on!(on_done, |app| app.done());
-        on!(on_plan_add, |app, day, task| app.plan_add(
+        on!(on_calendar_add, |app, day, task| app.calendar_add(
             day as i64,
             &task.title,
             &task.goal_id
         ));
-        on!(on_plan_move, |app, from_day, from, to_day, to| app
-            .plan_move(
+        on!(on_calendar_move, |app, from_day, from, to_day, to| app
+            .calendar_move(
                 from_day as i64,
                 from as usize,
                 to_day as i64,
                 to as usize
             ));
+        on!(on_calendar_turn, |app, by| {
+            let window = app.window();
+            let store = window.global::<Store>();
+            store.set_calendar_page(store.get_calendar_page() + by);
+            app.refresh();
+        });
         on!(on_goal_add, |app, name| app.goal_add(&name));
         on!(on_goal_rename, |app, id, name| app
             .goal_update(&id, |goal| goal.name =
@@ -200,12 +206,18 @@ impl App {
         });
     }
 
-    fn plan_day(&self, index: i64) -> NaiveDate {
-        self.today() + Duration::days(index + 1)
+    /// Day at `index` of the shown calendar page, only coming days can be changed
+    fn calendar_day(&self, index: i64) -> Option<NaiveDate> {
+        let today = self.today();
+        let page = self.window().global::<Store>().get_calendar_page();
+
+        Some(calendar_day(today, page, index)).filter(|day| *day > today)
     }
 
-    fn plan_add(self: &Rc<Self>, day: i64, title: &str, goal_id: &str) {
-        let day = self.plan_day(day);
+    fn calendar_add(self: &Rc<Self>, day: i64, title: &str, goal_id: &str) {
+        let Some(day) = self.calendar_day(day) else {
+            return;
+        };
 
         self.change(|conn| {
             let mut task = Task::new(goal_id.to_string(), title.trim().to_string(), day);
@@ -215,8 +227,12 @@ impl App {
     }
 
     /// Moves a planned task from (day, index) to before (day, index)
-    fn plan_move(self: &Rc<Self>, from_day: i64, from: usize, to_day: i64, to: usize) {
-        let (from_day, to_day) = (self.plan_day(from_day), self.plan_day(to_day));
+    fn calendar_move(self: &Rc<Self>, from_day: i64, from: usize, to_day: i64, to: usize) {
+        let (Some(from_day), Some(to_day)) =
+            (self.calendar_day(from_day), self.calendar_day(to_day))
+        else {
+            return;
+        };
 
         self.change(|conn| {
             let mut source = tasks::between(conn, from_day, from_day)?;

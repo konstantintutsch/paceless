@@ -3,7 +3,7 @@ import { Theme } from "theme.slint";
 import { Tabs } from "components.slint";
 import { FocusView } from "focus.slint";
 import { TodayView } from "today.slint";
-import { PlanView } from "plan.slint";
+import { CalendarView } from "calendar.slint";
 import { StatisticsView } from "statistics.slint";
 import { GoalsView } from "goals.slint";
 import { SettingsPopup } from "settings.slint";
@@ -64,7 +64,7 @@ export component AppWindow inherits Window {
         if (root.tab == 0) {
             today-view.focus();
         } else if (root.tab == 1) {
-            plan-view.focus();
+            calendar-view.focus();
         } else if (root.tab == 2) {
             focus-view.focus();
         } else if (root.tab == 3) {
@@ -146,7 +146,7 @@ export component AppWindow inherits Window {
                     x: (parent.width - self.width) / 2;
                     width: self.preferred-width;
                     y: (parent.height - self.height) / 2;
-                    items: [@tr("Today"), @tr("Plan"), @tr("Focus"), @tr("Statistics"), @tr("Goals")];
+                    items: [@tr("Today"), @tr("Calendar"), @tr("Focus"), @tr("Statistics"), @tr("Goals")];
                     current <=> root.tab;
                 }
 
@@ -234,7 +234,7 @@ export component AppWindow inherits Window {
                     }
                 }
 
-                plan-view := PlanView {
+                calendar-view := CalendarView {
                     visible: root.tab == 1;
                     need-goal => {
                         root.tab = 4;

@@ -20,6 +20,7 @@ export struct Task {
     recurring: bool,
     // Upcoming task of a routine, created on its day
     preview: bool,
+    done: bool,
 }
 
 export struct Block {
@@ -74,9 +75,13 @@ export struct GoalWeek {
     max: float,
 }
 
-export struct PlanDay {
+export struct CalendarDay {
     weekday: int,
     date: int,
+    // From January
+    month: int,
+    // Days from today, past days and today only show what was done
+    offset: int,
     // Tasks first, previews of routines after them
     tasks: [Task],
     // Tasks without the previews
@@ -115,8 +120,9 @@ export global Store {
     // Hour of the day
     in property <float> now;
 
-    // The coming days
-    in property <[PlanDay]> plan;
+    // Seven days from tomorrow, a week earlier or later per page
+    in property <[CalendarDay]> calendar;
+    in property <int> calendar-page;
     // Training sessions from the first day of the week
     in property <[Day]> training-week;
 
@@ -140,10 +146,12 @@ export global Store {
     // Completes the focus task
     callback done();
 
-    // Appends a task to a planned day
-    callback plan-add(int, Task);
+    // Appends a task to a coming day of the calendar
+    callback calendar-add(int, Task);
     // Moves a planned task from (day, index) to before (day, index)
-    callback plan-move(int, int, int, int);
+    callback calendar-move(int, int, int, int);
+    // Shows the weeks before or after
+    callback calendar-turn(int);
 
     // Index of an active goal, -1 for others
     pure callback goal-index(string) -> int;
