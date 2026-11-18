@@ -422,7 +422,7 @@ export component CalendarView inherits FocusScope {
                     if day.offset > 0: Rectangle {
                         height: 38px;
                         border-radius: Theme.radius;
-                        background: add.has-hover ? Theme.hover : transparent;
+                        background: add.has-hover ? Theme.hover : Theme.clear;
                         animate background { duration: Theme.fast; }
 
                         Path {

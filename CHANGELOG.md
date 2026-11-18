@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Fixed
+
+- Tabs and buttons no longer flash dark before showing their hover background
+
 ## [0.4.0] - 2026-11-18
 
 ### Added

@@ -18,7 +18,7 @@ component ToolbarButton inherits Rectangle {
     callback clicked;
 
     border-radius: Theme.radius;
-    background: touch.has-hover ? Theme.hover : transparent;
+    background: touch.has-hover ? Theme.hover : Theme.clear;
     animate background { duration: Theme.fast; }
 
     HorizontalLayout {

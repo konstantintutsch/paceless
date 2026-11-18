@@ -32,7 +32,7 @@ export component Action inherits Rectangle {
     callback clicked;
 
     border-radius: Theme.radius;
-    background: touch.has-hover ? Theme.hover : transparent;
+    background: touch.has-hover ? Theme.hover : Theme.clear;
     animate background { duration: Theme.fast; }
 
     HorizontalLayout {
@@ -98,7 +98,7 @@ export component Tabs inherits Rectangle {
 
         for item[i] in root.items: Rectangle {
             border-radius: Theme.radius;
-            background: i == root.current ? Theme.hover : touch.has-hover ? Theme.hover.with-alpha(0.5) : transparent;
+            background: i == root.current ? Theme.hover : touch.has-hover ? Theme.hover.with-alpha(0.5) : Theme.clear;
             animate background { duration: Theme.fast; }
 
             HorizontalLayout {
@@ -209,7 +209,7 @@ export component TaskRow inherits Rectangle {
     border-radius: Theme.radius;
     border-width: root.placing ? 1.5px : root.selected ? 1px : 0;
     border-color: root.placing ? Theme.accent : Theme.border;
-    background: root.selected || root.placing ? Theme.surface : touch.has-hover ? Theme.hover : transparent;
+    background: root.selected || root.placing ? Theme.surface : touch.has-hover ? Theme.hover : Theme.clear;
     animate background, border-color, opacity { duration: Theme.fast; }
 
     HorizontalLayout {
@@ -518,7 +518,7 @@ component GoalChoice inherits Rectangle {
     callback clicked;
 
     border-radius: 5px;
-    background: touch.has-hover ? Theme.hover : transparent;
+    background: touch.has-hover ? Theme.hover : Theme.clear;
     animate background { duration: Theme.fast; }
 
     HorizontalLayout {
@@ -664,7 +664,7 @@ component StepButton inherits Rectangle {
     width: 28px;
     height: 28px;
     border-radius: Theme.radius;
-    background: touch.has-hover ? Theme.hover : transparent;
+    background: touch.has-hover ? Theme.hover : Theme.clear;
     animate background { duration: Theme.fast; }
 
     Text {

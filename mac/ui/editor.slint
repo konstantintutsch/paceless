@@ -29,7 +29,7 @@ component Choice inherits Rectangle {
     border-radius: Theme.radius;
     border-width: 1px;
     border-color: root.chosen ? Theme.muted : Theme.border;
-    background: root.chosen ? Theme.background : touch.has-hover ? Theme.hover : transparent;
+    background: root.chosen ? Theme.background : touch.has-hover ? Theme.hover : Theme.clear;
     animate background, border-color { duration: Theme.fast; }
 
     HorizontalLayout {

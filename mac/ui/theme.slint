@@ -6,6 +6,8 @@ export global Theme {
     out property <color> background: dark ? #1c1b1a : #f4f3f0;
     out property <color> surface: dark ? #242322 : #fbfaf8;
     out property <color> hover: dark ? #2c2b29 : #eae8e4;
+    // No background: the hover color faded out, since fading to `transparent` passes through black
+    out property <color> clear: hover.with-alpha(0);
     out property <color> border: dark ? #363432 : #e1dfda;
     out property <color> text: dark ? #ebe9e5 : #292826;
     out property <color> muted: dark ? #8b8883 : #84817b;
