@@ -82,7 +82,10 @@ These are the components:
     * future cross-platform possible, including web and mobile
     * desktop-first, if there will be a mobile app, it will be a companion app, focus on creating a desktop app first
     * fast, native UI: no web technologies
-    * preferably fully native UI: Apples UI framework
+    * UI written in Rust with Slint
+        + views defined in `.slint` files, logic in Rust
+        + `cupertino` style for a macOS look
+        + charts and timeline drawn from plain Slint elements, no chart dependency
     * keyboard shortcuts: app should be usable without a single mouseclick
     * but mouse should not be deprioritized: using the app without special shortcuts also has to be seamless
     * cloud and sync: everything is always fully synced locally: offline use possible, no account use possible
