@@ -6,10 +6,10 @@ import { Action, TaskRow, Timeline } from "components.slint";
 export component TodayView inherits FocusScope {
     property <int> selected: Store.current;
 
-    // A new task waits highlighted in the list until its place is confirmed.
+    // A new task is stored at the bottom and stays highlighted, so it can still go to the top.
     property <bool> placing;
     property <bool> top;
-    property <Task> pending;
+    property <string> pending;
 
     // Dragging: the lifted row, how far it moved, and where its ghost is drawn.
     property <int> drag-from: -1;
@@ -23,11 +23,19 @@ export component TodayView inherits FocusScope {
     callback start-task;
     callback edit-task(Task);
 
-    public function place(task: Task) {
-        self.pending = task;
+    public function place(id: string) {
+        self.pending = id;
         self.top = false;
         self.placing = true;
         self.focus();
+    }
+
+    function move-pending(top: bool) {
+        let index = Store.index-of(self.pending);
+        if (index >= 0) {
+            Store.move(index, top ? Store.current : Store.tasks.length - 1);
+        }
+        self.top = top;
     }
 
     function edit() {
@@ -44,25 +52,39 @@ export component TodayView inherits FocusScope {
     }
 
     function confirm() {
-        Store.add(self.pending, self.top);
-        self.selected = Store.current;
+        self.selected = Math.max(0, Store.index-of(self.pending));
+        self.placing = false;
+    }
+
+    // Takes the stored task back
+    function cancel() {
+        Store.remove(self.pending);
         self.placing = false;
     }
 
     key-pressed(event) => {
         if (self.placing) {
             if (event.text == Key.Tab) {
-                self.top = !self.top;
-            } else if (event.text == Key.UpArrow) {
-                self.top = true;
-            } else if (event.text == Key.DownArrow) {
-                self.top = false;
-            } else if (event.text == Key.Return) {
-                self.confirm();
-            } else if (event.text == Key.Escape) {
-                self.placing = false;
+                self.move-pending(!self.top);
+                return accept;
             }
-            return accept;
+            if (event.text == Key.UpArrow) {
+                self.move-pending(true);
+                return accept;
+            }
+            if (event.text == Key.DownArrow) {
+                self.move-pending(false);
+                return accept;
+            }
+            if (event.text == Key.Escape) {
+                self.cancel();
+                return accept;
+            }
+            // Any other key keeps the task where it is and goes on as usual.
+            self.confirm();
+            if (event.text == Key.Return) {
+                return accept;
+            }
         }
         if (event.text == " ") {
             if (Store.has-focus) {
@@ -133,22 +155,18 @@ export component TodayView inherits FocusScope {
             for task[i] in Store.tasks: VerticalLayout {
                 spacing: 6px;
 
-                if root.placing && root.top && i == Store.current: TaskRow {
-                    index: i;
-                    task: root.pending;
-                    placing: true;
-                }
-
                 row := TaskRow {
-                    index: root.placing && root.top && i >= Store.current ? i + 1 : i;
+                    index: i;
                     task: task;
+                    placing: root.placing && task.id == root.pending;
                     done: i < Store.current;
-                    current: i == Store.current && !(root.placing && root.top);
+                    current: i == Store.current;
                     selected: i == root.selected && !root.placing && root.drag-from < 0;
                     draggable: i >= Store.current && !root.placing;
                     lifted: i == root.drag-from;
                     drop-side: root.drag-from < 0 || i != root.drag-to || i == root.drag-from ? 0 : i < root.drag-from ? 1 : 2;
                     clicked => {
+                        root.placing = false;
                         root.selected = i;
                         root.focus();
                     }
@@ -170,12 +188,6 @@ export component TodayView inherits FocusScope {
                 }
             }
 
-            if root.placing && !root.top: TaskRow {
-                index: Store.tasks.length;
-                task: root.pending;
-                placing: true;
-            }
-
             Rectangle {
                 vertical-stretch: 1;
             }
@@ -185,10 +197,10 @@ export component TodayView inherits FocusScope {
                 spacing: 8px;
 
                 Action {
-                    key: "⇥";
+                    key: "tab";
                     label: root.top ? @tr("Move to bottom") : @tr("Move to top");
                     clicked => {
-                        root.top = !root.top;
+                        root.move-pending(!root.top);
                     }
                 }
 
@@ -204,7 +216,7 @@ export component TodayView inherits FocusScope {
                     key: "esc";
                     label: @tr("Cancel");
                     clicked => {
-                        root.placing = false;
+                        root.cancel();
                     }
                 }
             }

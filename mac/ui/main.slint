@@ -277,7 +277,7 @@ export component AppWindow inherits Window {
                     root.focus-tab();
                 } else {
                     root.tab = 0;
-                    today-view.place(task);
+                    today-view.place(Store.add(task, false));
                 }
             }
         }

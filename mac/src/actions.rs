@@ -29,11 +29,9 @@ impl App {
             }};
         }
 
-        on!(on_add, |app, task, top| app.add(
-            &task.title,
-            &task.goal_id,
-            top
-        ));
+        on!(on_add, |app, task, top| app
+            .add(&task.title, &task.goal_id, top)
+            .into());
         on!(on_edit, |app, id, title, goal_id| app
             .edit(&id, &title, &goal_id));
         on!(on_remove, |app, id| app.remove(&id));
@@ -80,6 +78,15 @@ impl App {
                 .position(|goal| goal.id == id)
                 .map_or(-1, |index| index as i32)
         });
+        on!(on_index_of, |app, id| {
+            let window = app.window();
+            window
+                .global::<Store>()
+                .get_tasks()
+                .iter()
+                .position(|task| task.id == id)
+                .map_or(-1, |index| index as i32)
+        });
         store.on_palette_index(|color| {
             PALETTE
                 .iter()
@@ -101,9 +108,11 @@ impl App {
         Local::now().date_naive()
     }
 
-    fn add(self: &Rc<Self>, title: &str, goal_id: &str, top: bool) {
+    /// Returns the ID of the new task
+    fn add(self: &Rc<Self>, title: &str, goal_id: &str, top: bool) -> String {
         let today = self.today();
         let task = Task::new(goal_id.to_string(), title.trim().to_string(), today);
+        let id = task.id.clone();
 
         self.change(|conn| {
             let mut open = today::open(conn, today)?;
@@ -111,6 +120,8 @@ impl App {
             tasks::save(conn, task)?;
             today::renumber(conn, open)
         });
+
+        id
     }
 
     fn edit(self: &Rc<Self>, id: &str, title: &str, goal_id: &str) {

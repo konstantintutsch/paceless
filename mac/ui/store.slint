@@ -126,8 +126,10 @@ export global Store {
     // Hours per goal and day of this week, in the order of the goals
     in property <[GoalWeek]> goal-weeks;
 
-    // Inserts a task before the next one or at the end of today's list
-    callback add(Task, bool);
+    // Inserts a task before the next one or at the end of today's list, returns its ID
+    callback add(Task, bool) -> string;
+    // Index of a task in today's list, -1 for others
+    pure callback index-of(string) -> int;
     callback edit(string, string, string);
     callback remove(string);
     // Moves a task of today's list so it ends up at the second index
