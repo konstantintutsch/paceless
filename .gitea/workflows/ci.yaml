@@ -20,8 +20,9 @@ jobs:
         with:
           components: rustfmt, clippy
 
+      # A pinned version, setup-just needs a GitHub token that Gitea does not have
       - name: Install just
-        uses: extractions/setup-just@v2
+        run: curl --proto '=https' --tlsv1.2 -sSf https://just.systems/install.sh | bash -s -- --tag 1.59.0 --to /usr/local/bin
 
       - name: Check
         run: just check
