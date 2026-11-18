@@ -25,6 +25,7 @@ just down     # stop the sync server and its database
 just fmt      # format the code
 just check    # check formatting, lints and tests
 just dmg      # build Paceless.app, Paceless-<version>.dmg and Paceless-<version>.zip in target/release
+just deploy host:directory  # build them and copy the .zip and .dmg to a directory on a server
 ```
 
 For a local sync server, copy `backend/.env.example` to `backend/.env`. With `OPENAPI=true`, the OpenAPI document is served at `/openapi.json` and the Swagger UI at `/swaggerui`.
@@ -161,11 +162,13 @@ The sync server applies new migrations on start.
 
 ### Mac App Updates
 
-The Mac apps that use the sync server update themselves to its version. Build the Mac app of the release on a Mac with `just dmg` and copy `target/release/Paceless-<version>.zip` to `backend/releases/` on the host, before or right after starting the new version:
+The Mac apps that use the sync server update themselves to its version. On a Mac, check out the tag of the release, then build the Mac app and copy it to `backend/releases/` on the host, before or right after starting the new version:
 
 ```sh
-scp target/release/Paceless-0.4.0.zip host:paceless/backend/releases/
+just deploy host:paceless/backend/releases
 ```
+
+The destination is any `scp` destination, e.g. `user@host:/path`. Besides the update archive `Paceless-<version>.zip`, it copies the disk image `Paceless-<version>.dmg`.
 
 Apps check `GET /release` at launch, after signing in and every hour. When the server is newer, they download `GET /release/mac`, replace their `Paceless.app` and open again. Until the archive is there, `GET /release/mac` answers `404 Not Found` and the apps try again later. The app needs write access to the directory it is installed in, e.g. `/Applications`.
 

@@ -6,6 +6,10 @@ mac:
 dmg:
     sh mac/bundle/dmg.sh
 
+# Build the Mac app and copy its update archive and disk image to a directory on a server, e.g. `just deploy host:paceless/backend/releases`
+deploy destination: dmg
+    version=$(cargo pkgid --package paceless | sed 's/.*@//') && scp "target/release/Paceless-$version.zip" "target/release/Paceless-$version.dmg" "{{destination}}"
+
 # Start the sync server and its database, configured in backend/.env
 backend:
     docker compose --file backend/compose.yaml up --build --detach

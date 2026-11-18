@@ -5,6 +5,7 @@
 ### Added
 
 - The Mac app updates itself to the version of its sync server once the server is newer, checked at launch, after signing in and every hour, and opens again with the new version
+- `just deploy <destination>` builds the Mac app and copies its update archive and disk image to a directory on a server via `scp`
 - `GET /release` answers the version of the sync server and `GET /release/mac` the Mac app of that version, read from `RELEASE_DIRECTORY`
 
 ### Changed
