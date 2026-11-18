@@ -75,3 +75,6 @@ jobs:
           tags: ${{ steps.metadata.outputs.tags }}
           labels: ${{ steps.metadata.outputs.labels }}
           push: ${{ gitea.ref_name == 'main' || startsWith(gitea.ref, 'refs/tags/v') }}
+          # Keeps the layers of all stages in the registry, including the dependencies cooked by cargo-chef
+          cache-from: type=registry,ref=${{ vars.DOCKER_REGISTRY }}/${{ gitea.repository }}/backend:buildcache
+          cache-to: type=registry,ref=${{ vars.DOCKER_REGISTRY }}/${{ gitea.repository }}/backend:buildcache,mode=max,image-manifest=true,oci-mediatypes=true
