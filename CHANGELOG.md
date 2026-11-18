@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Changed
+
+- Completing a task goes back to today's list
+
 ### Fixed
 
 - Logo centered on the about tab of the settings

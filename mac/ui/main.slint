@@ -41,7 +41,7 @@ export component AppWindow inherits Window {
     min-height: 600px;
     background: Theme.background;
 
-    // Opens with the next task, like after finishing one
+    // Opens with the next task
     property <int> tab: 2;
     property <bool> working: Store.working;
     property <bool> settings: false;
@@ -215,6 +215,10 @@ export component AppWindow inherits Window {
                     visible: root.tab == 2;
                     add-task => {
                         root.add-task();
+                    }
+                    // Back to the list, to see what is next
+                    finished => {
+                        root.tab = 0;
                     }
                 }
 
