@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-11-18
+
 ### Added
 
 - A day of the calendar opens on its own with its tasks and timeline, like today's list, by clicking its name or with Space
