@@ -1,0 +1,385 @@
+import { Theme } from "theme.slint";
+import { Store, Task, Names } from "store.slint";
+import { Action, GoalDot, DragTouch, DropLine, InlineInput } from "components.slint";
+
+component Chip inherits Rectangle {
+    in property <Task> task;
+    in property <bool> selected;
+    in property <bool> lifted;
+    in property <int> drop-side;
+    // Window position of a drag in flight; the chip reports which half of it the pointer is over.
+    in property <bool> tracking;
+    in property <length> pointer-x;
+    in property <length> pointer-y;
+    out property <int> slot: !self.tracking
+        || self.pointer-x < self.absolute-position.x || self.pointer-x >= self.absolute-position.x + self.width
+        || self.pointer-y < self.absolute-position.y || self.pointer-y >= self.absolute-position.y + self.height
+        ? -1 : self.pointer-y < self.absolute-position.y + self.height / 2 ? 0 : 1;
+    callback drag-moved(x: length, y: length, dx: length, dy: length);
+    callback dropped;
+    callback clicked;
+
+    // Previews of routines only become tasks on their day
+    opacity: root.lifted ? 0.35 : root.task.preview ? 0.6 : 1;
+
+    border-radius: Theme.radius;
+    border-width: 1px;
+    border-color: root.selected ? Theme.muted : Theme.border;
+    background: Theme.background;
+
+    HorizontalLayout {
+        padding: 10px;
+        spacing: 8px;
+
+        VerticalLayout {
+            alignment: start;
+            padding-top: 5px;
+
+            GoalDot {
+                color: root.task.color;
+            }
+        }
+
+        Text {
+            horizontal-stretch: 1;
+            text: root.task.title;
+            font-size: 15px;
+            color: Theme.text;
+            wrap: word-wrap;
+        }
+
+        if root.task.recurring: Text {
+            text: "↻";
+            font-size: 14px;
+            color: Theme.muted;
+        }
+    }
+
+    DragTouch {
+        draggable: !root.task.preview;
+        tapped => {
+            root.clicked();
+        }
+        drag-moved(x, y, dx, dy) => {
+            root.drag-moved(x, y, dx, dy);
+        }
+        dropped => {
+            root.dropped();
+        }
+    }
+
+    DropLine {
+        width: root.width;
+        side: root.drop-side;
+        item-height: root.height;
+    }
+}
+
+// The coming days, one column each.
+export component PlanView inherits FocusScope {
+    property <int> selected: 0;
+    // Selected task of the selected day, -1 for none
+    property <int> chip: -1;
+    property <int> editing: -1;
+    property <int> count: Store.plan[self.selected].count;
+    // Adding a task needs a goal
+    callback need-goal;
+
+    function add(day: int) {
+        if (Store.active-goals == 0) {
+            self.need-goal();
+            return;
+        }
+        self.selected = day;
+        self.chip = -1;
+        self.editing = day;
+    }
+
+    // Dragging: the lifted chip, the pointer in window coordinates, where the grab started on the chip,
+    // and the slot it would land in.
+    property <int> drag-day: -1;
+    property <int> drag-index;
+    property <length> pointer-x;
+    property <length> pointer-y;
+    property <length> grab-x;
+    property <length> grab-y;
+    property <length> ghost-width;
+    property <length> ghost-height;
+    property <int> target-day: -1;
+    property <int> target-index;
+    // Dropping a chip next to itself changes nothing, so no line is shown there.
+    property <bool> target-moves: self.target-day >= 0 && !(self.target-day == self.drag-day && (self.target-index == self.drag-index || self.target-index == self.drag-index + 1));
+
+    function stop-editing() {
+        self.editing = -1;
+        self.focus();
+    }
+
+    // Moves the selected task to the end of another day
+    function move-to(day: int) {
+        if (self.chip >= 0 && day >= 0 && day < Store.plan.length) {
+            let index = Store.plan[day].count;
+            Store.plan-move(self.selected, self.chip, day, index);
+            self.selected = day;
+            self.chip = index;
+        }
+    }
+
+    function reorder(by: int) {
+        let to = self.chip + by;
+        if (self.chip >= 0 && to >= 0 && to < self.count) {
+            // The target index counts the moved task, which comes before it when moving down.
+            Store.plan-move(self.selected, self.chip, self.selected, by > 0 ? to + 1 : to);
+            self.chip = to;
+        }
+    }
+
+    function remove() {
+        if (self.chip >= 0) {
+            Store.remove(Store.plan[self.selected].tasks[self.chip].id);
+            self.chip = Math.min(self.chip, self.count - 2);
+        }
+    }
+
+    key-pressed(event) => {
+        if (event.modifiers.alt && event.text == Key.LeftArrow) {
+            self.move-to(self.selected - 1);
+            return accept;
+        }
+        if (event.modifiers.alt && event.text == Key.RightArrow) {
+            self.move-to(self.selected + 1);
+            return accept;
+        }
+        if (event.modifiers.alt && event.text == Key.UpArrow) {
+            self.reorder(-1);
+            return accept;
+        }
+        if (event.modifiers.alt && event.text == Key.DownArrow) {
+            self.reorder(1);
+            return accept;
+        }
+        if (event.modifiers.control && event.text == Key.Backspace) {
+            self.remove();
+            return accept;
+        }
+        if (event.text == Key.LeftArrow) {
+            self.selected = Math.max(0, self.selected - 1);
+            self.chip = -1;
+            return accept;
+        }
+        if (event.text == Key.RightArrow) {
+            self.selected = Math.min(Store.plan.length - 1, self.selected + 1);
+            self.chip = -1;
+            return accept;
+        }
+        if (event.text == Key.UpArrow) {
+            self.chip = Math.max(-1, self.chip - 1);
+            return accept;
+        }
+        if (event.text == Key.DownArrow) {
+            self.chip = Math.min(self.count - 1, self.chip + 1);
+            return accept;
+        }
+        if (event.text == Key.Return) {
+            self.add(self.selected);
+            return accept;
+        }
+        reject
+    }
+
+    VerticalLayout {
+        padding: 24px;
+        spacing: 16px;
+
+        Text {
+            text: @tr("Plan");
+            font-size: 28px;
+            font-weight: 600;
+            color: Theme.text;
+        }
+
+        HorizontalLayout {
+            vertical-stretch: 1;
+            spacing: 8px;
+
+            for day[i] in Store.plan: column := Rectangle {
+                property <bool> hovered: root.drag-day >= 0
+                    && root.pointer-x >= self.absolute-position.x && root.pointer-x < self.absolute-position.x + self.width
+                    && root.pointer-y >= self.absolute-position.y && root.pointer-y < self.absolute-position.y + self.height;
+
+                // Entering a column aims at its end until the pointer is over one of its chips.
+                changed hovered => {
+                    if (self.hovered) {
+                        root.target-day = i;
+                        root.target-index = day.tasks.length;
+                    }
+                }
+
+                horizontal-stretch: 1;
+                // Equal columns, whatever their content.
+                min-width: 0;
+                preferred-width: 0;
+                border-radius: Theme.radius;
+                border-width: 1px;
+                border-color: self.hovered && day.tasks.length == 0 ? Theme.accent : i == root.selected ? Theme.muted : Theme.border;
+                background: i == root.selected ? Theme.surface : transparent;
+
+                TouchArea {
+                    clicked => {
+                        root.selected = i;
+                        root.chip = -1;
+                        root.focus();
+                    }
+                }
+
+                VerticalLayout {
+                    padding: 10px;
+                    spacing: 6px;
+                    alignment: start;
+
+                    HorizontalLayout {
+                        padding-left: 4px;
+                        padding-bottom: 6px;
+                        spacing: 6px;
+
+                        Text {
+                            text: i == 0 ? @tr("Tomorrow") : Names.weekdays-short[day.weekday];
+                            font-size: 16px;
+                            font-weight: 600;
+                            color: Theme.text;
+                        }
+
+                        Text {
+                            horizontal-stretch: 1;
+                            text: day.date;
+                            font-size: 16px;
+                            color: Theme.muted;
+                        }
+                    }
+
+                    for task[j] in day.tasks: chip := Chip {
+                        task: task;
+                        selected: i == root.selected && j == root.chip;
+                        clicked => {
+                            if (!task.preview) {
+                                root.selected = i;
+                                root.chip = j;
+                            }
+                            root.focus();
+                        }
+                        lifted: root.drag-day == i && root.drag-index == j;
+                        tracking: root.drag-day >= 0;
+                        pointer-x: root.pointer-x;
+                        pointer-y: root.pointer-y;
+                        drop-side: !root.target-moves || root.target-day != i ? 0
+                            : root.target-index == j ? 1
+                            : root.target-index == j + 1 && j == day.tasks.length - 1 ? 2 : 0;
+                        changed slot => {
+                            if (self.slot >= 0) {
+                                root.target-day = i;
+                                root.target-index = j + self.slot;
+                            }
+                        }
+                        drag-moved(x, y, dx, dy) => {
+                            root.drag-day = i;
+                            root.drag-index = j;
+                            root.grab-x = x - dx;
+                            root.grab-y = y - dy;
+                            root.ghost-width = chip.width;
+                            root.ghost-height = chip.height;
+                            root.pointer-x = chip.absolute-position.x + x;
+                            root.pointer-y = chip.absolute-position.y + y;
+                        }
+                        dropped => {
+                            if (root.target-moves) {
+                                Store.plan-move(root.drag-day, root.drag-index, root.target-day, root.target-index);
+                            }
+                            root.drag-day = -1;
+                            root.target-day = -1;
+                            root.focus();
+                        }
+                    }
+
+                    if root.editing == i: InlineInput {
+                        submit(title, goal) => {
+                            Store.plan-add(i, {
+                                title: title,
+                                goal-id: Store.goals[goal].id,
+                                goal: Store.goals[goal].name,
+                                color: Store.goals[goal].color,
+                            });
+                            root.stop-editing();
+                        }
+                        cancel => {
+                            root.stop-editing();
+                        }
+                    }
+
+                    if root.editing != i: Rectangle {
+                        height: 38px;
+                        border-radius: Theme.radius;
+                        background: add.has-hover ? Theme.hover : transparent;
+
+                        Path {
+                            width: 14px;
+                            height: 14px;
+                            viewbox-width: 14;
+                            viewbox-height: 14;
+                            commands: "M 7 1 L 7 13 M 1 7 L 13 7";
+                            stroke: Theme.muted;
+                            stroke-width: 1.5px;
+                        }
+
+                        add := TouchArea {
+                            clicked => {
+                                root.add(i);
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        HorizontalLayout {
+            alignment: start;
+            spacing: 8px;
+
+            Action {
+                key: "←→";
+                label: @tr("Select");
+            }
+
+            if root.chip >= 0: Action {
+                key: "⌥←→";
+                label: @tr("Move");
+            }
+
+            if root.chip >= 0: Action {
+                key: "⌘⌫";
+                label: @tr("Delete");
+                clicked => {
+                    root.remove();
+                }
+            }
+
+            Action {
+                return-key: true;
+                label: @tr("Add");
+                clicked => {
+                    root.add(root.selected);
+                }
+            }
+        }
+    }
+
+    if root.drag-day >= 0: Chip {
+        x: root.pointer-x - root.absolute-position.x - root.grab-x;
+        y: root.pointer-y - root.absolute-position.y - root.grab-y;
+        width: root.ghost-width;
+        height: root.ghost-height;
+        task: Store.plan[root.drag-day].tasks[root.drag-index];
+        drop-shadow-blur: 18px;
+        drop-shadow-offset-y: 6px;
+        drop-shadow-color: #0000002a;
+    }
+}

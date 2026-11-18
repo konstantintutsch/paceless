@@ -1,0 +1,285 @@
+//! Changes made in the views
+
+use chrono::{Duration, Local, NaiveDate, Utc};
+use diesel::prelude::*;
+use slint::{ComponentHandle, Model};
+use std::rc::Rc;
+
+use crate::app::{App, PALETTE, hex};
+use crate::database::manager::{entries, goals, routines, tasks};
+use crate::models::entries::Entry;
+use crate::models::goals::Goal;
+use crate::models::routines::Routine;
+use crate::models::tasks::Task;
+use crate::{Preferences, Store, today};
+
+impl App {
+    /// Connects the callbacks of the views
+    pub fn connect(self: &Rc<Self>) {
+        let window = self.window();
+        let store = window.global::<Store>();
+
+        macro_rules! on {
+            ($setter:ident, |$app:ident $(, $arg:ident)*| $body:expr) => {{
+                let weak = Rc::downgrade(self);
+                store.$setter(move |$($arg),*| {
+                    let $app = weak.upgrade().expect("App has been dropped");
+                    $body
+                });
+            }};
+        }
+
+        on!(on_add, |app, task, top| app.add(
+            &task.title,
+            &task.goal_id,
+            top
+        ));
+        on!(on_edit, |app, id, title, goal_id| app
+            .edit(&id, &title, &goal_id));
+        on!(on_remove, |app, id| app.remove(&id));
+        on!(on_move, |app, from, to| app
+            .move_task(from as usize, to as usize));
+        on!(on_toggle, |app| app.toggle());
+        on!(on_done, |app| app.done());
+        on!(on_plan_add, |app, day, task| app.plan_add(
+            day as i64,
+            &task.title,
+            &task.goal_id
+        ));
+        on!(on_plan_move, |app, from_day, from, to_day, to| app
+            .plan_move(
+                from_day as i64,
+                from as usize,
+                to_day as i64,
+                to as usize
+            ));
+        on!(on_goal_add, |app, name| app.goal_add(&name));
+        on!(on_goal_rename, |app, id, name| app
+            .goal_update(&id, |goal| goal.name =
+                name.trim().to_string()));
+        on!(on_goal_color, |app, id, color| app
+            .goal_update(&id, |goal| goal.color = hex(color)));
+        on!(on_goal_archive, |app, id| app
+            .goal_update(&id, |goal| goal.archived = !goal.archived));
+        on!(on_session_add, |app, weekday, text, goal_id| app
+            .session_add(weekday as i16, &text, &goal_id));
+        on!(on_session_edit, |app, id, text, goal_id| app
+            .session_update(&id, |routine| {
+                routine.set_text(&text);
+                routine.goal_id = goal_id.to_string();
+            }));
+        on!(on_session_remove, |app, id| app
+            .session_update(&id, |routine| routine.deleted = true));
+        on!(on_goal_index, |app, id| {
+            let window = app.window();
+            let store = window.global::<Store>();
+            store
+                .get_goals()
+                .iter()
+                .take(store.get_active_goals() as usize)
+                .position(|goal| goal.id == id)
+                .map_or(-1, |index| index as i32)
+        });
+        store.on_palette_index(|color| {
+            PALETTE
+                .iter()
+                .position(|other| *other == hex(color))
+                .map_or(-1, |index| index as i32)
+        });
+
+        let weak = Rc::downgrade(self);
+        window.global::<Preferences>().on_save(move || {
+            weak.upgrade()
+                .expect("App has been dropped")
+                .save_preferences();
+        });
+
+        self.connect_account();
+    }
+
+    fn today(&self) -> NaiveDate {
+        Local::now().date_naive()
+    }
+
+    fn add(self: &Rc<Self>, title: &str, goal_id: &str, top: bool) {
+        let today = self.today();
+        let task = Task::new(goal_id.to_string(), title.trim().to_string(), today);
+
+        self.change(|conn| {
+            let mut open = today::open(conn, today)?;
+            open.insert(if top { 0 } else { open.len() }, task.clone());
+            tasks::save(conn, task)?;
+            today::renumber(conn, open)
+        });
+    }
+
+    fn edit(self: &Rc<Self>, id: &str, title: &str, goal_id: &str) {
+        self.change(|conn| {
+            let mut task = tasks::get(conn, id)?;
+            task.title = title.trim().to_string();
+            task.goal_id = goal_id.to_string();
+            tasks::save(conn, task)
+        });
+    }
+
+    fn remove(self: &Rc<Self>, id: &str) {
+        self.change(|conn| {
+            let mut task = tasks::get(conn, id)?;
+            stop(conn, Some(id))?;
+            task.deleted = true;
+            tasks::save(conn, task)
+        });
+    }
+
+    /// Moves a task of today's list, done ones first, so it ends up at `to`
+    fn move_task(self: &Rc<Self>, from: usize, to: usize) {
+        let today = self.today();
+
+        self.change(|conn| {
+            let mut listed = tasks::between(conn, today, today)?;
+            today::sort(&mut listed);
+            let done = listed
+                .iter()
+                .filter(|task| task.completed_at.is_some())
+                .count();
+            let mut open = listed.split_off(done);
+            let (Some(from), Some(to)) = (from.checked_sub(done), to.checked_sub(done)) else {
+                return Ok(());
+            };
+            if from >= open.len() {
+                return Ok(());
+            }
+            let task = open.remove(from);
+            open.insert(to.min(open.len()), task);
+
+            today::renumber(conn, open)
+        });
+    }
+
+    /// Starts or pauses working on the focus task
+    fn toggle(self: &Rc<Self>) {
+        let Some(focus) = self.focus() else {
+            return;
+        };
+
+        self.change(|conn| match entries::running(conn)? {
+            Some(_) => stop(conn, None),
+            None => entries::save(conn, Entry::start(focus)),
+        });
+    }
+
+    /// Completes the focus task, the next one becomes the focus
+    fn done(self: &Rc<Self>) {
+        let Some(focus) = self.focus() else {
+            return;
+        };
+
+        self.change(|conn| {
+            stop(conn, Some(&focus))?;
+            let mut task = tasks::get(conn, &focus)?;
+            task.completed_at = Some(Utc::now().naive_utc());
+            // the routine's next task uses its next variant
+            if let Some(routine_id) = &task.routine_id
+                && let Some(mut routine) = routines::get(conn, routine_id).optional()?
+            {
+                routine.next_variant += 1;
+                routines::save(conn, routine)?;
+            }
+            tasks::save(conn, task)
+        });
+    }
+
+    fn plan_day(&self, index: i64) -> NaiveDate {
+        self.today() + Duration::days(index + 1)
+    }
+
+    fn plan_add(self: &Rc<Self>, day: i64, title: &str, goal_id: &str) {
+        let day = self.plan_day(day);
+
+        self.change(|conn| {
+            let mut task = Task::new(goal_id.to_string(), title.trim().to_string(), day);
+            task.position = tasks::between(conn, day, day)?.len() as i32;
+            tasks::save(conn, task)
+        });
+    }
+
+    /// Moves a planned task from (day, index) to before (day, index)
+    fn plan_move(self: &Rc<Self>, from_day: i64, from: usize, to_day: i64, to: usize) {
+        let (from_day, to_day) = (self.plan_day(from_day), self.plan_day(to_day));
+
+        self.change(|conn| {
+            let mut source = tasks::between(conn, from_day, from_day)?;
+            if from >= source.len() {
+                return Ok(());
+            }
+            let mut task = source.remove(from);
+            task.day = to_day;
+
+            if from_day == to_day {
+                // the target index counts the moved task when it stays in its day
+                let to = if to > from { to - 1 } else { to };
+                source.insert(to.min(source.len()), task);
+                return today::renumber(conn, source);
+            }
+
+            let mut target = tasks::between(conn, to_day, to_day)?;
+            target.insert(to.min(target.len()), task.clone());
+            tasks::save(conn, task)?;
+            today::renumber(conn, source)?;
+            today::renumber(conn, target)
+        });
+    }
+
+    fn goal_add(self: &Rc<Self>, name: &str) {
+        self.change(|conn| {
+            let goals = goals::list(conn)?;
+            let active = goals.iter().filter(|goal| !goal.archived).count();
+            let color = PALETTE[goals.len() % PALETTE.len()];
+
+            goals::save(
+                conn,
+                Goal::new(name.trim().to_string(), color.to_string(), active as i32),
+            )
+        });
+    }
+
+    fn goal_update(self: &Rc<Self>, id: &str, update: impl FnOnce(&mut Goal)) {
+        self.change(|conn| {
+            let mut goal = goals::get(conn, id)?;
+            update(&mut goal);
+            goals::save(conn, goal)
+        });
+    }
+
+    fn session_add(self: &Rc<Self>, weekday: i16, text: &str, goal_id: &str) {
+        self.change(|conn| {
+            let position = routines::list(conn)?
+                .iter()
+                .filter(|routine| routine.weekday == weekday)
+                .count();
+            routines::save(
+                conn,
+                Routine::new(goal_id.to_string(), weekday, text, position as i32),
+            )
+        });
+    }
+
+    fn session_update(self: &Rc<Self>, id: &str, update: impl FnOnce(&mut Routine)) {
+        self.change(|conn| {
+            let mut routine = routines::get(conn, id)?;
+            update(&mut routine);
+            routines::save(conn, routine)
+        });
+    }
+}
+
+/// Ends the running entry, only if it belongs to `task` when one is given
+fn stop(conn: &mut SqliteConnection, task: Option<&str>) -> QueryResult<()> {
+    match entries::running(conn)? {
+        Some(mut entry) if task.is_none_or(|task| task == entry.task_id) => {
+            entry.ended_at = Some(Utc::now().naive_utc());
+            entries::save(conn, entry)
+        }
+        _ => Ok(()),
+    }
+}

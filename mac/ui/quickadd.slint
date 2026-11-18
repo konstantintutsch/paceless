@@ -1,0 +1,125 @@
+import { Theme } from "theme.slint";
+import { Store, Task } from "store.slint";
+import { GoalDot } from "components.slint";
+
+// Floating bar to add a task from anywhere, or to edit one. Tab cycles the active goals.
+export component QuickAdd inherits FocusScope {
+    // Task to edit, a new one without ID
+    in property <Task> task;
+    callback close;
+    callback submit(Task);
+    property <int> goal: 0;
+
+    function next-goal() {
+        self.goal = Math.mod(self.goal + 1, Store.active-goals);
+    }
+
+    init => {
+        input.text = self.task.title;
+        self.goal = Math.max(0, Store.goal-index(self.task.goal-id));
+        input.focus();
+    }
+
+    key-pressed(event) => {
+        if (event.text == Key.Escape) {
+            self.close();
+            return accept;
+        }
+        if (event.text == Key.Tab) {
+            self.next-goal();
+            return accept;
+        }
+        reject
+    }
+
+    height: 60px;
+
+    Rectangle {
+        border-radius: 12px;
+        border-width: 1px;
+        border-color: Theme.border;
+        background: Theme.surface;
+        drop-shadow-blur: 32px;
+        drop-shadow-offset-y: 10px;
+        drop-shadow-color: #00000028;
+
+        HorizontalLayout {
+            padding-left: 20px;
+            padding-right: 10px;
+            spacing: 14px;
+
+            Text {
+                text: "+";
+                font-size: 22px;
+                color: Theme.muted;
+                vertical-alignment: center;
+            }
+
+            Rectangle {
+                horizontal-stretch: 1;
+
+                input := TextInput {
+                    font-size: 18px;
+                    color: Theme.text;
+                    vertical-alignment: center;
+                    accepted => {
+                        if (self.text == "") {
+                            root.close();
+                        } else {
+                            root.submit({
+                                id: root.task.id,
+                                title: self.text,
+                                goal-id: Store.goals[root.goal].id,
+                                goal: Store.goals[root.goal].name,
+                                color: Store.goals[root.goal].color,
+                            });
+                        }
+                    }
+                }
+
+                Text {
+                    x: 0;
+                    visible: input.text == "";
+                    text: @tr("New task");
+                    font-size: 18px;
+                    color: Theme.muted;
+                    vertical-alignment: center;
+                }
+            }
+
+            VerticalLayout {
+                horizontal-stretch: 0;
+                alignment: center;
+
+                Rectangle {
+                    border-radius: Theme.radius;
+                    background: touch.has-hover ? Theme.hover : Theme.background;
+
+                    HorizontalLayout {
+                        padding-left: 12px;
+                        padding-right: 12px;
+                        padding-top: 8px;
+                        padding-bottom: 8px;
+                        spacing: 8px;
+
+                        GoalDot {
+                            color: Store.goals[root.goal].color;
+                        }
+
+                        Text {
+                            text: Store.goals[root.goal].name;
+                            font-size: 16px;
+                            color: Theme.text;
+                        }
+                    }
+
+                    touch := TouchArea {
+                        clicked => {
+                            root.next-goal();
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

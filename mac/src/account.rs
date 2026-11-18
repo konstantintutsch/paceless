@@ -1,0 +1,336 @@
+//! Account on the sync server, all optional
+
+use chrono::Utc;
+use qrcodegen::{QrCode, QrCodeEcc};
+use shared::auth::{
+    LoginRequest, PasswordChange, PasswordConfirmation, PasswordResetConfirmation,
+    PasswordResetRequest, RegisterRequest, Session, Tokens, TotpCode, TotpSetup, User,
+};
+use slint::ComponentHandle;
+use std::rc::Rc;
+
+use crate::app::{App, model};
+use crate::database::manager::{entries, goals, routines, tasks};
+use crate::sync::{self, Client, EMAIL_KEY, Error, REFRESH_TOKEN_KEY, SERVER_KEY};
+use crate::{Account, Device};
+
+impl App {
+    pub fn connect_account(self: &Rc<Self>) {
+        let window = self.window();
+        let account = window.global::<Account>();
+
+        macro_rules! on {
+            ($setter:ident, |$app:ident $(, $arg:ident)*| $body:expr) => {{
+                let weak = Rc::downgrade(self);
+                account.$setter(move |$($arg),*| {
+                    let $app = weak.upgrade().expect("App has been dropped");
+                    $body
+                });
+            }};
+        }
+
+        on!(on_sign_in, |app, server, email, password, code| {
+            let server = sync::server_url(&server);
+            let request = LoginRequest {
+                email: email.to_string(),
+                password: password.to_string(),
+                code: Some(code.trim().to_string()).filter(|code| !code.is_empty()),
+            };
+            let wrong = if request.code.is_some() { 7 } else { 1 };
+            app.request(
+                move |client| {
+                    client.server = Some(server.clone());
+                    let tokens: Tokens = client.public("POST", "/auth/login", &request)?;
+                    client.sign_in(tokens);
+                    Ok((server, request.email))
+                },
+                |app, (server, email)| app.signed_in(&server, &email),
+                wrong,
+            );
+        });
+        on!(on_register, |app, server, email, password| {
+            let server = sync::server_url(&server);
+            let request = RegisterRequest {
+                email: email.to_string(),
+                password: password.to_string(),
+            };
+            app.request(
+                move |client| {
+                    client.server = Some(server.clone());
+                    let tokens: Tokens = client.public("POST", "/auth/register", &request)?;
+                    client.sign_in(tokens);
+                    Ok((server, request.email))
+                },
+                |app, (server, email)| app.signed_in(&server, &email),
+                1,
+            );
+        });
+        on!(on_sign_out, |app| {
+            app.sync.run(|client| {
+                // the device signs out even when the server cannot be reached
+                let _: Result<(), Error> = client.call::<(), _>("POST", "/auth/logout", None);
+                client.sign_out();
+                Box::new(|app| app.signed_out(0))
+            });
+        });
+        on!(on_request_reset, |app, server, email| {
+            let server = sync::server_url(&server);
+            let request = PasswordResetRequest {
+                email: email.to_string(),
+            };
+            app.request(
+                move |client| {
+                    client.server = Some(server);
+                    client.public::<_, ()>("POST", "/auth/password-reset", &request)
+                },
+                |app, ()| app.window().global::<Account>().set_reset_sent(true),
+                1,
+            );
+        });
+        on!(on_confirm_reset, |app, server, email, code, password| {
+            let server = sync::server_url(&server);
+            let request = PasswordResetConfirmation {
+                email: email.to_string(),
+                code: code.trim().to_string(),
+                password: password.to_string(),
+            };
+            app.request(
+                move |client| {
+                    client.server = Some(server.clone());
+                    client.public::<_, ()>("POST", "/auth/password-reset/confirm", &request)?;
+                    let login = LoginRequest {
+                        email: request.email.clone(),
+                        password: request.password,
+                        code: None,
+                    };
+                    let tokens: Tokens = client.public("POST", "/auth/login", &login)?;
+                    client.sign_in(tokens);
+                    Ok((server, request.email))
+                },
+                |app, (server, email)| app.signed_in(&server, &email),
+                7,
+            );
+        });
+        on!(on_change_password, |app, current, password| {
+            let request = PasswordChange {
+                current: current.to_string(),
+                password: password.to_string(),
+            };
+            app.request(
+                move |client| client.call::<_, ()>("PUT", "/users/me/password", Some(&request)),
+                |app, ()| app.succeeded(),
+                1,
+            );
+        });
+        on!(on_totp_start, |app| {
+            app.request(
+                |client| client.call::<(), TotpSetup>("POST", "/users/me/totp", None),
+                |app, setup| {
+                    let qr = QrCode::encode_text(&setup.url, QrCodeEcc::Medium)
+                        .expect("Failed to encode QR code");
+                    let window = app.window();
+                    let account = window.global::<Account>();
+                    account.set_totp_secret(setup.secret.into());
+                    account.set_totp_qr(qr_path(&qr).into());
+                    account.set_totp_size(qr.size());
+                },
+                1,
+            );
+        });
+        on!(on_totp_enable, |app, code| {
+            let request = TotpCode {
+                code: code.trim().to_string(),
+            };
+            app.request(
+                move |client| client.call::<_, ()>("PUT", "/users/me/totp", Some(&request)),
+                |app, ()| {
+                    let window = app.window();
+                    let account = window.global::<Account>();
+                    account.set_totp_enabled(true);
+                    account.set_totp_secret("".into());
+                    app.succeeded();
+                },
+                7,
+            );
+        });
+        on!(on_totp_disable, |app, code| {
+            let request = TotpCode {
+                code: code.trim().to_string(),
+            };
+            app.request(
+                move |client| client.call::<_, ()>("DELETE", "/users/me/totp", Some(&request)),
+                |app, ()| {
+                    app.window().global::<Account>().set_totp_enabled(false);
+                    app.succeeded();
+                },
+                7,
+            );
+        });
+        on!(on_revoke, |app, id| {
+            let path = format!("/sessions/{id}");
+            app.request(
+                move |client| client.call::<(), ()>("DELETE", &path, None),
+                |app, ()| app.load_account(),
+                1,
+            );
+        });
+        on!(on_delete_account, |app, password| {
+            let request = PasswordConfirmation {
+                password: password.to_string(),
+            };
+            app.request(
+                move |client| {
+                    client.call::<_, ()>("DELETE", "/users/me", Some(&request))?;
+                    client.sign_out();
+                    Ok(())
+                },
+                |app, ()| app.signed_out(0),
+                1,
+            );
+        });
+        on!(on_load, |app| app.load_account());
+        on!(on_dismiss, |app| {
+            let window = app.window();
+            let account = window.global::<Account>();
+            account.set_error(0);
+            account.set_code_required(false);
+            account.set_reset_sent(false);
+        });
+    }
+
+    /// Runs a request of the account settings, showing failures there. `wrong` is the error
+    /// shown for 401: wrong credentials or a wrong code.
+    fn request<R: Send + 'static>(
+        &self,
+        job: impl FnOnce(&mut Client) -> Result<R, Error> + Send + 'static,
+        done: impl FnOnce(&Rc<App>, R) + Send + 'static,
+        wrong: i32,
+    ) {
+        let window = self.window();
+        let account = window.global::<Account>();
+        account.set_busy(true);
+        account.set_error(0);
+
+        self.sync.run(move |client| {
+            let result = job(client);
+
+            Box::new(move |app| {
+                let window = app.window();
+                let account = window.global::<Account>();
+                account.set_busy(false);
+
+                match result {
+                    Ok(value) => done(app, value),
+                    Err(Error::Unauthorized) => app.signed_out(6),
+                    Err(Error::Status(428)) => account.set_code_required(true),
+                    Err(error) => account.set_error(match error {
+                        Error::Status(401) => wrong,
+                        Error::Status(400) => 5,
+                        Error::Status(409) => 4,
+                        Error::Network => 2,
+                        _ => 3,
+                    }),
+                }
+            })
+        });
+    }
+
+    fn succeeded(&self) {
+        let window = self.window();
+        let account = window.global::<Account>();
+        account.set_succeeded(account.get_succeeded() + 1);
+    }
+
+    /// Shows the stored account
+    pub fn show_account(&self) {
+        let window = self.window();
+        let account = window.global::<Account>();
+        let signed_in = self.preference(REFRESH_TOKEN_KEY).is_some();
+
+        account.set_signed_in(signed_in);
+        account.set_server(self.preference(SERVER_KEY).unwrap_or_default().into());
+        account.set_email(self.preference(EMAIL_KEY).unwrap_or_default().into());
+        account.set_state(if signed_in { 2 } else { 0 });
+    }
+
+    fn signed_in(self: &Rc<Self>, server: &str, email: &str) {
+        self.set_preference(SERVER_KEY, Some(server));
+        self.set_preference(EMAIL_KEY, Some(email));
+        sync::Sync::reset(self);
+        // everything on this device goes to the account, merged with what it has
+        self.db(|conn| {
+            goals::mark_all_dirty(conn)?;
+            tasks::mark_all_dirty(conn)?;
+            entries::mark_all_dirty(conn)?;
+            routines::mark_all_dirty(conn)
+        });
+
+        let window = self.window();
+
+        let account = window.global::<Account>();
+        account.set_code_required(false);
+        account.set_reset_sent(false);
+        self.show_account();
+        self.sync.now(self);
+        self.load_account();
+    }
+
+    /// `error` explains why, 0 when the user signed out
+    pub fn signed_out(&self, error: i32) {
+        self.set_preference(REFRESH_TOKEN_KEY, None);
+        sync::Sync::reset(self);
+
+        let window = self.window();
+
+        let account = window.global::<Account>();
+        account.set_error(error);
+        account.set_devices(model(Vec::new()));
+        account.set_totp_enabled(false);
+        account.set_totp_secret("".into());
+        self.show_account();
+    }
+
+    fn load_account(&self) {
+        self.request(
+            |client| {
+                let user: User = client.call::<(), _>("GET", "/users/me", None)?;
+                let sessions: Vec<Session> = client.call::<(), _>("GET", "/sessions", None)?;
+                Ok((user, sessions))
+            },
+            |app, (user, sessions)| {
+                let window = app.window();
+                let account = window.global::<Account>();
+                account.set_email(user.email.into());
+                account.set_totp_enabled(user.totp_enabled);
+                account.set_devices(model(
+                    sessions
+                        .into_iter()
+                        .map(|session| Device {
+                            id: session.id.to_string().into(),
+                            name: [session.device, session.operating_system]
+                                .into_iter()
+                                .flatten()
+                                .collect::<Vec<_>>()
+                                .join(" · ")
+                                .into(),
+                            current: session.current,
+                            minutes: (Utc::now() - session.last_used_at).num_minutes() as i32,
+                        })
+                        .collect(),
+                ));
+            },
+            1,
+        );
+    }
+}
+
+/// Path commands drawing the dark modules, one unit each
+fn qr_path(qr: &QrCode) -> String {
+    let size = qr.size();
+
+    (0..size)
+        .flat_map(|y| (0..size).map(move |x| (x, y)))
+        .filter(|(x, y)| qr.get_module(*x, *y))
+        .map(|(x, y)| format!("M {x} {y} h 1 v 1 h -1 z "))
+        .collect()
+}

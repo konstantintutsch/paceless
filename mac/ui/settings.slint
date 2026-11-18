@@ -1,0 +1,624 @@
+import { ScrollView } from "std-widgets.slint";
+import { Theme } from "theme.slint";
+import { Account, Preferences } from "store.slint";
+import { Tabs, Toggle, Field, Button, Row, Section, Stepper } from "components.slint";
+
+component Heading inherits Text {
+    font-size: 14px;
+    font-weight: 600;
+    color: Theme.muted;
+}
+
+component Hint inherits Text {
+    font-size: 14px;
+    color: Theme.muted;
+    wrap: word-wrap;
+}
+
+// The last failed request of the account, if any
+component Problem inherits Text {
+    text: Account.error == 1 ? @tr("Wrong email address or password.")
+        : Account.error == 2 ? @tr("The server cannot be reached.")
+        : Account.error == 3 ? @tr("The server failed. Try again later.")
+        : Account.error == 4 ? @tr("An account with this email address exists already.")
+        : Account.error == 5 ? @tr("Enter a valid email address and a password of at least 8 characters.")
+        : Account.error == 6 ? @tr("You were signed out by the server. Sign in again to keep syncing.")
+        : Account.error == 7 ? @tr("Wrong code.")
+        : "";
+    font-size: 14px;
+    color: #b0614f;
+    wrap: word-wrap;
+}
+
+component SignedInPage inherits VerticalLayout {
+    property <bool> changing-password;
+    property <string> current-password;
+    property <string> new-password;
+    property <string> code;
+    property <bool> disabling;
+    property <bool> deleting;
+    property <string> delete-password;
+    property <int> succeeded: Account.succeeded;
+
+    changed succeeded => {
+        self.changing-password = false;
+        self.current-password = "";
+        self.new-password = "";
+        self.disabling = false;
+        self.code = "";
+    }
+
+    alignment: start;
+    spacing: 10px;
+
+    init => {
+        Account.load();
+    }
+
+    Heading {
+        text: @tr("Account");
+    }
+
+    Section {
+        Row {
+            label: Account.email;
+            detail: @tr("Signed in");
+
+            Button {
+                text: @tr("Sign out");
+                clicked => {
+                    Account.sign-out();
+                }
+            }
+        }
+
+        Row {
+            label: @tr("Sync server");
+            detail: Account.server;
+            last: true;
+
+            Text {
+                text: Account.state == 1 ? @tr("Syncing…")
+                    : Account.state == 3 ? @tr("Sync failed")
+                    : Account.synced-minutes < 0 ? @tr("Not synced yet")
+                    : Account.synced-minutes < 1 ? @tr("Synced just now")
+                    : Account.synced-minutes < 60 ? @tr("Synced {} min ago", Account.synced-minutes)
+                    : @tr("Synced {} h ago", Math.floor(Account.synced-minutes / 60));
+                font-size: 14px;
+                color: Theme.muted;
+            }
+        }
+    }
+
+    if Account.error != 0: Problem { }
+
+    Rectangle {
+        height: 14px;
+    }
+
+    Heading {
+        text: @tr("Security");
+    }
+
+    Section {
+        Row {
+            label: @tr("Password");
+
+            if !root.changing-password: Button {
+                text: @tr("Change…");
+                clicked => {
+                    root.changing-password = true;
+                }
+            }
+        }
+
+        if root.changing-password: VerticalLayout {
+            padding: 18px;
+            padding-top: 0;
+            spacing: 10px;
+
+            Field {
+                placeholder: @tr("Current password");
+                input-type: InputType.password;
+                text <=> root.current-password;
+            }
+
+            Field {
+                placeholder: @tr("New password");
+                input-type: InputType.password;
+                text <=> root.new-password;
+                accepted => {
+                    Account.change-password(root.current-password, root.new-password);
+                }
+            }
+
+            HorizontalLayout {
+                alignment: start;
+                spacing: 10px;
+
+                Button {
+                    text: @tr("Change password");
+                    primary: true;
+                    clicked => {
+                        Account.change-password(root.current-password, root.new-password);
+                    }
+                }
+
+                Button {
+                    text: @tr("Cancel");
+                    clicked => {
+                        root.changing-password = false;
+                    }
+                }
+            }
+        }
+
+        Row {
+            label: @tr("Two-factor authentication");
+            detail: @tr("Authenticator app");
+            last: Account.totp-secret == "" && !root.disabling;
+
+            Toggle {
+                on: Account.totp-enabled || Account.totp-secret != "";
+                toggled => {
+                    if (Account.totp-enabled) {
+                        root.disabling = !root.disabling;
+                    } else if (Account.totp-secret == "") {
+                        Account.totp-start();
+                    }
+                }
+            }
+        }
+
+        // Setting up: scan the code, then confirm one of its codes
+        if Account.totp-secret != "" || root.disabling: VerticalLayout {
+            padding: 18px;
+            padding-top: 0;
+            spacing: 10px;
+
+            if Account.totp-secret != "": HorizontalLayout {
+                spacing: 18px;
+                alignment: start;
+
+                Rectangle {
+                    width: 168px;
+                    height: 168px;
+                    background: white;
+
+                    Path {
+                        x: 12px;
+                        y: 12px;
+                        width: 144px;
+                        height: 144px;
+                        viewbox-width: Account.totp-size;
+                        viewbox-height: Account.totp-size;
+                        commands: Account.totp-qr;
+                        fill: black;
+                    }
+                }
+
+                VerticalLayout {
+                    alignment: center;
+                    spacing: 6px;
+
+                    Hint {
+                        text: @tr("Scan the code with your authenticator app or enter the key:");
+                    }
+
+                    Text {
+                        text: Account.totp-secret;
+                        font-size: 14px;
+                        color: Theme.text;
+                        wrap: char-wrap;
+                    }
+                }
+            }
+
+            Field {
+                placeholder: @tr("Code");
+                text <=> root.code;
+                accepted => {
+                    if (Account.totp-enabled) {
+                        Account.totp-disable(root.code);
+                    } else {
+                        Account.totp-enable(root.code);
+                    }
+                }
+            }
+
+            HorizontalLayout {
+                alignment: start;
+
+                Button {
+                    text: Account.totp-enabled ? @tr("Disable") : @tr("Enable");
+                    primary: true;
+                    clicked => {
+                        if (Account.totp-enabled) {
+                            Account.totp-disable(root.code);
+                        } else {
+                            Account.totp-enable(root.code);
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    Rectangle {
+        height: 14px;
+    }
+
+    Heading {
+        text: @tr("Sessions");
+    }
+
+    Section {
+        for device[i] in Account.devices: Row {
+            label: device.name == "" ? @tr("Unknown device") : device.name;
+            detail: device.current ? @tr("This device")
+                : device.minutes < 2 ? @tr("Active now")
+                : device.minutes < 60 ? @tr("Active {} min ago", device.minutes)
+                : device.minutes < 1440 ? @tr("Active {} h ago", Math.floor(device.minutes / 60))
+                : @tr("Active {} days ago", Math.floor(device.minutes / 1440));
+            last: i == Account.devices.length - 1;
+
+            if !device.current: Button {
+                text: @tr("Sign out");
+                clicked => {
+                    Account.revoke(device.id);
+                }
+            }
+        }
+    }
+
+    Rectangle {
+        height: 14px;
+    }
+
+    Section {
+        Row {
+            label: @tr("Delete account");
+            detail: @tr("Removes all synced data from the server. Local data stays.");
+            last: !root.deleting;
+
+            if !root.deleting: Button {
+                text: @tr("Delete…");
+                clicked => {
+                    root.deleting = true;
+                }
+            }
+        }
+
+        if root.deleting: VerticalLayout {
+            padding: 18px;
+            padding-top: 0;
+            spacing: 10px;
+
+            Field {
+                placeholder: @tr("Password");
+                input-type: InputType.password;
+                text <=> root.delete-password;
+            }
+
+            HorizontalLayout {
+                alignment: start;
+                spacing: 10px;
+
+                Button {
+                    text: @tr("Delete account");
+                    primary: true;
+                    clicked => {
+                        Account.delete-account(root.delete-password);
+                    }
+                }
+
+                Button {
+                    text: @tr("Cancel");
+                    clicked => {
+                        root.deleting = false;
+                    }
+                }
+            }
+        }
+    }
+}
+
+component SignedOutPage inherits VerticalLayout {
+    property <string> server: Account.server;
+    property <string> email;
+    property <string> password;
+    property <string> code;
+    property <bool> resetting;
+
+    function sign-in() {
+        Account.sign-in(root.server, root.email, root.password, root.code);
+    }
+
+    alignment: start;
+    spacing: 12px;
+
+    Text {
+        text: root.resetting ? @tr("Reset password") : @tr("Sync is optional");
+        font-size: 20px;
+        font-weight: 600;
+        color: Theme.text;
+    }
+
+    Text {
+        text: !root.resetting ? @tr("Paceless works fully offline. Sign in to sync between devices.")
+            : Account.reset-sent ? @tr("Enter the code sent to your email address and a new password.")
+            : @tr("You get a code by email to set a new password.");
+        font-size: 16px;
+        color: Theme.muted;
+        wrap: word-wrap;
+    }
+
+    Rectangle {
+        height: 8px;
+    }
+
+    Field {
+        placeholder: @tr("Server");
+        text <=> root.server;
+    }
+
+    Field {
+        placeholder: @tr("Email");
+        text <=> root.email;
+    }
+
+    if !root.resetting || Account.reset-sent: Field {
+        placeholder: root.resetting ? @tr("New password") : @tr("Password");
+        input-type: InputType.password;
+        text <=> root.password;
+        accepted => {
+            if (!root.resetting) {
+                root.sign-in();
+            }
+        }
+    }
+
+    if (root.resetting && Account.reset-sent) || Account.code-required: Field {
+        placeholder: root.resetting ? @tr("Code from the email") : @tr("Two-factor authentication code");
+        text <=> root.code;
+        accepted => {
+            if (root.resetting) {
+                Account.confirm-reset(root.server, root.email, root.code, root.password);
+            } else {
+                root.sign-in();
+            }
+        }
+    }
+
+    if Account.error != 0: Problem { }
+
+    if !root.resetting: HorizontalLayout {
+        alignment: start;
+        spacing: 10px;
+
+        Button {
+            text: @tr("Sign in");
+            primary: true;
+            clicked => {
+                root.sign-in();
+            }
+        }
+
+        Button {
+            text: @tr("Create account");
+            clicked => {
+                Account.register(root.server, root.email, root.password);
+            }
+        }
+
+        Rectangle {
+            horizontal-stretch: 1;
+        }
+
+        Text {
+            text: @tr("Forgot password?");
+            font-size: 14px;
+            color: Theme.muted;
+            vertical-alignment: center;
+
+            TouchArea {
+                clicked => {
+                    Account.dismiss();
+                    root.resetting = true;
+                    root.code = "";
+                }
+            }
+        }
+    }
+
+    if root.resetting: HorizontalLayout {
+        alignment: start;
+        spacing: 10px;
+
+        Button {
+            text: Account.reset-sent ? @tr("Set password") : @tr("Send code");
+            primary: true;
+            clicked => {
+                if (Account.reset-sent) {
+                    Account.confirm-reset(root.server, root.email, root.code, root.password);
+                } else {
+                    Account.request-reset(root.server, root.email);
+                }
+            }
+        }
+
+        Button {
+            text: @tr("Cancel");
+            clicked => {
+                Account.dismiss();
+                root.resetting = false;
+                root.code = "";
+            }
+        }
+    }
+
+    if Account.busy: Hint {
+        text: @tr("Connecting…");
+    }
+}
+
+component AppearancePage inherits VerticalLayout {
+    alignment: start;
+    property <int> theme <=> Preferences.theme;
+    property <int> language <=> Preferences.language;
+    property <int> week-start <=> Preferences.week-start;
+
+    changed theme => {
+        Preferences.save();
+    }
+
+    changed language => {
+        Preferences.save();
+    }
+
+    changed week-start => {
+        Preferences.save();
+    }
+
+    function hour(h: int) -> string {
+        return (h < 10 ? "0" : "") + h + ":00";
+    }
+
+    spacing: 10px;
+
+    Heading {
+        text: @tr("Appearance");
+    }
+
+    Section {
+        Row {
+            label: @tr("Theme");
+
+            Tabs {
+                items: [@tr("System"), @tr("Light"), @tr("Dark")];
+                current <=> root.theme;
+            }
+        }
+
+        Row {
+            label: @tr("Language");
+
+            Tabs {
+                items: [@tr("System"), "English", "Deutsch"];
+                current <=> root.language;
+            }
+        }
+
+        Row {
+            label: @tr("Week starts on");
+
+            Tabs {
+                items: [@tr("Monday"), @tr("Sunday")];
+                current <=> root.week-start;
+            }
+        }
+
+        Row {
+            label: @tr("Timeline hours");
+            detail: @tr("Range shown next to today's list");
+
+            HorizontalLayout {
+                spacing: 12px;
+
+                Stepper {
+                    text: root.hour(Preferences.timeline-from);
+                    lower => {
+                        Preferences.timeline-from = Math.max(0, Preferences.timeline-from - 1);
+                        Preferences.save();
+                    }
+                    raise => {
+                        Preferences.timeline-from = Math.min(Preferences.timeline-to - 1, Preferences.timeline-from + 1);
+                        Preferences.save();
+                    }
+                }
+
+                Stepper {
+                    text: root.hour(Preferences.timeline-to);
+                    lower => {
+                        Preferences.timeline-to = Math.max(Preferences.timeline-from + 1, Preferences.timeline-to - 1);
+                        Preferences.save();
+                    }
+                    raise => {
+                        Preferences.timeline-to = Math.min(24, Preferences.timeline-to + 1);
+                        Preferences.save();
+                    }
+                }
+            }
+        }
+
+        Row {
+            label: @tr("Show seconds in timer");
+            last: true;
+
+            Toggle {
+                on: Preferences.seconds;
+                toggled => {
+                    Preferences.seconds = !Preferences.seconds;
+                    Preferences.save();
+                }
+            }
+        }
+    }
+}
+
+export component SettingsPopup inherits FocusScope {
+    in-out property <int> page;
+    callback close;
+
+    init => {
+        self.focus();
+    }
+
+    key-pressed(event) => {
+        if (event.text == Key.Escape) {
+            self.close();
+            return accept;
+        }
+        reject
+    }
+
+    Rectangle {
+        border-radius: 12px;
+        border-width: 1px;
+        border-color: Theme.border;
+        background: Theme.background;
+        drop-shadow-blur: 40px;
+        drop-shadow-offset-y: 12px;
+        drop-shadow-color: #00000030;
+        clip: true;
+
+        // Swallows clicks so they don't reach the backdrop.
+        TouchArea { }
+
+        VerticalLayout {
+            HorizontalLayout {
+                padding: 16px;
+                alignment: center;
+
+                Tabs {
+                    items: [@tr("Account"), @tr("Appearance")];
+                    current <=> root.page;
+                }
+            }
+
+            ScrollView {
+                VerticalLayout {
+                    alignment: start;
+                    padding-left: 32px;
+                    padding-right: 32px;
+                    padding-top: 8px;
+                    padding-bottom: 32px;
+
+                    if root.page == 0 && Account.signed-in: SignedInPage { }
+                    if root.page == 0 && !Account.signed-in: SignedOutPage { }
+                    if root.page == 1: AppearancePage { }
+                }
+            }
+        }
+    }
+}

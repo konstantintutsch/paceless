@@ -1,0 +1,416 @@
+import { Theme } from "theme.slint";
+import { Store, Names } from "store.slint";
+import { GoalDot, Action, InlineInput } from "components.slint";
+import { GoalView } from "goal.slint";
+
+// Goals and the recurring training sessions that become tasks.
+export component GoalsView inherits FocusScope {
+    // 0: goals, 1: training
+    property <int> column: 0;
+    property <int> selected: 0;
+    property <int> opened: -1;
+    property <bool> creating;
+    // Training: selected day, its selected session (-1 for none) and the edited one
+    property <int> day: 0;
+    property <int> session: -1;
+    property <int> editing-day: -1;
+    property <int> editing-session: -1;
+    property <int> sessions: Store.training-week[self.day].sessions.length;
+
+    public function new-goal() {
+        self.opened = -1;
+        self.column = 0;
+        self.creating = true;
+    }
+
+    function stop-editing() {
+        self.creating = false;
+        self.editing-day = -1;
+        self.editing-session = -1;
+        self.focus();
+    }
+
+    function open() {
+        if (Store.goals.length == 0) {
+            self.new-goal();
+        } else {
+            self.opened = self.selected;
+        }
+    }
+
+    // Edits the selected session or adds one to the selected day
+    function edit-session() {
+        if (Store.active-goals == 0) {
+            self.new-goal();
+            return;
+        }
+        self.editing-day = self.day;
+        self.editing-session = self.session;
+    }
+
+    key-pressed(event) => {
+        if (self.opened >= 0) {
+            return reject;
+        }
+        if (event.modifiers.control && event.modifiers.shift && (event.text == "n" || event.text == "N")) {
+            self.new-goal();
+            return accept;
+        }
+        if (self.column == 0) {
+            if (event.text == Key.RightArrow) {
+                self.column = 1;
+                return accept;
+            }
+            if (event.text == Key.UpArrow) {
+                self.selected = Math.max(0, self.selected - 1);
+                return accept;
+            }
+            if (event.text == Key.DownArrow) {
+                self.selected = Math.min(Store.goals.length - 1, self.selected + 1);
+                return accept;
+            }
+            if (event.text == Key.Return) {
+                self.open();
+                return accept;
+            }
+            return reject;
+        }
+        if (event.text == Key.LeftArrow) {
+            if (self.session < 0) {
+                self.column = 0;
+            } else {
+                self.session -= 1;
+            }
+            return accept;
+        }
+        if (event.text == Key.RightArrow) {
+            self.session = Math.min(self.sessions - 1, self.session + 1);
+            return accept;
+        }
+        if (event.text == Key.UpArrow) {
+            self.day = Math.max(0, self.day - 1);
+            self.session = -1;
+            return accept;
+        }
+        if (event.text == Key.DownArrow) {
+            self.day = Math.min(6, self.day + 1);
+            self.session = -1;
+            return accept;
+        }
+        if (event.text == Key.Return) {
+            self.edit-session();
+            return accept;
+        }
+        if (event.modifiers.control && event.text == Key.Backspace && self.session >= 0) {
+            Store.session-remove(Store.training-week[self.day].sessions[self.session].id);
+            self.session = -1;
+            return accept;
+        }
+        reject
+    }
+
+    if root.opened >= 0: GoalView {
+        index: root.opened;
+        back => {
+            root.opened = -1;
+            root.focus();
+        }
+    }
+
+    if root.opened < 0: HorizontalLayout {
+        padding: 36px;
+        spacing: 44px;
+
+        VerticalLayout {
+            horizontal-stretch: 1;
+            spacing: 8px;
+
+            Text {
+                text: @tr("Goals");
+                font-size: 28px;
+                font-weight: 600;
+                color: Theme.text;
+            }
+
+            Text {
+                text: @tr("This week");
+                font-size: 14px;
+                color: Theme.muted;
+            }
+
+            Rectangle {
+                height: 10px;
+            }
+
+            for goal[i] in Store.goals: Rectangle {
+                height: 54px;
+                opacity: goal.archived ? 0.6 : 1;
+                border-radius: Theme.radius;
+                border-width: 1px;
+                border-color: root.column == 0 && i == root.selected ? Theme.muted : Theme.border;
+                background: touch.has-hover ? Theme.hover : Theme.surface;
+
+                HorizontalLayout {
+                    padding-left: 16px;
+                    padding-right: 16px;
+                    spacing: 12px;
+
+                    GoalDot {
+                        color: goal.color;
+                    }
+
+                    Text {
+                        horizontal-stretch: 1;
+                        text: goal.name;
+                        font-size: 17px;
+                        color: Theme.text;
+                        vertical-alignment: center;
+                        overflow: elide;
+                    }
+
+                    if goal.archived: Text {
+                        text: @tr("Archived");
+                        font-size: 14px;
+                        color: Theme.muted;
+                        vertical-alignment: center;
+                    }
+
+                    Text {
+                        text: Names.hours(goal.hours);
+                        font-size: 16px;
+                        color: Theme.muted;
+                        vertical-alignment: center;
+                    }
+
+                    Text {
+                        text: "›";
+                        font-size: 20px;
+                        color: Theme.muted;
+                        vertical-alignment: center;
+                    }
+                }
+
+                touch := TouchArea {
+                    clicked => {
+                        root.column = 0;
+                        root.selected = i;
+                        root.opened = i;
+                    }
+                }
+            }
+
+            if root.creating: InlineInput {
+                with-goal: false;
+                placeholder: @tr("New goal");
+                submit(name, goal) => {
+                    Store.goal-add(name);
+                    root.selected = Store.active-goals - 1;
+                    root.stop-editing();
+                }
+                cancel => {
+                    root.stop-editing();
+                }
+            }
+
+            HorizontalLayout {
+                alignment: start;
+                spacing: 8px;
+
+                Action {
+                    key: "⇧⌘N";
+                    label: @tr("New goal");
+                    clicked => {
+                        root.new-goal();
+                    }
+                }
+
+                if Store.goals.length > 0: Action {
+                    return-key: true;
+                    label: @tr("Open");
+                    clicked => {
+                        root.open();
+                    }
+                }
+            }
+
+            Rectangle {
+                vertical-stretch: 1;
+            }
+        }
+
+        VerticalLayout {
+            horizontal-stretch: 1;
+            spacing: 8px;
+
+            Text {
+                text: @tr("Training");
+                font-size: 28px;
+                font-weight: 600;
+                color: Theme.text;
+            }
+
+            Text {
+                text: @tr("Added to the top of the day's list");
+                font-size: 14px;
+                color: Theme.muted;
+            }
+
+            Rectangle {
+                height: 10px;
+            }
+
+            for day[i] in Store.training-week: Rectangle {
+                height: 54px;
+                border-radius: Theme.radius;
+                background: day.today ? Theme.surface : transparent;
+                border-width: root.column == 1 && i == root.day ? 1px : day.today ? 1px : 0;
+                border-color: root.column == 1 && i == root.day && root.session < 0 ? Theme.muted : Theme.border;
+
+                TouchArea {
+                    clicked => {
+                        root.column = 1;
+                        root.day = i;
+                        root.session = -1;
+                        root.focus();
+                    }
+                    double-clicked => {
+                        root.column = 1;
+                        root.day = i;
+                        root.session = -1;
+                        root.edit-session();
+                    }
+                }
+
+                HorizontalLayout {
+                    padding-left: 16px;
+                    padding-right: 16px;
+                    spacing: 8px;
+                    alignment: start;
+
+                    Text {
+                        width: 48px;
+                        text: Names.weekdays-short[day.weekday];
+                        font-size: 16px;
+                        font-weight: day.today ? 600 : 400;
+                        color: day.today ? Theme.text : Theme.muted;
+                        vertical-alignment: center;
+                    }
+
+                    if day.sessions.length == 0 && root.editing-day != i: Text {
+                        text: @tr("Rest");
+                        font-size: 16px;
+                        color: Theme.border;
+                        vertical-alignment: center;
+                    }
+
+                    for session[j] in day.sessions: VerticalLayout {
+                        alignment: center;
+
+                        if root.editing-day == i && root.editing-session == j: InlineInput {
+                            width: 280px;
+                            text: session.text;
+                            goal-id: session.goal-id;
+                            placeholder: @tr("Session, e.g. Quality: LT2 / VO2max");
+                            submit(text, goal) => {
+                                Store.session-edit(session.id, text, Store.goals[goal].id);
+                                root.stop-editing();
+                            }
+                            cancel => {
+                                root.stop-editing();
+                            }
+                        }
+
+                        if root.editing-day != i || root.editing-session != j: Rectangle {
+                            border-radius: 5px;
+                            background: Theme.background;
+                            border-width: 1px;
+                            border-color: root.column == 1 && root.day == i && root.session == j ? Theme.muted : Theme.border;
+
+                            HorizontalLayout {
+                                padding-left: 10px;
+                                padding-right: 10px;
+                                padding-top: 5px;
+                                padding-bottom: 5px;
+                                spacing: 8px;
+
+                                GoalDot {
+                                    color: session.color;
+                                }
+
+                                Text {
+                                    text: session.title;
+                                    font-size: 16px;
+                                    color: Theme.text;
+                                }
+
+                                Text {
+                                    text: session.variants == "" ? @tr("Weekly") : @tr("{}, next: {}", session.variants, session.next);
+                                    font-size: 14px;
+                                    color: Theme.muted;
+                                }
+                            }
+
+                            TouchArea {
+                                clicked => {
+                                    root.column = 1;
+                                    root.day = i;
+                                    root.session = j;
+                                    root.focus();
+                                }
+                                double-clicked => {
+                                    root.column = 1;
+                                    root.day = i;
+                                    root.session = j;
+                                    root.edit-session();
+                                }
+                            }
+                        }
+                    }
+
+                    if root.editing-day == i && root.editing-session < 0: VerticalLayout {
+                        alignment: center;
+
+                        InlineInput {
+                            width: 280px;
+                            placeholder: @tr("Session, e.g. Quality: LT2 / VO2max");
+                            submit(text, goal) => {
+                                Store.session-add(day.weekday, text, Store.goals[goal].id);
+                                root.stop-editing();
+                            }
+                            cancel => {
+                                root.stop-editing();
+                            }
+                        }
+                    }
+                }
+            }
+
+            HorizontalLayout {
+                alignment: start;
+                spacing: 8px;
+
+                Action {
+                    return-key: true;
+                    label: root.column == 1 && root.session >= 0 ? @tr("Edit session") : @tr("New session");
+                    clicked => {
+                        root.column = 1;
+                        root.edit-session();
+                    }
+                }
+
+                if root.column == 1 && root.session >= 0: Action {
+                    key: "⌘⌫";
+                    label: @tr("Delete");
+                    clicked => {
+                        Store.session-remove(Store.training-week[root.day].sessions[root.session].id);
+                        root.session = -1;
+                    }
+                }
+            }
+
+            Rectangle {
+                vertical-stretch: 1;
+            }
+        }
+    }
+}

@@ -1,0 +1,246 @@
+// Everything the views show, set from Rust. The views report changes through the callbacks.
+
+export struct Goal {
+    id: string,
+    name: string,
+    color: color,
+    // Worked this week
+    hours: float,
+    archived: bool,
+}
+
+export struct Task {
+    id: string,
+    title: string,
+    goal-id: string,
+    goal: string,
+    color: color,
+    // Worked so far
+    minutes: int,
+    recurring: bool,
+    // Upcoming task of a routine, created on its day
+    preview: bool,
+}
+
+export struct Block {
+    title: string,
+    start: float,
+    end: float,
+    color: color,
+}
+
+export struct Session {
+    id: string,
+    // As typed, e.g. `Quality: LT2 / VO2max`
+    text: string,
+    title: string,
+    goal-id: string,
+    color: color,
+    variants: string,
+    next: string,
+}
+
+export struct Day {
+    // Days from Monday
+    weekday: int,
+    today: bool,
+    sessions: [Session],
+}
+
+export struct Segment {
+    hours: float,
+    color: color,
+}
+
+export struct Stat {
+    // Weekday, day of the month or month, depending on the period
+    label: int,
+    total: float,
+    segments: [Segment],
+}
+
+// Bars of a period, the axis ends at `ticks * step`
+export struct Period {
+    stats: [Stat],
+    // Hours per goal, in the order of the goals
+    totals: [float],
+    total: float,
+    step: float,
+    ticks: int,
+}
+
+export struct GoalWeek {
+    hours: [float],
+    max: float,
+}
+
+export struct PlanDay {
+    weekday: int,
+    date: int,
+    // Tasks first, previews of routines after them
+    tasks: [Task],
+    // Tasks without the previews
+    count: int,
+}
+
+export struct Today {
+    weekday: int,
+    date: int,
+    // From January
+    month: int,
+}
+
+export global Store {
+    // Active goals first, then archived ones
+    in property <[Goal]> goals;
+    in property <int> active-goals;
+    in property <[color]> palette;
+
+    // Today's tasks: done ones first, then the open ones from the most important
+    in property <[Task]> tasks;
+    // Index of the next open task
+    in property <int> current;
+    in property <Today> today;
+    // Minutes worked today
+    in property <int> worked;
+
+    // The task worked on, or the next one
+    in property <Task> focus;
+    in property <bool> has-focus;
+    in property <bool> working;
+    // Seconds worked on the focus task
+    in property <int> elapsed;
+
+    in property <[Block]> blocks;
+    // Hour of the day
+    in property <float> now;
+
+    // The coming days
+    in property <[PlanDay]> plan;
+    // Training sessions from the first day of the week
+    in property <[Day]> training-week;
+
+    in property <Period> week;
+    in property <Period> month;
+    in property <Period> year;
+    // Hours per goal and day of this week, in the order of the goals
+    in property <[GoalWeek]> goal-weeks;
+
+    // Inserts a task before the next one or at the end of today's list
+    callback add(Task, bool);
+    callback edit(string, string, string);
+    callback remove(string);
+    // Moves a task of today's list so it ends up at the second index
+    callback move(int, int);
+
+    // Starts or pauses working on the focus task
+    callback toggle();
+    // Completes the focus task
+    callback done();
+
+    // Appends a task to a planned day
+    callback plan-add(int, Task);
+    // Moves a planned task from (day, index) to before (day, index)
+    callback plan-move(int, int, int, int);
+
+    // Index of an active goal, -1 for others
+    pure callback goal-index(string) -> int;
+    // Index of a color in the palette, -1 for others
+    pure callback palette-index(color) -> int;
+    callback goal-add(string);
+    callback goal-rename(string, string);
+    callback goal-color(string, color);
+    // Archives an active goal, restores an archived one
+    callback goal-archive(string);
+
+    // (weekday, text, goal ID)
+    callback session-add(int, string, string);
+    // (ID, text, goal ID)
+    callback session-edit(string, string, string);
+    callback session-remove(string);
+}
+
+export global Names {
+    out property <[string]> weekdays: [@tr("Monday"), @tr("Tuesday"), @tr("Wednesday"), @tr("Thursday"), @tr("Friday"), @tr("Saturday"), @tr("Sunday")];
+    out property <[string]> weekdays-short: [@tr("Mon"), @tr("Tue"), @tr("Wed"), @tr("Thu"), @tr("Fri"), @tr("Sat"), @tr("Sun")];
+    out property <[string]> months: [@tr("January"), @tr("February"), @tr("March"), @tr("April"), @tr("May"), @tr("June"), @tr("July"), @tr("August"), @tr("September"), @tr("October"), @tr("November"), @tr("December")];
+    out property <[string]> months-short: [@tr("Jan"), @tr("Feb"), @tr("Mar"), @tr("Apr"), @tr("May"), @tr("Jun"), @tr("Jul"), @tr("Aug"), @tr("Sep"), @tr("Oct"), @tr("Nov"), @tr("Dec")];
+
+    public pure function hours(h: float) -> string {
+        return @tr("{}h", Math.round(h * 10) / 10);
+    }
+
+    public pure function duration(minutes: int) -> string {
+        return minutes < 60 ? @tr("{}m", minutes) : @tr("{}h {}m", Math.floor(minutes / 60), Math.mod(minutes, 60));
+    }
+}
+
+export global Preferences {
+    // 0: system, 1: light, 2: dark
+    in-out property <int> theme;
+    // 0: system, 1: English, 2: German
+    in-out property <int> language;
+    // 0: Monday, 1: Sunday
+    in-out property <int> week-start;
+    in-out property <int> timeline-from: 7;
+    in-out property <int> timeline-to: 20;
+    in-out property <bool> seconds: true;
+    // Stores the preferences
+    callback save();
+}
+
+export struct Device {
+    id: string,
+    name: string,
+    current: bool,
+    // Since it was used last
+    minutes: int,
+}
+
+export global Account {
+    in property <bool> signed-in;
+    in property <string> email;
+    in property <string> server;
+    // 0: local only, 1: syncing, 2: synced, 3: failed
+    in property <int> state;
+    // Minutes since the last sync, -1 before the first one
+    in property <int> synced-minutes: -1;
+    // 0: none, 1: wrong credentials, 2: server unreachable, 3: server error, 4: account exists,
+    // 5: invalid email address or too short password, 6: signed out by the server, 7: wrong code
+    in property <int> error;
+    // A request is running
+    in property <bool> busy;
+    // Counts the requests that succeeded, so forms can close
+    in property <int> succeeded;
+    // The login needs a two-factor authentication code
+    in property <bool> code-required;
+    // The password reset code was sent
+    in property <bool> reset-sent;
+    in property <bool> totp-enabled;
+    // Secret and QR code while two-factor authentication is set up
+    in property <string> totp-secret;
+    in property <string> totp-qr;
+    in property <int> totp-size;
+    in property <[Device]> devices;
+
+    // (server, email, password, code)
+    callback sign-in(string, string, string, string);
+    // (server, email, password)
+    callback register(string, string, string);
+    callback sign-out();
+    // (server, email)
+    callback request-reset(string, string);
+    // (server, email, code, password)
+    callback confirm-reset(string, string, string, string);
+    // (current, new)
+    callback change-password(string, string);
+    callback totp-start();
+    callback totp-enable(string);
+    callback totp-disable(string);
+    callback revoke(string);
+    callback delete-account(string);
+    // Loads the account details and devices
+    callback load();
+    // Forgets the last error
+    callback dismiss();
+}

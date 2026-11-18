@@ -1,0 +1,341 @@
+//! Client of the sync server. Requests run one after another on a worker thread, so a rotated
+//! refresh token is never used twice.
+
+use chrono::{DateTime, Utc};
+use serde::Serialize;
+use serde::de::DeserializeOwned;
+use shared::auth::{RefreshRequest, Tokens};
+use shared::sync::{Changes, SyncRequest, SyncResponse};
+use slint::ComponentHandle;
+use std::cell::{Cell, OnceCell};
+use std::rc::Rc;
+use std::sync::mpsc;
+use std::time::Duration;
+
+use crate::Account;
+use crate::app::{self, App};
+use crate::database::manager::{entries, goals, preferences, routines, tasks};
+
+/// Waits this long after a change before syncing, so typing does not sync every task
+const DEBOUNCE: Duration = Duration::from_secs(2);
+const INTERVAL: Duration = Duration::from_secs(60);
+
+pub const SERVER_KEY: &str = "server";
+pub const EMAIL_KEY: &str = "email";
+pub const REFRESH_TOKEN_KEY: &str = "refresh_token";
+const CURSOR_KEY: &str = "cursor";
+const SYNCED_AT_KEY: &str = "synced_at";
+
+#[derive(Debug)]
+pub enum Error {
+    /// The session ended, the device has to sign in again
+    Unauthorized,
+    Status(u16),
+    Network,
+}
+
+pub struct Client {
+    agent: ureq::Agent,
+    pub server: Option<String>,
+    pub refresh_token: Option<String>,
+    access_token: Option<String>,
+}
+
+type Reply = Box<dyn FnOnce(&Rc<App>) + Send>;
+type Job = Box<dyn FnOnce(&mut Client) -> Reply + Send>;
+
+impl Client {
+    fn send<B: Serialize, R: DeserializeOwned>(
+        &self,
+        method: &str,
+        path: &str,
+        token: Option<&str>,
+        body: Option<&B>,
+    ) -> Result<R, Error> {
+        let server = self.server.as_deref().ok_or(Error::Unauthorized)?;
+        let mut request = ureq::http::Request::builder()
+            .method(method)
+            .uri(format!("{server}{path}"))
+            .header("User-Agent", user_agent());
+        if let Some(token) = token {
+            request = request.header("Authorization", format!("Bearer {token}"));
+        }
+
+        let response = match body {
+            Some(body) => self.agent.run(
+                request
+                    .header("Content-Type", "application/json")
+                    .body(serde_json::to_vec(body).expect("Failed to serialize request"))
+                    .expect("Failed to build request"),
+            ),
+            None => self
+                .agent
+                .run(request.body(()).expect("Failed to build request")),
+        };
+
+        match response {
+            Ok(mut response) => {
+                let text = response
+                    .body_mut()
+                    .read_to_string()
+                    .map_err(|_| Error::Network)?;
+                // empty answers, e.g. 204, are read as `()`
+                serde_json::from_str(if text.is_empty() { "null" } else { &text })
+                    .map_err(|_| Error::Status(response.status().as_u16()))
+            }
+            Err(ureq::Error::StatusCode(status)) => Err(Error::Status(status)),
+            Err(_) => Err(Error::Network),
+        }
+    }
+
+    /// Request without an account
+    pub fn public<B: Serialize, R: DeserializeOwned>(
+        &self,
+        method: &str,
+        path: &str,
+        body: &B,
+    ) -> Result<R, Error> {
+        self.send(method, path, None, Some(body))
+    }
+
+    /// Request of the signed-in account, refreshes the access token when needed
+    pub fn call<B: Serialize, R: DeserializeOwned>(
+        &mut self,
+        method: &str,
+        path: &str,
+        body: Option<&B>,
+    ) -> Result<R, Error> {
+        if self.access_token.is_none() {
+            self.refresh()?;
+        }
+
+        let result = match self.send(method, path, self.access_token.as_deref(), body) {
+            Err(Error::Status(401)) => {
+                self.refresh()?;
+                self.send(method, path, self.access_token.as_deref(), body)
+            }
+            result => result,
+        };
+
+        match result {
+            Err(Error::Status(401)) => {
+                self.sign_out();
+                Err(Error::Unauthorized)
+            }
+            result => result,
+        }
+    }
+
+    fn refresh(&mut self) -> Result<(), Error> {
+        let refresh_token = self.refresh_token.clone().ok_or(Error::Unauthorized)?;
+
+        match self.public("POST", "/auth/refresh", &RefreshRequest { refresh_token }) {
+            Ok(tokens) => {
+                self.sign_in(tokens);
+                Ok(())
+            }
+            Err(Error::Status(401)) => {
+                self.sign_out();
+                Err(Error::Unauthorized)
+            }
+            Err(error) => Err(error),
+        }
+    }
+
+    pub fn sign_in(&mut self, tokens: Tokens) {
+        self.access_token = Some(tokens.access_token);
+        self.refresh_token = Some(tokens.refresh_token);
+    }
+
+    pub fn sign_out(&mut self) {
+        self.access_token = None;
+        self.refresh_token = None;
+    }
+}
+
+fn user_agent() -> String {
+    // the server names the device of a session from it
+    format!(
+        "Paceless/{} (Macintosh; Intel Mac OS X)",
+        env!("CARGO_PKG_VERSION")
+    )
+}
+
+/// `sync.example.com` becomes `https://sync.example.com`
+pub fn server_url(server: &str) -> String {
+    let server = server.trim().trim_end_matches('/');
+
+    match server.contains("://") {
+        true => server.to_string(),
+        false => format!("https://{server}"),
+    }
+}
+
+#[derive(Default)]
+pub struct Sync {
+    jobs: OnceCell<mpsc::Sender<Job>>,
+    /// A sync is waiting for its answer
+    running: Cell<bool>,
+    /// Another sync was asked for while one was running
+    again: Cell<bool>,
+    soon: slint::Timer,
+    interval: slint::Timer,
+}
+
+impl Sync {
+    pub fn start(&self, app: &Rc<App>) {
+        let (sender, receiver) = mpsc::channel::<Job>();
+        let mut client = Client {
+            agent: ureq::Agent::new_with_defaults(),
+            server: app.preference(SERVER_KEY),
+            refresh_token: app.preference(REFRESH_TOKEN_KEY),
+            access_token: None,
+        };
+
+        std::thread::spawn(move || {
+            for job in receiver {
+                let before = client.refresh_token.clone();
+                let reply = job(&mut client);
+                let token = (client.refresh_token != before).then(|| client.refresh_token.clone());
+
+                slint::invoke_from_event_loop(move || {
+                    app::with(|app| {
+                        if let Some(token) = token {
+                            app.set_preference(REFRESH_TOKEN_KEY, token.as_deref());
+                        }
+                        reply(app);
+                    })
+                })
+                .expect("Event loop has stopped");
+            }
+        });
+        if self.jobs.set(sender).is_err() {
+            panic!("Sync has been started already");
+        }
+
+        let weak = Rc::downgrade(app);
+        self.interval
+            .start(slint::TimerMode::Repeated, INTERVAL, move || {
+                if let Some(app) = weak.upgrade() {
+                    app.sync.now(&app);
+                }
+            });
+
+        app.show_account();
+        self.now(app);
+    }
+
+    /// Runs `job` on the worker, then its reply on the UI thread
+    pub fn run(&self, job: impl FnOnce(&mut Client) -> Reply + Send + 'static) {
+        self.jobs
+            .get()
+            .expect("Sync has not been started")
+            .send(Box::new(job))
+            .expect("Sync worker has stopped");
+    }
+
+    /// Syncs shortly, after more changes had the chance to come in
+    pub fn soon(&self, app: &Rc<App>) {
+        let weak = Rc::downgrade(app);
+        self.soon
+            .start(slint::TimerMode::SingleShot, DEBOUNCE, move || {
+                if let Some(app) = weak.upgrade() {
+                    app.sync.now(&app);
+                }
+            });
+    }
+
+    /// Pushes the local changes and pulls the ones of other devices
+    pub fn now(&self, app: &Rc<App>) {
+        if app.preference(REFRESH_TOKEN_KEY).is_none() {
+            return;
+        }
+        if self.running.replace(true) {
+            self.again.set(true);
+            return;
+        }
+        app.window().global::<Account>().set_state(1);
+
+        let cursor = app.preference(CURSOR_KEY).map_or(0, |cursor| {
+            cursor.parse().expect("Stored cursor is a number")
+        });
+        let pushed = app.db(|conn| {
+            Ok((
+                goals::dirty(conn)?,
+                tasks::dirty(conn)?,
+                entries::dirty(conn)?,
+                routines::dirty(conn)?,
+            ))
+        });
+        let request = SyncRequest {
+            cursor,
+            changes: Changes {
+                goals: pushed.0.iter().cloned().map(Into::into).collect(),
+                tasks: pushed.1.iter().cloned().map(Into::into).collect(),
+                entries: pushed.2.iter().cloned().map(Into::into).collect(),
+                routines: pushed.3.iter().cloned().map(Into::into).collect(),
+            },
+        };
+
+        self.run(move |client| {
+            let result: Result<SyncResponse, Error> = client.call("POST", "/sync", Some(&request));
+
+            Box::new(move |app| {
+                app.sync.running.set(false);
+                let window = app.window();
+                let account = window.global::<Account>();
+
+                match result {
+                    Ok(response) => {
+                        let changes = response.changes;
+                        app.db(|conn| {
+                            goals::clean(conn, &pushed.0)?;
+                            tasks::clean(conn, &pushed.1)?;
+                            entries::clean(conn, &pushed.2)?;
+                            routines::clean(conn, &pushed.3)?;
+                            goals::pull(conn, changes.goals.into_iter().map(Into::into).collect())?;
+                            tasks::pull(conn, changes.tasks.into_iter().map(Into::into).collect())?;
+                            entries::pull(
+                                conn,
+                                changes.entries.into_iter().map(Into::into).collect(),
+                            )?;
+                            routines::pull(
+                                conn,
+                                changes.routines.into_iter().map(Into::into).collect(),
+                            )?;
+                            preferences::set(conn, CURSOR_KEY, &response.cursor.to_string())?;
+                            preferences::set(conn, SYNCED_AT_KEY, &Utc::now().to_rfc3339())
+                        });
+                        account.set_state(2);
+                        app.refresh();
+                    }
+                    Err(Error::Unauthorized) => app.signed_out(6),
+                    Err(error) => {
+                        eprintln!("Sync failed: {error:?}");
+                        account.set_state(3);
+                    }
+                }
+
+                if app.sync.again.replace(false) {
+                    app.sync.now(app);
+                }
+            })
+        });
+    }
+
+    /// Updates the time since the last sync
+    pub fn tick(&self, app: &App) {
+        let minutes = app.preference(SYNCED_AT_KEY).map_or(-1, |time| {
+            let time = DateTime::parse_from_rfc3339(&time).expect("Stored sync time is RFC 3339");
+            (Utc::now() - time.with_timezone(&Utc)).num_minutes() as i32
+        });
+
+        app.window().global::<Account>().set_synced_minutes(minutes);
+    }
+
+    /// Forgets the sync state of the account, so the next account starts from scratch
+    pub fn reset(app: &App) {
+        app.set_preference(CURSOR_KEY, None);
+        app.set_preference(SYNCED_AT_KEY, None);
+    }
+}

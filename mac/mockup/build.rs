@@ -1,8 +1,0 @@
-fn main() {
-    let config = slint_build::CompilerConfiguration::new()
-        .with_style("cupertino".into())
-        .with_edition((1, 19))
-        .with_bundled_translations("lang")
-        .with_default_translation_context(slint_build::DefaultTranslationContext::None);
-    slint_build::compile_with_config("main.slint", config).unwrap();
-}

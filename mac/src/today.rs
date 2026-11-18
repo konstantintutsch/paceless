@@ -1,0 +1,167 @@
+//! Order of the days: unfinished tasks move to the top of the next day, routines add theirs on
+//! top of their weekday
+
+use chrono::{Datelike, NaiveDate};
+use diesel::prelude::*;
+
+use crate::database::manager::{goals, routines, tasks};
+use crate::models::tasks::Task;
+
+/// Tasks of the day as listed: completed ones in the order they were completed, then the open
+/// ones from the most important
+pub fn sort(tasks: &mut [Task]) {
+    tasks.sort_by_key(|task| {
+        (
+            task.completed_at.is_none(),
+            task.completed_at,
+            task.position,
+        )
+    });
+}
+
+pub fn weekday(day: NaiveDate) -> i16 {
+    day.weekday().num_days_from_monday() as i16
+}
+
+/// Saves the tasks whose position changed, numbered in the given order
+pub fn renumber(
+    conn: &mut SqliteConnection,
+    tasks: impl IntoIterator<Item = Task>,
+) -> QueryResult<()> {
+    for (position, mut task) in tasks.into_iter().enumerate() {
+        if task.position != position as i32 {
+            task.position = position as i32;
+            tasks::save(conn, task)?;
+        }
+    }
+
+    Ok(())
+}
+
+/// Open tasks of the day by position
+pub fn open(conn: &mut SqliteConnection, day: NaiveDate) -> QueryResult<Vec<Task>> {
+    Ok(tasks::between(conn, day, day)?
+        .into_iter()
+        .filter(|task| task.completed_at.is_none())
+        .collect())
+}
+
+/// Moves unfinished tasks of earlier days and today's routine tasks to the top of today.
+/// Changes nothing when run again on the same day.
+pub fn prepare(conn: &mut SqliteConnection, today: NaiveDate) -> QueryResult<()> {
+    let mut top = tasks::open_before(conn, today)?;
+    for task in &mut top {
+        task.day = today;
+    }
+
+    for routine in routines::list(conn)? {
+        let id = routine.task_id(today);
+        if routine.weekday != weekday(today)
+            || tasks::exists(conn, &id)?
+            // an unfinished task of the routine is done first, it keeps the variant
+            || tasks::open_of_routine(conn, &routine.id)? > 0
+            || top.iter().any(|task| task.routine_id.as_ref() == Some(&routine.id))
+        {
+            continue;
+        }
+        match goals::get(conn, &routine.goal_id).optional()? {
+            Some(goal) if !goal.deleted && !goal.archived => {}
+            _ => continue,
+        }
+
+        let mut task = Task::new(routine.goal_id.clone(), routine.task_title(0), today);
+        task.id = id;
+        task.routine_id = Some(routine.id);
+        top.push(task);
+    }
+
+    if top.is_empty() {
+        return Ok(());
+    }
+
+    let open = open(conn, today)?;
+    for task in &top {
+        tasks::save(conn, task.clone())?;
+    }
+
+    renumber(conn, top.into_iter().chain(open))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::database::manager;
+    use crate::models::goals::Goal;
+    use crate::models::routines::Routine;
+
+    fn connection() -> SqliteConnection {
+        manager::open(std::path::Path::new(":memory:"))
+    }
+
+    fn day(day: u32) -> NaiveDate {
+        NaiveDate::from_ymd_opt(2026, 11, day).unwrap()
+    }
+
+    fn titles(conn: &mut SqliteConnection, on: NaiveDate) -> Vec<String> {
+        let mut tasks = tasks::between(conn, on, on).unwrap();
+        sort(&mut tasks);
+        tasks.into_iter().map(|task| task.title).collect()
+    }
+
+    #[test]
+    fn unfinished_tasks_move_to_the_top_of_today() {
+        let conn = &mut connection();
+        let goal = Goal::new("Thesis".into(), "#8c9a7c".into(), 0);
+        goals::save(conn, goal.clone()).unwrap();
+        tasks::save(conn, Task::new(goal.id.clone(), "Planned".into(), day(18))).unwrap();
+        tasks::save(
+            conn,
+            Task::new(goal.id.clone(), "Left over".into(), day(17)),
+        )
+        .unwrap();
+        let mut done = Task::new(goal.id.clone(), "Done".into(), day(17));
+        done.completed_at = Some(chrono::Utc::now().naive_utc());
+        tasks::save(conn, done).unwrap();
+
+        prepare(conn, day(18)).unwrap();
+
+        assert_eq!(titles(conn, day(18)), ["Left over", "Planned"]);
+        assert_eq!(titles(conn, day(17)), ["Done"]);
+    }
+
+    #[test]
+    fn routines_add_one_task_per_day() {
+        let conn = &mut connection();
+        let goal = Goal::new("Training".into(), "#b8876c".into(), 0);
+        goals::save(conn, goal.clone()).unwrap();
+        let routine = Routine::new(
+            goal.id.clone(),
+            weekday(day(19)),
+            "Quality: LT2 / VO2max",
+            0,
+        );
+        routines::save(conn, routine).unwrap();
+        tasks::save(conn, Task::new(goal.id, "Planned".into(), day(19))).unwrap();
+
+        prepare(conn, day(18)).unwrap();
+        assert_eq!(titles(conn, day(18)), Vec::<String>::new());
+
+        prepare(conn, day(19)).unwrap();
+        prepare(conn, day(19)).unwrap();
+        assert_eq!(titles(conn, day(19)), ["Quality: LT2", "Planned"]);
+    }
+
+    #[test]
+    fn unfinished_routine_tasks_keep_their_variant() {
+        let conn = &mut connection();
+        let goal = Goal::new("Training".into(), "#b8876c".into(), 0);
+        goals::save(conn, goal.clone()).unwrap();
+        let routine = Routine::new(goal.id, weekday(day(19)), "Quality: LT2 / VO2max", 0);
+        routines::save(conn, routine).unwrap();
+
+        prepare(conn, day(19)).unwrap();
+        prepare(conn, day(26)).unwrap();
+
+        assert_eq!(titles(conn, day(26)), ["Quality: LT2"]);
+    }
+}

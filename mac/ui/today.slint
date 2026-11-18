@@ -1,0 +1,274 @@
+import { Theme } from "theme.slint";
+import { Store, Task, Names, Preferences } from "store.slint";
+import { Action, TaskRow, Timeline } from "components.slint";
+
+// Ordered task list next to today's timeline.
+export component TodayView inherits FocusScope {
+    property <int> selected: Store.current;
+
+    // A new task waits highlighted in the list until its place is confirmed.
+    property <bool> placing;
+    property <bool> top;
+    property <Task> pending;
+
+    // Dragging: the lifted row, how far it moved, and where its ghost is drawn.
+    property <int> drag-from: -1;
+    property <length> drag-dy;
+    property <length> ghost-x;
+    property <length> ghost-y;
+    property <length> ghost-width;
+    property <int> drag-to: Math.max(Store.current, Math.min(Store.tasks.length - 1, self.drag-from + Math.round(self.drag-dy / 60px)));
+
+    // Space starts the top task and switches to the focus view.
+    callback start-task;
+    callback edit-task(Task);
+
+    public function place(task: Task) {
+        self.pending = task;
+        self.top = false;
+        self.placing = true;
+        self.focus();
+    }
+
+    function edit() {
+        if (self.selected < Store.tasks.length) {
+            self.edit-task(Store.tasks[self.selected]);
+        }
+    }
+
+    function remove() {
+        if (self.selected < Store.tasks.length) {
+            Store.remove(Store.tasks[self.selected].id);
+            self.selected = Math.max(0, Math.min(self.selected, Store.tasks.length - 1));
+        }
+    }
+
+    function confirm() {
+        Store.add(self.pending, self.top);
+        self.selected = Store.current;
+        self.placing = false;
+    }
+
+    key-pressed(event) => {
+        if (self.placing) {
+            if (event.text == Key.Tab) {
+                self.top = !self.top;
+            } else if (event.text == Key.UpArrow) {
+                self.top = true;
+            } else if (event.text == Key.DownArrow) {
+                self.top = false;
+            } else if (event.text == Key.Return) {
+                self.confirm();
+            } else if (event.text == Key.Escape) {
+                self.placing = false;
+            }
+            return accept;
+        }
+        if (event.text == " ") {
+            if (Store.has-focus) {
+                self.start-task();
+            }
+            return accept;
+        }
+        if (event.text == Key.Return) {
+            self.edit();
+            return accept;
+        }
+        if (event.modifiers.control && event.text == Key.Backspace) {
+            self.remove();
+            return accept;
+        }
+        if (event.modifiers.alt && event.text == Key.UpArrow) {
+            if (self.selected > Store.current) {
+                Store.move(self.selected, self.selected - 1);
+                self.selected -= 1;
+            }
+            return accept;
+        }
+        if (event.modifiers.alt && event.text == Key.DownArrow) {
+            if (self.selected >= Store.current && self.selected < Store.tasks.length - 1) {
+                Store.move(self.selected, self.selected + 1);
+                self.selected += 1;
+            }
+            return accept;
+        }
+        if (event.text == Key.UpArrow) {
+            self.selected = Math.max(0, self.selected - 1);
+            return accept;
+        }
+        if (event.text == Key.DownArrow) {
+            self.selected = Math.min(Store.tasks.length - 1, self.selected + 1);
+            return accept;
+        }
+        reject
+    }
+
+    HorizontalLayout {
+        padding: 24px;
+        spacing: 24px;
+
+        VerticalLayout {
+            horizontal-stretch: 1;
+            spacing: 6px;
+
+            HorizontalLayout {
+                padding-bottom: 10px;
+
+                Text {
+                    text: @tr("{0}, {1} {2}", Names.weekdays[Store.today.weekday], Store.today.date, Names.months[Store.today.month]);
+                    font-size: 28px;
+                    font-weight: 600;
+                    color: Theme.text;
+                }
+
+                Text {
+                    text: @tr("{} worked", Names.duration(Store.worked));
+                    font-size: 16px;
+                    color: Theme.muted;
+                    horizontal-alignment: right;
+                    vertical-alignment: center;
+                }
+            }
+
+            for task[i] in Store.tasks: VerticalLayout {
+                spacing: 6px;
+
+                if root.placing && root.top && i == Store.current: TaskRow {
+                    index: i;
+                    task: root.pending;
+                    placing: true;
+                }
+
+                row := TaskRow {
+                    index: root.placing && root.top && i >= Store.current ? i + 1 : i;
+                    task: task;
+                    done: i < Store.current;
+                    current: i == Store.current && !(root.placing && root.top);
+                    selected: i == root.selected && !root.placing && root.drag-from < 0;
+                    draggable: i >= Store.current && !root.placing;
+                    lifted: i == root.drag-from;
+                    drop-side: root.drag-from < 0 || i != root.drag-to || i == root.drag-from ? 0 : i < root.drag-from ? 1 : 2;
+                    clicked => {
+                        root.selected = i;
+                        root.focus();
+                    }
+                    drag-moved(dy) => {
+                        root.drag-from = i;
+                        root.drag-dy = dy;
+                        root.ghost-x = row.absolute-position.x - root.absolute-position.x;
+                        root.ghost-y = row.absolute-position.y - root.absolute-position.y + dy;
+                        root.ghost-width = row.width;
+                    }
+                    dropped => {
+                        if (root.drag-to != root.drag-from) {
+                            Store.move(root.drag-from, root.drag-to);
+                        }
+                        root.selected = root.drag-to;
+                        root.drag-from = -1;
+                        root.focus();
+                    }
+                }
+            }
+
+            if root.placing && !root.top: TaskRow {
+                index: Store.tasks.length;
+                task: root.pending;
+                placing: true;
+            }
+
+            Rectangle {
+                vertical-stretch: 1;
+            }
+
+            if root.placing: HorizontalLayout {
+                alignment: start;
+                spacing: 8px;
+
+                Action {
+                    key: "⇥";
+                    label: root.top ? @tr("Move to bottom") : @tr("Move to top");
+                    clicked => {
+                        root.top = !root.top;
+                    }
+                }
+
+                Action {
+                    return-key: true;
+                    label: @tr("Confirm");
+                    clicked => {
+                        root.confirm();
+                    }
+                }
+
+                Action {
+                    key: "esc";
+                    label: @tr("Cancel");
+                    clicked => {
+                        root.placing = false;
+                    }
+                }
+            }
+
+            if !root.placing: HorizontalLayout {
+                alignment: start;
+                spacing: 8px;
+
+                Action {
+                    key: @tr("Space");
+                    label: @tr("Start");
+                    clicked => {
+                        if (Store.has-focus) {
+                            root.start-task();
+                        }
+                    }
+                }
+
+                Action {
+                    key: "↑↓";
+                    label: @tr("Select");
+                }
+
+                Action {
+                    key: "⌥↑↓";
+                    label: @tr("Reorder");
+                }
+
+                Action {
+                    return-key: true;
+                    label: @tr("Edit");
+                    clicked => {
+                        root.edit();
+                    }
+                }
+
+                Action {
+                    key: "⌘⌫";
+                    label: @tr("Delete");
+                    clicked => {
+                        root.remove();
+                    }
+                }
+            }
+        }
+
+        Timeline {
+            width: 340px;
+            from: Preferences.timeline-from;
+            to: Preferences.timeline-to;
+            blocks: Store.blocks;
+            now: Store.now;
+        }
+    }
+
+    if root.drag-from >= 0: TaskRow {
+        x: root.ghost-x;
+        y: root.ghost-y;
+        width: root.ghost-width;
+        index: root.drag-from;
+        task: Store.tasks[root.drag-from];
+        selected: true;
+        drop-shadow-blur: 18px;
+        drop-shadow-offset-y: 6px;
+        drop-shadow-color: #0000002a;
+    }
+}
