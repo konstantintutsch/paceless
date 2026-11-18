@@ -86,12 +86,14 @@ export struct CalendarDay {
     date: int,
     // From January
     month: int,
-    // Days from today, past days and today only show what was done
+    // Days from today, past days and today can't be changed
     offset: int,
     // Tasks first, previews of routines after them
     tasks: [Task],
     // Tasks without the previews
     count: int,
+    // When was worked, only on past days, which show it instead of their tasks
+    blocks: [Block],
 }
 
 export struct Today {
@@ -126,7 +128,7 @@ export global Store {
     // Hour of the day
     in property <float> now;
 
-    // Seven days from tomorrow, a week earlier or later per page
+    // Seven days from today, a week earlier or later per page
     in property <[CalendarDay]> calendar;
     in property <int> calendar-page;
     // Recurring tasks from the first day of the week

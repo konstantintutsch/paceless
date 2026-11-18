@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+### Changed
+
+- The calendar starts with today instead of tomorrow
+- Past days of the calendar show a timeline of when was worked instead of the tasks done
+
 ### Fixed
 
 - Tabs and buttons no longer flash dark before showing their hover background

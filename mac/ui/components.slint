@@ -287,10 +287,12 @@ export component Timeline inherits Rectangle {
     in property <int> to: 20;
     in property <[Block]> blocks;
     in property <float> now;
+    // Narrow timelines leave out the hours
+    in property <bool> labels: true;
 
     property <length> top: 14px;
     property <length> hour: (self.height - 2 * self.top) / (self.to - self.from);
-    property <length> left: 48px;
+    property <length> left: self.labels ? 48px : 8px;
 
     border-radius: Theme.radius;
     border-width: 1px;
@@ -307,6 +309,7 @@ export component Timeline inherits Rectangle {
     }
 
     for h in root.to - root.from + 1: Text {
+        visible: root.labels;
         x: 12px;
         y: root.top + h * root.hour - 7px;
         text: (root.from + h < 10 ? "0" : "") + (root.from + h) + ":00";

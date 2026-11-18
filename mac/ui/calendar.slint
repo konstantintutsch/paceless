@@ -1,6 +1,6 @@
 import { Theme } from "theme.slint";
-import { Store, Task, CalendarDay, Names } from "store.slint";
-import { Action, GoalDot, DragTouch, DropLine } from "components.slint";
+import { Store, Task, CalendarDay, Names, Preferences } from "store.slint";
+import { Action, GoalDot, DragTouch, DropLine, Timeline } from "components.slint";
 import { Draft } from "editor.slint";
 
 component Chip inherits Rectangle {
@@ -97,7 +97,7 @@ component Chip inherits Rectangle {
     }
 }
 
-// A week of days, one column each: what was done on past days, what is planned for the coming ones.
+// A week of days from today, one column each: when was worked on past days, what is planned for the others.
 export component CalendarView inherits FocusScope {
     property <int> selected: 0;
     // Selected task of the selected day, -1 for none
@@ -352,7 +352,7 @@ export component CalendarView inherits FocusScope {
                 VerticalLayout {
                     padding: 10px;
                     spacing: 6px;
-                    alignment: start;
+                    alignment: day.offset < 0 ? stretch : start;
 
                     HorizontalLayout {
                         padding-left: 4px;
@@ -372,6 +372,15 @@ export component CalendarView inherits FocusScope {
                             font-size: 16px;
                             color: Theme.muted;
                         }
+                    }
+
+                    if day.offset < 0: Timeline {
+                        vertical-stretch: 1;
+                        labels: false;
+                        from: Preferences.timeline-from;
+                        to: Preferences.timeline-to;
+                        blocks: day.blocks;
+                        now: -1;
                     }
 
                     for task[j] in day.tasks: chip := Chip {
