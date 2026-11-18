@@ -1,6 +1,6 @@
-# Run the Mac app
+# Run the Mac app on a test database in target, leaving the real data untouched
 mac:
-    cargo run --package paceless
+    PACELESS_DATABASE=target/paceless.sqlite cargo run --package paceless
 
 # Build the Mac app as Paceless.app and a disk image in target/release, needs rsvg-convert
 dmg:
