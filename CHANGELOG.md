@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Fixed
+
+- Logo centered on the about tab of the settings
+
 ## [0.2.0] - 2026-11-18
 
 ### Added

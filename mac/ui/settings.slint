@@ -571,10 +571,14 @@ component AboutPage inherits VerticalLayout {
     spacing: 6px;
     padding-top: 24px;
 
-    Image {
-        source: @image-url("../bundle/icon.svg");
-        width: 128px;
-        height: 128px;
+    HorizontalLayout {
+        alignment: center;
+
+        Image {
+            source: @image-url("../bundle/icon.svg");
+            width: 128px;
+            height: 128px;
+        }
     }
 
     Text {
