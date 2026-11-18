@@ -1,4 +1,5 @@
 use std::env;
+use std::path::PathBuf;
 use std::sync::OnceLock;
 
 /// Settings from the environment that the backend cannot run without, read once by `init`
@@ -12,6 +13,8 @@ pub struct Config {
     pub totp_issuer: String,
     /// Serves the OpenAPI document and Swagger UI, disabled in production
     pub openapi: bool,
+    /// Holds the archives of the apps of this version, which older apps update to
+    pub release_directory: PathBuf,
 }
 
 static CONFIG: OnceLock<Config> = OnceLock::new();
@@ -30,6 +33,7 @@ pub fn init() -> &'static Config {
         openapi: required(OPENAPI_KEY)
             .parse()
             .unwrap_or_else(|_| panic!("Failed to parse {OPENAPI_KEY} as true or false")),
+        release_directory: required(RELEASE_DIRECTORY_KEY).into(),
     })
 }
 
@@ -52,6 +56,11 @@ pub const SMTP_URL_KEY: &str = "SMTP_URL";
 pub const MAIL_FROM_KEY: &str = "MAIL_FROM";
 pub const TOTP_ISSUER_KEY: &str = "TOTP_ISSUER";
 pub const OPENAPI_KEY: &str = "OPENAPI";
+pub const RELEASE_DIRECTORY_KEY: &str = "RELEASE_DIRECTORY";
+
+/// Archive of `Paceless.app` in the release directory, built by `just dmg`
+pub const MAC_RELEASE_FILE: &str = "Paceless-{version}.zip";
+pub const RELEASE_VERSION_KEY: &str = "{version}";
 
 pub const PASSWORD_MIN_LENGTH: usize = 8;
 

@@ -10,6 +10,9 @@ services:
     # Caddy on the host proxies to this port
     ports:
       - "127.0.0.1:${API_PUBLISHED_PORT}:${API_PORT}"
+    # Archives of the apps that older apps update to, built by `just dmg`
+    volumes:
+      - ./releases:/releases:ro
     depends_on:
       db:
         condition: service_healthy

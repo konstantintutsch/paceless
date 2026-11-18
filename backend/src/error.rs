@@ -100,6 +100,18 @@ impl From<lettre::error::Error> for AppError {
     }
 }
 
+impl From<std::io::Error> for AppError {
+    #[track_caller]
+    fn from(error: std::io::Error) -> Self {
+        error!("{}: read file: {error}", Location::caller());
+
+        match error.kind() {
+            std::io::ErrorKind::NotFound => AppError::NotFound,
+            _ => AppError::Internal,
+        }
+    }
+}
+
 /// Logs requests answered with an error status
 pub async fn log_errors(request: Request, next: Next) -> Response {
     let method = request.method().clone();
