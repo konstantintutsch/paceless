@@ -1,0 +1,35 @@
+services:
+  backend:
+    image: paceless/backend:latest
+    build:
+      context: ..
+      dockerfile: backend/Dockerfile
+    container_name: paceless-backend
+    restart: always
+    env_file: .env
+    # Caddy on the host proxies to this port
+    ports:
+      - "127.0.0.1:${API_PUBLISHED_PORT}:${API_PORT}"
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "curl -f http://127.0.0.1:$${API_PORT}/health"]
+      interval: 30s
+      start_period: 5s
+      timeout: 5s
+      retries: 3
+
+  db:
+    image: postgres:18-alpine
+    container_name: paceless-db
+    hostname: "${DATABASE_HOST}"
+    restart: always
+    env_file: .env
+    volumes:
+      - ./postgres:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
