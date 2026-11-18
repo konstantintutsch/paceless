@@ -1,6 +1,6 @@
 # Paceless
 
-Paceless is a productivity app that gets you to large goals with small steps. You order today's tasks from most to least important, work on one at a time and see only that task and its timer. Every task belongs to a goal, the time worked is tracked per goal, and weekly training sessions show up as a task on their day.
+Paceless is a productivity app that gets you to large goals with small steps. You order today's tasks from most to least important, work on one at a time and see only that task and its timer. Every task belongs to a goal, the time worked is tracked per goal, and recurring tasks, e.g. weekly training sessions, show up as a task on their day.
 
 Paceless works fully offline and without an account. An optional account on a sync server keeps several devices in sync.
 
