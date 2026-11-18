@@ -9,6 +9,7 @@ use crate::database::manager::{self, entries, goals, preferences, routines, task
 use crate::models::tasks::Task;
 use crate::statistics::{self, week_start};
 use crate::sync::Sync;
+use crate::update::Update;
 use crate::{AppWindow, Block, CalendarDay, Day, Goal, Preferences, Routine, Store, Today, today};
 
 /// Colors of new goals, in turn
@@ -23,6 +24,7 @@ pub struct App {
     conn: RefCell<SqliteConnection>,
     clock: RefCell<Clock>,
     pub sync: Sync,
+    pub update: Update,
     timer: slint::Timer,
 }
 
@@ -98,6 +100,7 @@ impl App {
             conn: RefCell::new(manager::open(path)),
             clock: RefCell::default(),
             sync: Sync::default(),
+            update: Update::default(),
             timer: slint::Timer::default(),
         });
         APP.with(|cell| {
@@ -110,6 +113,7 @@ impl App {
         app.connect();
         app.refresh();
         app.sync.start(&app);
+        app.update.start(&app);
 
         let weak = Rc::downgrade(&app);
         app.timer.start(

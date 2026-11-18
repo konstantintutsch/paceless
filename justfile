@@ -2,7 +2,7 @@
 mac:
     PACELESS_DATABASE=target/paceless.sqlite cargo run --package paceless
 
-# Build the Mac app as Paceless.app and a disk image in target/release, needs rsvg-convert
+# Build the Mac app as Paceless.app, a disk image and an update archive in target/release, needs rsvg-convert
 dmg:
     sh mac/bundle/dmg.sh
 

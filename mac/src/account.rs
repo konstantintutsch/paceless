@@ -272,6 +272,7 @@ impl App {
         account.set_reset_sent(false);
         self.show_account();
         self.sync.now(self);
+        self.update.check(self);
         self.load_account();
     }
 

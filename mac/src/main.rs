@@ -9,6 +9,7 @@ mod models;
 mod statistics;
 mod sync;
 mod today;
+mod update;
 
 slint::include_modules!();
 
@@ -28,7 +29,7 @@ fn main() -> Result<(), slint::PlatformError> {
     window
         .global::<About>()
         .set_version(env!("CARGO_PKG_VERSION").into());
-    let _app = app::App::start(&window, &database_path());
+    let app = app::App::start(&window, &database_path());
 
     #[cfg(target_os = "macos")]
     {
@@ -40,7 +41,10 @@ fn main() -> Result<(), slint::PlatformError> {
         .unwrap();
     }
 
-    window.run()
+    window.run()?;
+    app.update.relaunch();
+
+    Ok(())
 }
 
 /// `PACELESS_DATABASE` overrides it, e.g. to try something without touching the real data

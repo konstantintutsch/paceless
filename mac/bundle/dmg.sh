@@ -1,5 +1,6 @@
 #!/bin/sh
-# Builds target/release/Paceless.app and packs it into target/release/Paceless-<version>.dmg
+# Builds target/release/Paceless.app and packs it into target/release/Paceless-<version>.dmg and
+# target/release/Paceless-<version>.zip, which the sync server hands to older apps as their update
 set -eu
 
 cd "$(dirname "$0")/../.."
@@ -8,6 +9,7 @@ version=$(cargo pkgid --package paceless | sed 's/.*@//')
 release=target/release
 app=$release/Paceless.app
 dmg=$release/Paceless-$version.dmg
+zip=$release/Paceless-$version.zip
 
 cargo build --release --package paceless
 
@@ -29,6 +31,10 @@ rm -r "$iconset"
 # Ad hoc, without a Developer ID the first launch needs a right click and Open
 codesign --force --deep --sign - "$app"
 
+# ditto keeps the signature, the app unpacks the update with it
+rm -f "$zip"
+ditto -c -k --keepParent "$app" "$zip"
+
 staging=$release/dmg
 rm -rf "$staging" "$dmg"
 mkdir "$staging"
@@ -38,3 +44,4 @@ diskutil image create from --format UDZO --volumeName Paceless "$staging" "$dmg"
 rm -r "$staging"
 
 echo "$dmg"
+echo "$zip"
