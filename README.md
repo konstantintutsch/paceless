@@ -1,0 +1,191 @@
+# Paceless
+
+Paceless is a productivity app that gets you to large goals with small steps. You order today's tasks from most to least important, work on one at a time and see only that task and its timer. Every task belongs to a goal, the time worked is tracked per goal, and weekly training sessions show up as a task on their day.
+
+Paceless works fully offline and without an account. An optional account on a sync server keeps several devices in sync.
+
+## Components
+
+| Directory  | Contents                                                          |
+| ---------- | ----------------------------------------------------------------- |
+| `mac/`     | Mac app, written in Rust with Slint, stores its data locally      |
+| `backend/` | Sync server, written in Rust with axum, stores data in PostgreSQL |
+| `shared/`  | Types shared by the Mac app and the sync server                   |
+
+The Mac app and the sync server always share the same version, see `CHANGELOG.md`.
+
+## Development
+
+Requirements: Rust, [just](https://just.systems), Docker for the sync server and `rsvg-convert` (librsvg) for the disk image.
+
+```sh
+just mac      # run the Mac app
+just backend  # start the sync server and its database, configured in backend/.env
+just down     # stop the sync server and its database
+just fmt      # format the code
+just check    # check formatting, lints and tests
+just dmg      # build Paceless.app and Paceless-<version>.dmg in target/release
+```
+
+For a local sync server, copy `backend/.env.example` to `backend/.env`. With `OPENAPI=true`, the OpenAPI document is served at `/openapi.json` and the Swagger UI at `/swaggerui`.
+
+## Production Deployment
+
+In production, the sync server and its PostgreSQL database run with Docker Compose on one host. Caddy runs on that host outside of Docker, terminates TLS and proxies to the sync server, which only listens on `127.0.0.1`.
+
+```
+Mac app ──HTTPS──▶ Caddy (host) ──▶ 127.0.0.1:API_PUBLISHED_PORT ──▶ backend (container) ──▶ db (container)
+```
+
+### Requirements
+
+- A Linux host with Docker and the Docker Compose plugin
+- [Caddy](https://caddyserver.com) on the host
+- A domain, e.g. `sync.example.com`, whose DNS records point to the host
+- An SMTP account for password reset emails
+
+### 1. Get the Repository
+
+Check out the tag of the release to deploy:
+
+```sh
+git clone git@github.com:konstantintutsch/paceless.git
+cd paceless
+git checkout v0.1.0
+```
+
+### 2. Configure
+
+```sh
+cp backend/.env.example backend/.env
+```
+
+Edit `backend/.env`:
+
+| Variable             | Production value                                                                                                   |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| `POSTGRES_DB`        | Name of the database, e.g. `paceless`                                                                              |
+| `POSTGRES_USER`      | Database user, e.g. `paceless`                                                                                     |
+| `POSTGRES_PASSWORD`  | A random password, see below. It is part of `DATABASE_URL`, so it must not contain characters that need URL escaping |
+| `DATABASE_HOST`      | Host name of the database container, keep `db`                                                                     |
+| `DATABASE_URL`       | Built from the variables above, keep it                                                                            |
+| `API_HOST`           | Keep `0.0.0.0`, the server listens on all interfaces inside its container                                          |
+| `API_PORT`           | Port inside the container, keep `8000`                                                                             |
+| `API_PUBLISHED_PORT` | Port on `127.0.0.1` of the host that Caddy proxies to, e.g. `60100`                                                |
+| `JWT_SECRET`         | A long random secret that signs access tokens. Changing it invalidates all access tokens                           |
+| `SMTP_URL`           | SMTP server for password reset emails, e.g. `smtps://user:password@smtp.example.com`. URL-escape `@` in the user as `%40` |
+| `MAIL_FROM`          | Sender of the emails, e.g. `Paceless <paceless@example.com>`                                                       |
+| `TOTP_ISSUER`        | Name shown in authenticator apps, e.g. `Paceless`                                                                  |
+| `OPENAPI`            | `false`, disables the OpenAPI document and the Swagger UI                                                          |
+
+Generate the secrets, for example with:
+
+```sh
+openssl rand -hex 32  # POSTGRES_PASSWORD
+openssl rand -hex 64  # JWT_SECRET
+```
+
+The sync server does not start if a variable is missing or invalid.
+
+Keep `backend/.env` readable only by its owner:
+
+```sh
+chmod 600 backend/.env
+```
+
+### 3. Start
+
+```sh
+docker compose --file backend/compose.yaml up --build --detach
+```
+
+This builds the image `paceless/backend:latest` from the repository, starts the database and, once the database is healthy, the sync server. On start, the sync server applies all pending database migrations.
+
+Both containers restart automatically. The database stores its data in `backend/postgres/`.
+
+Instead of building on the host, you can use the images that CI pushes to the Gitea container registry: `latest` and the version tags such as `0.1.0` and `0.1` for releases, `main` for the main branch. Override the image in `backend/compose.override.yaml`, then pull and start without `--build`:
+
+```yaml
+services:
+  backend:
+    image: <registry>/konstantin/paceless/backend:0.1.0
+```
+
+```sh
+docker compose --file backend/compose.yaml --file backend/compose.override.yaml pull
+docker compose --file backend/compose.yaml --file backend/compose.override.yaml up --detach
+```
+
+### 4. Set Up Caddy
+
+Add the domain to the `Caddyfile` with the port from `API_PUBLISHED_PORT`:
+
+```caddy
+sync.example.com {
+    reverse_proxy 127.0.0.1:60100
+}
+```
+
+Reload Caddy:
+
+```sh
+sudo systemctl reload caddy
+```
+
+Caddy gets a TLS certificate for the domain and sets `X-Forwarded-For` to the address of the client. The sync server rate-limits sign-in and other requests that check credentials per client address from this header. The sync server is only reachable through Caddy, so clients cannot forge it.
+
+### 5. Check
+
+```sh
+curl --fail https://sync.example.com/health
+docker compose --file backend/compose.yaml ps
+docker compose --file backend/compose.yaml logs --follow backend
+```
+
+`/health` answers `200 OK`, and both containers are `healthy`.
+
+In the Mac app, open the settings, enter `sync.example.com` as the server and create an account. Without a scheme, the app uses `https://`.
+
+### Update
+
+Read the release's section in `CHANGELOG.md` first. Back up the database, then check out the new tag and rebuild:
+
+```sh
+git fetch --tags
+git checkout v0.2.0
+docker compose --file backend/compose.yaml up --build --detach
+```
+
+The sync server applies new migrations on start. Use a Mac app of the same version.
+
+### Backup and Restore
+
+Back up the database with `pg_dump`:
+
+```sh
+docker exec paceless-db sh -c 'pg_dump --username "$POSTGRES_USER" --format custom "$POSTGRES_DB"' > paceless-$(date +%F).dump
+```
+
+Restore a backup into the running database:
+
+```sh
+docker exec --interactive paceless-db sh -c 'pg_restore --username "$POSTGRES_USER" --dbname "$POSTGRES_DB" --clean --if-exists' < paceless-2026-11-18.dump
+```
+
+Also keep a copy of `backend/.env`.
+
+### Stop
+
+```sh
+docker compose --file backend/compose.yaml down
+```
+
+This keeps the data in `backend/postgres/`.
+
+## Mac App
+
+`just dmg` builds `target/release/Paceless-<version>.dmg`. The app is signed ad hoc, without a Developer ID. On the first launch, right-click the app and choose Open.
+
+## License
+
+See `LICENSE.txt`.
