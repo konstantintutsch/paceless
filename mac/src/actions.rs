@@ -57,6 +57,12 @@ impl App {
             store.set_calendar_start(store.get_calendar_start() + by);
             app.refresh();
         });
+        on!(on_statistics_turn, |app, by| {
+            let window = app.window();
+            let store = window.global::<Store>();
+            store.set_statistics_shift((store.get_statistics_shift() + by).min(0));
+            app.refresh();
+        });
         on!(on_goal_add, |app, name| app.goal_add(&name));
         on!(on_goal_rename, |app, id, name| app
             .goal_update(&id, |goal| goal.name =

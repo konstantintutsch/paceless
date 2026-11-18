@@ -1,6 +1,6 @@
 use chrono::{DateTime, Datelike, Duration, Local, NaiveDate, NaiveDateTime, Timelike, Utc};
 use diesel::prelude::*;
-use slint::{ComponentHandle, Model, ModelRc, SharedString, VecModel};
+use slint::{ComponentHandle, ModelRc, SharedString, VecModel};
 use std::cell::{OnceCell, RefCell};
 use std::collections::HashMap;
 use std::rc::Rc;
@@ -216,14 +216,11 @@ impl App {
         let sunday = window.global::<Preferences>().get_week_start() == 1;
         let first = week_start(today, sunday);
         let calendar_first = calendar_day(today, store.get_calendar_start(), 0);
+        let shift = store.get_statistics_shift();
 
         let (goal_rows, all_tasks, routine_rows, entry_rows, running) = self.db(|conn| {
             today::prepare(conn, today)?;
-            let from = midnight(
-                first
-                    .min(today.with_ordinal(1).expect("Years have a first day"))
-                    .min(calendar_first),
-            );
+            let from = midnight(statistics::first_day(today, sunday, shift).min(calendar_first));
 
             Ok((
                 goals::list(conn)?,
@@ -282,8 +279,15 @@ impl App {
             today,
             sunday,
             now,
+            shift,
         );
-        let week_hours = |index: usize| statistics.week.totals.row_data(index).unwrap_or_default();
+        let week_hours = |index: usize| {
+            statistics
+                .week_totals
+                .get(index)
+                .copied()
+                .unwrap_or_default()
+        };
 
         // Goals
         store.set_goals(model(

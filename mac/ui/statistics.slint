@@ -1,6 +1,6 @@
 import { Theme } from "theme.slint";
 import { Store, Period, Names } from "store.slint";
-import { GoalDot, Tabs } from "components.slint";
+import { Action, GoalDot, Tabs } from "components.slint";
 
 // Time worked per day, goals stacked in each bar.
 export component StatisticsView inherits FocusScope {
@@ -24,13 +24,33 @@ export component StatisticsView inherits FocusScope {
         return n == 1 || Math.mod(n, 5) == 0 ? n : "";
     }
 
+    // Shown week, month or year
+    function range() -> string {
+        if (root.period == 0) {
+            return @tr("{0} {1} – {2} {3}", root.data.date, Names.months-short[root.data.month], root.data.last-date, Names.months-short[root.data.last-month]);
+        }
+        if (root.period == 1) {
+            return @tr("{0} {1}", Names.months[root.data.month], root.data.year);
+        }
+        return root.data.year;
+    }
+
+    // Another period starts at the current one
+    changed period => {
+        Store.statistics-turn(-Store.statistics-shift);
+    }
+
     key-pressed(event) => {
         if (event.text == Key.LeftArrow) {
-            self.period = Math.max(0, self.period - 1);
+            Store.statistics-turn(-1);
             return accept;
         }
         if (event.text == Key.RightArrow) {
-            self.period = Math.min(2, self.period + 1);
+            Store.statistics-turn(1);
+            return accept;
+        }
+        if (event.text == Key.Tab) {
+            self.period = Math.mod(self.period + 1, 3);
             return accept;
         }
         reject
@@ -65,9 +85,44 @@ export component StatisticsView inherits FocusScope {
             VerticalLayout {
                 alignment: start;
 
-                Tabs {
-                    items: [@tr("Week"), @tr("Month"), @tr("Year")];
-                    current <=> root.period;
+                HorizontalLayout {
+                    spacing: 8px;
+
+                    Text {
+                        text: root.range();
+                        font-size: 16px;
+                        color: Theme.muted;
+                        vertical-alignment: center;
+                    }
+
+                    VerticalLayout {
+                        alignment: center;
+
+                        Action {
+                            key: "‹";
+                            clicked => {
+                                Store.statistics-turn(-1);
+                                root.focus();
+                            }
+                        }
+                    }
+
+                    VerticalLayout {
+                        alignment: center;
+
+                        Action {
+                            key: "›";
+                            clicked => {
+                                Store.statistics-turn(1);
+                                root.focus();
+                            }
+                        }
+                    }
+
+                    Tabs {
+                        items: [@tr("Week"), @tr("Month"), @tr("Year")];
+                        current <=> root.period;
+                    }
                 }
             }
         }

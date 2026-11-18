@@ -5,6 +5,7 @@
 ### Added
 
 - A day of the calendar opens on its own with its tasks and timeline, like today's list, by clicking its name or with Space
+- Statistics go back to earlier weeks, months or years with ‹ › or the arrow keys, and Tab switches the period
 
 ### Changed
 

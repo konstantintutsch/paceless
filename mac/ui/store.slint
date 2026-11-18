@@ -74,6 +74,12 @@ export struct Period {
     total: float,
     step: float,
     ticks: int,
+    // First and last day, months from January
+    date: int,
+    month: int,
+    last-date: int,
+    last-month: int,
+    year: int,
 }
 
 export struct GoalWeek {
@@ -137,6 +143,8 @@ export global Store {
     // Recurring tasks from the first day of the week
     in property <[Day]> routine-week;
 
+    // Periods back from the current ones
+    in property <int> statistics-shift;
     in property <Period> week;
     in property <Period> month;
     in property <Period> year;
@@ -163,6 +171,8 @@ export global Store {
     callback calendar-move(int, int, int, int);
     // Shows the days before or after
     callback calendar-turn(int);
+    // Shows the periods before or after, up to the current ones
+    callback statistics-turn(int);
 
     // Index of an active goal, -1 for others
     pure callback goal-index(string) -> int;
