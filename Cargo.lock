@@ -560,7 +560,7 @@ dependencies = [
 
 [[package]]
 name = "backend"
-version = "0.5.0"
+version = "0.5.1"
 dependencies = [
  "argon2",
  "axum",
@@ -4363,7 +4363,7 @@ dependencies = [
 
 [[package]]
 name = "paceless"
-version = "0.5.0"
+version = "0.5.1"
 dependencies = [
  "chrono",
  "diesel",
@@ -5529,7 +5529,7 @@ dependencies = [
 
 [[package]]
 name = "shared"
-version = "0.5.0"
+version = "0.5.1"
 dependencies = [
  "chrono",
  "serde",
