@@ -43,8 +43,8 @@ export component AppWindow inherits Window {
     min-height: 600px;
     background: Theme.background;
 
-    // Opens with the next task
-    property <int> tab: 2;
+    // Opens with today's list
+    property <int> tab: 0;
     property <bool> working: Store.working;
     property <bool> settings: false;
     property <int> settings-page: 0;
