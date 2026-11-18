@@ -5,6 +5,7 @@
 ### Fixed
 
 - Logo centered on the about tab of the settings
+- Axis of the statistics at the bottom of the chart while there are no goals
 
 ## [0.2.0] - 2026-11-18
 

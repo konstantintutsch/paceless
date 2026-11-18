@@ -149,7 +149,9 @@ export component StatisticsView inherits FocusScope {
             }
         }
 
+        // Without goals the legend is empty, and an empty layout would take all the height.
         HorizontalLayout {
+            vertical-stretch: 0;
             alignment: center;
             spacing: 28px;
 
