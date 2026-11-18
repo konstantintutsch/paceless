@@ -17,7 +17,7 @@ use crate::{AppWindow, Block, CalendarDay, Day, Goal, Preferences, Routine, Stor
 pub const PALETTE: [&str; 6] = [
     "#8c9a7c", "#7d8b9c", "#b8876c", "#b9a27a", "#9a8a9c", "#7f9a96",
 ];
-/// Days shown in the calendar, from today on its first page
+/// Days shown in the calendar
 pub const CALENDAR_DAYS: i64 = 7;
 
 pub struct App {
@@ -215,7 +215,7 @@ impl App {
         let store = window.global::<Store>();
         let sunday = window.global::<Preferences>().get_week_start() == 1;
         let first = week_start(today, sunday);
-        let calendar_first = calendar_day(today, store.get_calendar_page(), 0);
+        let calendar_first = calendar_day(today, store.get_calendar_start(), 0);
 
         let (goal_rows, all_tasks, routine_rows, entry_rows, running) = self.db(|conn| {
             today::prepare(conn, today)?;
@@ -381,10 +381,9 @@ impl App {
         let calendar = (0..CALENDAR_DAYS)
             .map(|index| {
                 let day = calendar_first + Duration::days(index);
-                // past days show their time blocks instead of their tasks
                 let mut day_rows: Vec<Task> = all_tasks
                     .iter()
-                    .filter(|task| !task.deleted && task.day == day && day >= today)
+                    .filter(|task| !task.deleted && task.day == day)
                     .cloned()
                     .collect();
                 match day > today {
@@ -432,17 +431,14 @@ impl App {
                 );
 
                 // from the day's midnight until the next
-                let blocks = match day < today {
-                    true => entry_rows
-                        .iter()
-                        .filter(|entry| {
-                            entry.started_at >= self::midnight(day)
-                                && entry.started_at < self::midnight(day + Duration::days(1))
-                        })
-                        .map(block)
-                        .collect(),
-                    false => Vec::new(),
-                };
+                let day_entries: Vec<&Entry> = entry_rows
+                    .iter()
+                    .filter(|entry| {
+                        entry.started_at >= self::midnight(day)
+                            && entry.started_at < self::midnight(day + Duration::days(1))
+                    })
+                    .collect();
+                let day_seconds: i64 = day_entries.iter().map(|entry| entry.seconds(now)).sum();
 
                 CalendarDay {
                     weekday: today::weekday(day) as i32,
@@ -451,7 +447,8 @@ impl App {
                     offset: (day - today).num_days() as i32,
                     tasks: model(day_tasks),
                     count,
-                    blocks: model(blocks),
+                    blocks: model(day_entries.into_iter().map(block).collect()),
+                    minutes: (day_seconds / 60) as i32,
                 }
             })
             .collect();
@@ -552,9 +549,9 @@ impl App {
     }
 }
 
-/// Day at `index` of a calendar page, page 0 starts today
-pub fn calendar_day(today: NaiveDate, page: i32, index: i64) -> NaiveDate {
-    today + Duration::days(CALENDAR_DAYS * page as i64 + index)
+/// Day at `index` of the calendar starting `start` days from today
+pub fn calendar_day(today: NaiveDate, start: i32, index: i64) -> NaiveDate {
+    today + Duration::days(start as i64 + index)
 }
 
 /// Bundled translation of the language preference: 0 system, 1 English, 2 German

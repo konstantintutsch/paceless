@@ -54,7 +54,7 @@ impl App {
         on!(on_calendar_turn, |app, by| {
             let window = app.window();
             let store = window.global::<Store>();
-            store.set_calendar_page(store.get_calendar_page() + by);
+            store.set_calendar_start(store.get_calendar_start() + by);
             app.refresh();
         });
         on!(on_goal_add, |app, name| app.goal_add(&name));
@@ -242,12 +242,12 @@ impl App {
         });
     }
 
-    /// Day at `index` of the shown calendar page, only coming days can be changed
+    /// Day at `index` of the shown calendar days, only coming days can be changed
     fn calendar_day(&self, index: i64) -> Option<NaiveDate> {
         let today = self.today();
-        let page = self.window().global::<Store>().get_calendar_page();
+        let start = self.window().global::<Store>().get_calendar_start();
 
-        Some(calendar_day(today, page, index)).filter(|day| *day > today)
+        Some(calendar_day(today, start, index)).filter(|day| *day > today)
     }
 
     fn calendar_add(self: &Rc<Self>, day: i64, title: &str, goal_id: &str) {

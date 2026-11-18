@@ -92,8 +92,10 @@ export struct CalendarDay {
     tasks: [Task],
     // Tasks without the previews
     count: int,
-    // When was worked, only on past days, which show it instead of their tasks
+    // When was worked, until today; past days show it instead of their tasks
     blocks: [Block],
+    // Minutes worked
+    minutes: int,
 }
 
 export struct Today {
@@ -128,9 +130,10 @@ export global Store {
     // Hour of the day
     in property <float> now;
 
-    // Seven days from today, a week earlier or later per page
+    // Seven days from today, turned a day at a time
     in property <[CalendarDay]> calendar;
-    in property <int> calendar-page;
+    // Days from today to the first day shown
+    in property <int> calendar-start;
     // Recurring tasks from the first day of the week
     in property <[Day]> routine-week;
 
@@ -158,7 +161,7 @@ export global Store {
     callback calendar-add(int, Task);
     // Moves a planned task from (day, index) to before (day, index)
     callback calendar-move(int, int, int, int);
-    // Shows the weeks before or after
+    // Shows the days before or after
     callback calendar-turn(int);
 
     // Index of an active goal, -1 for others

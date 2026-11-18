@@ -2,9 +2,14 @@
 
 ## [Unreleased]
 
+### Added
+
+- A day of the calendar opens on its own with its tasks and timeline, like today's list, by clicking its name or with Space
+
 ### Changed
 
 - The calendar starts with today instead of tomorrow
+- The calendar turns a day at a time instead of a week
 - Past days of the calendar show a timeline of when was worked instead of the tasks done
 
 ### Fixed
