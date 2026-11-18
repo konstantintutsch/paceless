@@ -10,6 +10,7 @@
 ### Fixed
 
 - Tabs and buttons no longer flash dark before showing their hover background
+- Recurring tasks of a day with many of them continue on a new line in the plan instead of overflowing to the right
 
 ## [0.4.0] - 2026-11-18
 

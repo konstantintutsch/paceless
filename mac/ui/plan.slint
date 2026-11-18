@@ -11,8 +11,10 @@ component RoutineChip inherits Rectangle {
     // Window position of a drag in flight over the chip's day; the chip reports which half of it the pointer is over.
     in property <bool> tracking;
     in property <length> pointer-x;
+    in property <length> pointer-y;
     out property <int> slot: !self.tracking
         || self.pointer-x < self.absolute-position.x || self.pointer-x >= self.absolute-position.x + self.width
+        || self.pointer-y < self.absolute-position.y || self.pointer-y >= self.absolute-position.y + self.height
         ? -1 : self.pointer-x < self.absolute-position.x + self.width / 2 ? 0 : 1;
     callback drag-moved(x: length, y: length, dx: length, dy: length);
     callback dropped;
@@ -235,7 +237,9 @@ export component PlanView inherits FocusScope {
                 }
             }
 
-            height: 54px;
+            // Grows by a line per row of chips that don't fit next to each other
+            min-height: 54px;
+            vertical-stretch: 0;
             border-radius: Theme.radius;
             background: day.today ? Theme.surface : transparent;
             border-width: self.hovered || i == root.day || day.today ? 1px : 0;
@@ -258,8 +262,8 @@ export component PlanView inherits FocusScope {
                 padding-left: 16px;
                 padding-right: 16px;
                 spacing: 8px;
-                alignment: start;
 
+                // Centered on all lines of the day
                 Text {
                     width: 48px;
                     text: Names.weekdays-short[day.weekday];
@@ -269,22 +273,28 @@ export component PlanView inherits FocusScope {
                     vertical-alignment: center;
                 }
 
-                if day.routines.length == 0: Text {
-                    text: @tr("Nothing");
-                    font-size: 16px;
-                    color: Theme.border;
-                    vertical-alignment: center;
-                }
+                FlexboxLayout {
+                    horizontal-stretch: 1;
+                    padding-top: 12px;
+                    padding-bottom: 12px;
+                    spacing: 8px;
+                    cross-axis-alignment: center;
 
-                for routine[j] in day.routines: VerticalLayout {
-                    alignment: center;
+                    if day.routines.length == 0: Text {
+                        height: 30px;
+                        text: @tr("Nothing");
+                        font-size: 16px;
+                        color: Theme.border;
+                        vertical-alignment: center;
+                    }
 
-                    chip := RoutineChip {
+                    for routine[j] in day.routines: chip := RoutineChip {
                         routine: routine;
                         selected: root.day == i && root.routine == j;
                         lifted: root.drag-day == i && root.drag-index == j;
                         tracking: row.hovered;
                         pointer-x: root.pointer-x;
+                        pointer-y: root.pointer-y;
                         drop-side: !root.target-moves || root.target-day != i ? 0
                             : root.target-index == j ? 1
                             : root.target-index == j + 1 && j == day.routines.length - 1 ? 2 : 0;
@@ -323,10 +333,6 @@ export component PlanView inherits FocusScope {
                             root.focus();
                         }
                     }
-                }
-
-                VerticalLayout {
-                    alignment: center;
 
                     Rectangle {
                         width: 30px;
