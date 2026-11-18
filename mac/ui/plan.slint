@@ -20,6 +20,7 @@ component RoutineChip inherits Rectangle {
     callback double-clicked;
 
     opacity: root.lifted ? 0.35 : 1;
+    animate opacity { duration: Theme.fast; }
 
     border-radius: 5px;
     background: Theme.background;
@@ -332,6 +333,7 @@ export component PlanView inherits FocusScope {
                         height: 30px;
                         border-radius: Theme.radius;
                         background: add.has-hover ? Theme.hover : transparent;
+                        animate background { duration: Theme.fast; }
 
                         Path {
                             width: 12px;

@@ -25,6 +25,7 @@ component Chip inherits Rectangle {
 
     // Previews of routines only become tasks on their day
     opacity: root.lifted ? 0.35 : root.task.preview ? 0.6 : 1;
+    animate opacity { duration: Theme.fast; }
 
     border-radius: Theme.radius;
     border-width: 1px;
@@ -422,6 +423,7 @@ export component CalendarView inherits FocusScope {
                         height: 38px;
                         border-radius: Theme.radius;
                         background: add.has-hover ? Theme.hover : transparent;
+                        animate background { duration: Theme.fast; }
 
                         Path {
                             width: 14px;

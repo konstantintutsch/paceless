@@ -33,6 +33,7 @@ export component Action inherits Rectangle {
 
     border-radius: Theme.radius;
     background: touch.has-hover ? Theme.hover : transparent;
+    animate background { duration: Theme.fast; }
 
     HorizontalLayout {
         padding: 4px;
@@ -98,6 +99,7 @@ export component Tabs inherits Rectangle {
         for item[i] in root.items: Rectangle {
             border-radius: Theme.radius;
             background: i == root.current ? Theme.hover : touch.has-hover ? Theme.hover.with-alpha(0.5) : transparent;
+            animate background { duration: Theme.fast; }
 
             HorizontalLayout {
                 padding-left: 16px;
@@ -208,6 +210,7 @@ export component TaskRow inherits Rectangle {
     border-width: root.placing ? 1.5px : root.selected ? 1px : 0;
     border-color: root.placing ? Theme.accent : Theme.border;
     background: root.selected || root.placing ? Theme.surface : touch.has-hover ? Theme.hover : transparent;
+    animate background, border-color, opacity { duration: Theme.fast; }
 
     HorizontalLayout {
         padding-left: 12px;
@@ -349,6 +352,7 @@ export component Toggle inherits Rectangle {
     height: 24px;
     border-radius: 12px;
     background: root.on ? Theme.accent : Theme.border;
+    animate background { duration: Theme.fast; }
 
     Rectangle {
         x: root.on ? root.width - self.width - 3px : 3px;
@@ -357,7 +361,7 @@ export component Toggle inherits Rectangle {
         border-radius: 9px;
         background: Theme.surface;
 
-        animate x { duration: 120ms; }
+        animate x { duration: Theme.fast; easing: ease-out; }
     }
 
     TouchArea {
@@ -382,6 +386,7 @@ export component Field inherits Rectangle {
     border-width: 1px;
     border-color: input.has-focus ? Theme.muted : Theme.border;
     background: Theme.surface;
+    animate border-color { duration: Theme.fast; }
 
     HorizontalLayout {
         padding-left: 14px;
@@ -421,6 +426,7 @@ export component Button inherits Rectangle {
     border-width: root.primary ? 0 : 1px;
     border-color: Theme.border;
     background: root.primary ? (touch.has-hover ? Theme.accent.darker(0.2) : Theme.accent) : (touch.has-hover ? Theme.hover : Theme.surface);
+    animate background { duration: Theme.fast; }
 
     HorizontalLayout {
         padding-left: 18px;
@@ -513,6 +519,7 @@ component GoalChoice inherits Rectangle {
 
     border-radius: 5px;
     background: touch.has-hover ? Theme.hover : transparent;
+    animate background { duration: Theme.fast; }
 
     HorizontalLayout {
         padding-left: 6px;
@@ -658,6 +665,7 @@ component StepButton inherits Rectangle {
     height: 28px;
     border-radius: Theme.radius;
     background: touch.has-hover ? Theme.hover : transparent;
+    animate background { duration: Theme.fast; }
 
     Text {
         text: root.sign;

@@ -30,6 +30,7 @@ component Choice inherits Rectangle {
     border-width: 1px;
     border-color: root.chosen ? Theme.muted : Theme.border;
     background: root.chosen ? Theme.background : touch.has-hover ? Theme.hover : transparent;
+    animate background, border-color { duration: Theme.fast; }
 
     HorizontalLayout {
         padding-left: 12px;
@@ -350,6 +351,7 @@ export component TaskEditor inherits FocusScope {
                     primary: true;
                     text: @tr("Save");
                     opacity: root.valid ? 1 : 0.5;
+                    animate opacity { duration: Theme.fast; }
                     clicked => {
                         root.save();
                     }

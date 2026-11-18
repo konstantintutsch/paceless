@@ -89,6 +89,7 @@ export component GoalsView inherits FocusScope {
                 border-width: 1px;
                 border-color: i == root.selected ? Theme.muted : Theme.border;
                 background: touch.has-hover ? Theme.hover : Theme.surface;
+                animate background, border-color, opacity { duration: Theme.fast; }
 
                 HorizontalLayout {
                     padding-left: 16px;

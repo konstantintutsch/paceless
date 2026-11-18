@@ -13,6 +13,7 @@
 - The app opens with today's list instead of the focus screen
 - Completing a task goes back to today's list
 - Fields for new tasks show the name of the chosen goal, not only its color
+- Hovering, selecting and focusing fade instead of switching at once
 - The plan is now the calendar, which also goes back to past weeks with the tasks done and the time worked on them, and on to later weeks
 - Weekly training sessions are now recurring tasks of any goal, planned on their own plan page instead of next to the goals
 

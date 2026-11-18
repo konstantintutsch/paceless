@@ -94,6 +94,7 @@ export component QuickAdd inherits FocusScope {
                 Rectangle {
                     border-radius: Theme.radius;
                     background: touch.has-hover ? Theme.hover : Theme.background;
+                    animate background { duration: Theme.fast; }
 
                     HorizontalLayout {
                         padding-left: 12px;
