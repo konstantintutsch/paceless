@@ -1,8 +1,10 @@
-# Paceless
+# Roadmap
+
+## Initial Plan
 
 Paceless is a productivity app focused on getting you to accomplish large goals with small steps.
 
-## Idea
+### Idea
 
 Paceless ...
 
@@ -23,7 +25,7 @@ Paceless ...
 - creating tasks is fast and easy
 - using paceless is intuitive in general
 
-## Technical
+### Technical
 
 There are components in this repository. The live in `<component>/`.
 
