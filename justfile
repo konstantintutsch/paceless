@@ -2,6 +2,10 @@
 mac:
     cargo run --package paceless
 
+# Build the Mac app as Paceless.app and a disk image in target/release, needs rsvg-convert
+dmg:
+    sh mac/bundle/dmg.sh
+
 # Start the sync server and its database, configured in backend/.env
 backend:
     docker compose --file backend/compose.yaml up --build --detach
