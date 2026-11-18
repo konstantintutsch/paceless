@@ -1,0 +1,272 @@
+import { Theme } from "theme.slint";
+import { Tabs } from "components.slint";
+import { FocusView } from "focus.slint";
+import { TodayView } from "today.slint";
+import { PlanView } from "plan.slint";
+import { StatisticsView } from "statistics.slint";
+import { GoalsView } from "goals.slint";
+import { SettingsPopup, Language } from "settings.slint";
+import { Mock } from "mock.slint";
+
+export { Language, Mock }
+import { QuickAdd } from "quickadd.slint";
+
+component ToolbarButton inherits Rectangle {
+    callback clicked;
+
+    border-radius: Theme.radius;
+    background: touch.has-hover ? Theme.hover : transparent;
+
+    HorizontalLayout {
+        padding-left: 10px;
+        padding-right: 10px;
+        spacing: 8px;
+
+        @children
+    }
+
+    touch := TouchArea {
+        clicked => {
+            root.clicked();
+        }
+    }
+}
+
+export component Mockup inherits Window {
+    title: "Paceless";
+    preferred-width: 1120px;
+    preferred-height: 760px;
+    min-width: 860px;
+    min-height: 600px;
+    background: Theme.background;
+
+    property <int> tab: 0;
+    property <bool> working: false;
+    property <bool> settings: false;
+    property <int> settings-page: 0;
+    property <bool> adding: false;
+
+    // Views stay alive while hidden, so focus can be handed back after a popup closes.
+    function focus-tab() {
+        if (root.tab == 0) {
+            today-view.focus();
+        } else if (root.tab == 1) {
+            plan-view.focus();
+        } else if (root.tab == 2) {
+            focus-view.focus();
+        } else if (root.tab == 3) {
+            statistics-view.focus();
+        } else {
+            goals-view.focus();
+        }
+    }
+
+    changed tab => {
+        root.focus-tab();
+    }
+
+    init => {
+        root.focus-tab();
+    }
+
+    // ⌘1 to ⌘5 switch tabs, ⌘, opens settings, ⌘N adds a task from anywhere.
+    FocusScope {
+        key-pressed(event) => {
+            if (!event.modifiers.control) {
+                return reject;
+            }
+            if (event.text == "n") {
+                root.adding = true;
+                return accept;
+            }
+            if (root.working) {
+                return reject;
+            }
+            if (event.text == ",") {
+                root.settings = true;
+                return accept;
+            }
+            if (event.text == "1") {
+                root.tab = 0;
+                return accept;
+            }
+            if (event.text == "2") {
+                root.tab = 1;
+                return accept;
+            }
+            if (event.text == "3") {
+                root.tab = 2;
+                return accept;
+            }
+            if (event.text == "4") {
+                root.tab = 3;
+                return accept;
+            }
+            if (event.text == "5") {
+                root.tab = 4;
+                return accept;
+            }
+            reject
+        }
+
+        VerticalLayout {
+            // Shares the row with the macOS traffic lights; drag it to move the window.
+            Rectangle {
+                height: 52px;
+
+                WindowMoveArea { }
+
+                // Centered on the window itself, independent of the controls on either side.
+                if !root.working: Tabs {
+                    x: (parent.width - self.width) / 2;
+                    width: self.preferred-width;
+                    y: (parent.height - self.height) / 2;
+                    items: [@tr("Today"), @tr("Plan"), @tr("Focus"), @tr("Statistics"), @tr("Goals")];
+                    current <=> root.tab;
+                }
+
+                if !root.working: HorizontalLayout {
+                    padding-right: 16px;
+                    padding-top: 9px;
+                    padding-bottom: 9px;
+                    alignment: end;
+
+                    HorizontalLayout {
+                        spacing: 4px;
+
+                        ToolbarButton {
+                            clicked => {
+                                root.adding = true;
+                            }
+
+                            // Drawn, so it centers like the sync dot instead of sitting on the text baseline.
+                            VerticalLayout {
+                                alignment: center;
+
+                                Path {
+                                    width: 14px;
+                                    height: 14px;
+                                    viewbox-width: 14;
+                                    viewbox-height: 14;
+                                    commands: "M 7 1 L 7 13 M 1 7 L 13 7";
+                                    stroke: Theme.muted;
+                                    stroke-width: 1.5px;
+                                }
+                            }
+                        }
+
+                        ToolbarButton {
+                            clicked => {
+                                root.settings-page = 0;
+                                root.settings = true;
+                            }
+
+                            VerticalLayout {
+                                alignment: center;
+
+                                Rectangle {
+                                    width: 7px;
+                                    height: 7px;
+                                    border-radius: 3.5px;
+                                    background: #8c9a7c;
+                                }
+                            }
+
+                            Text {
+                                text: @tr("Synced");
+                                font-size: 14px;
+                                color: Theme.muted;
+                                vertical-alignment: center;
+                            }
+                        }
+                    }
+                }
+            }
+
+            Rectangle {
+                vertical-stretch: 1;
+
+                focus-view := FocusView {
+                    visible: root.tab == 2;
+                    working <=> root.working;
+                    finished => {
+                        root.tab = 0;
+                    }
+                }
+
+                today-view := TodayView {
+                    visible: root.tab == 0;
+                    start-task => {
+                        root.working = true;
+                        root.tab = 2;
+                    }
+                }
+
+                plan-view := PlanView {
+                    visible: root.tab == 1;
+                }
+
+                statistics-view := StatisticsView {
+                    visible: root.tab == 3;
+                }
+
+                goals-view := GoalsView {
+                    visible: root.tab == 4;
+                }
+            }
+        }
+    }
+
+    if root.adding: Rectangle {
+        TouchArea {
+            clicked => {
+                root.adding = false;
+                root.focus-tab();
+            }
+        }
+
+        QuickAdd {
+            x: (parent.width - self.width) / 2;
+            y: 96px;
+            width: Math.min(parent.width - 64px, 600px);
+            close => {
+                root.adding = false;
+                root.focus-tab();
+            }
+            // While working, the task goes to the bottom without leaving the focus view.
+            submit(task) => {
+                root.adding = false;
+                if (root.working) {
+                    Mock.add(task, false);
+                    root.focus-tab();
+                } else {
+                    root.tab = 0;
+                    today-view.place(task);
+                }
+            }
+        }
+    }
+
+    if root.settings: Rectangle {
+        background: #00000038;
+
+        TouchArea {
+            clicked => {
+                root.settings = false;
+                root.focus-tab();
+            }
+        }
+
+        SettingsPopup {
+            x: (parent.width - self.width) / 2;
+            y: (parent.height - self.height) / 2;
+            width: Math.min(parent.width - 64px, 820px);
+            height: Math.min(parent.height - 64px, 760px);
+            page <=> root.settings-page;
+            close => {
+                root.settings = false;
+                root.focus-tab();
+            }
+        }
+    }
+}

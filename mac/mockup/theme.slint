@@ -1,0 +1,22 @@
+import { Palette } from "std-widgets.slint";
+
+export global Theme {
+    out property <bool> dark: Palette.color-scheme == ColorScheme.dark;
+
+    out property <color> background: dark ? #1c1b1a : #f4f3f0;
+    out property <color> surface: dark ? #242322 : #fbfaf8;
+    out property <color> hover: dark ? #2c2b29 : #eae8e4;
+    out property <color> border: dark ? #363432 : #e1dfda;
+    out property <color> text: dark ? #ebe9e5 : #292826;
+    out property <color> muted: dark ? #8b8883 : #84817b;
+    out property <color> accent: dark ? #d6d2cb : #363431;
+
+    out property <length> radius: 8px;
+}
+
+export global GoalColor {
+    out property <color> thesis: #8c9a7c;
+    out property <color> paceless: #7d8b9c;
+    out property <color> training: #b8876c;
+    out property <color> admin: #b9a27a;
+}

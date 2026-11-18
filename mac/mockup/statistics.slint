@@ -1,0 +1,170 @@
+import { Theme } from "theme.slint";
+import { Mock, Stat } from "mock.slint";
+import { GoalDot, Tabs } from "components.slint";
+
+// Time worked per day, goals stacked in each bar.
+export component StatisticsView inherits FocusScope {
+    property <int> period: 0;
+    property <[Stat]> stats: period == 0 ? Mock.week : period == 1 ? Mock.month : Mock.year;
+    property <[float]> totals: period == 0 ? Mock.week-totals : period == 1 ? Mock.month-totals : Mock.year-totals;
+    property <float> max: period == 0 ? Mock.week-max : period == 1 ? Mock.month-max : Mock.year-max;
+    property <float> total: totals[0] + totals[1] + totals[2] + totals[3];
+    property <length> gap: period == 1 ? 3px : 8px;
+    property <float> step: period == 2 ? 40 : 2;
+    property <int> ticks: Math.ceil(max / step);
+
+    function hours(h: float) -> string {
+        return @tr("{}h", Math.round(h * 10) / 10);
+    }
+
+    key-pressed(event) => {
+        if (event.text == Key.LeftArrow) {
+            self.period = Math.max(0, self.period - 1);
+            return accept;
+        }
+        if (event.text == Key.RightArrow) {
+            self.period = Math.min(2, self.period + 1);
+            return accept;
+        }
+        reject
+    }
+
+    VerticalLayout {
+        padding: 36px;
+        spacing: 32px;
+
+        HorizontalLayout {
+            VerticalLayout {
+                spacing: 4px;
+
+                Text {
+                    text: @tr("Time worked");
+                    font-size: 28px;
+                    font-weight: 600;
+                    color: Theme.text;
+                }
+
+                Text {
+                    text: @tr("{} total", root.hours(root.total));
+                    font-size: 16px;
+                    color: Theme.muted;
+                }
+            }
+
+            Rectangle {
+                horizontal-stretch: 1;
+            }
+
+            VerticalLayout {
+                alignment: start;
+
+                Tabs {
+                    items: [@tr("Week"), @tr("Month"), @tr("Year")];
+                    current <=> root.period;
+                }
+            }
+        }
+
+        chart := Rectangle {
+            vertical-stretch: 1;
+
+            property <length> gutter: 52px;
+            property <length> top: 28px;
+            property <length> plot-width: self.width - self.gutter;
+            property <length> plot-height: self.height - self.top - 36px;
+            property <length> bottom: self.top + self.plot-height;
+            // Columns are positioned by hand so every bar gets the same width, whatever its label.
+            property <length> column: (self.plot-width - (root.stats.length + 1) * root.gap) / root.stats.length;
+
+            for t in root.ticks + 1: Rectangle {
+                x: chart.gutter;
+                y: chart.bottom - t * chart.plot-height / root.ticks;
+                width: chart.plot-width;
+                height: 1px;
+                background: t == 0 ? Theme.muted : Theme.border;
+            }
+
+            for t in root.ticks + 1: Text {
+                x: 0;
+                y: chart.bottom - t * chart.plot-height / root.ticks - self.height / 2;
+                width: chart.gutter - 12px;
+                text: root.hours(t * root.step);
+                font-size: 14px;
+                color: Theme.muted;
+                horizontal-alignment: right;
+            }
+
+            Rectangle {
+                x: chart.gutter;
+                y: chart.top;
+                width: 1px;
+                height: chart.plot-height;
+                background: Theme.muted;
+            }
+
+            for stat[i] in root.stats: column := Rectangle {
+                x: chart.gutter + root.gap + i * (chart.column + root.gap);
+                y: 0;
+                width: chart.column;
+                height: chart.bottom;
+
+                VerticalLayout {
+                    x: (column.width - self.width) / 2;
+                    width: Math.min(column.width, 72px);
+                    alignment: end;
+
+                    if root.period != 1: Text {
+                        text: root.hours(stat.total);
+                        font-size: 14px;
+                        color: Theme.muted;
+                        horizontal-alignment: center;
+                    }
+
+                    if root.period != 1: Rectangle {
+                        height: 6px;
+                    }
+
+                    for segment in stat.segments: Rectangle {
+                        height: chart.plot-height * segment.hours / (root.ticks * root.step);
+                        background: segment.color;
+                    }
+                }
+            }
+
+            for stat[i] in root.stats: Text {
+                x: chart.gutter + root.gap + i * (chart.column + root.gap) - 10px;
+                y: chart.bottom + 12px;
+                width: chart.column + 20px;
+                text: stat.label;
+                font-size: 14px;
+                color: Theme.muted;
+                horizontal-alignment: center;
+            }
+        }
+
+        HorizontalLayout {
+            alignment: center;
+            spacing: 28px;
+
+            for goal[i] in Mock.goals: HorizontalLayout {
+                spacing: 8px;
+
+                GoalDot {
+                    color: goal.color;
+                }
+
+                Text {
+                    text: goal.name;
+                    font-size: 16px;
+                    color: Theme.text;
+                }
+
+                Text {
+                    text: root.hours(root.totals[i]);
+                    font-size: 16px;
+                    color: Theme.muted;
+                }
+            }
+        }
+    }
+}

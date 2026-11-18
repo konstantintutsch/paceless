@@ -1,0 +1,16 @@
+[package]
+name = "paceless-mockup"
+version = "0.0.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+slint = { version = "1.19", features = ["unstable-winit-030"] }
+sys-locale = "0.3"
+
+[target.'cfg(target_os = "macos")'.dependencies]
+objc2 = "0.6"
+objc2-app-kit = { version = "0.3", features = ["NSResponder", "NSToolbar", "NSView", "NSWindow"] }
+
+[build-dependencies]
+slint-build = "1.19"

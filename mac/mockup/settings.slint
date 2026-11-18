@@ -1,0 +1,313 @@
+import { Palette, ScrollView } from "std-widgets.slint";
+import { Theme } from "theme.slint";
+import { Tabs, Toggle, Field, Button, Row, Section } from "components.slint";
+
+export global Language {
+    // 0: system, 1: English, 2: German
+    in-out property <int> current: 0;
+    callback select(int);
+}
+
+component Heading inherits Text {
+    font-size: 14px;
+    font-weight: 600;
+    color: Theme.muted;
+}
+
+component AccountPage inherits VerticalLayout {
+    alignment: start;
+    in-out property <bool> signed-in: true;
+
+    spacing: 10px;
+
+    if root.signed-in: VerticalLayout {
+        spacing: 10px;
+
+        Heading {
+            text: @tr("Account");
+        }
+
+        Section {
+            Row {
+                label: "alex@example.com";
+                detail: @tr("Signed in");
+
+                Button {
+                    text: @tr("Sign out");
+                    clicked => {
+                        root.signed-in = false;
+                    }
+                }
+            }
+
+            Row {
+                label: @tr("Sync server");
+                detail: "sync.example.com";
+                last: true;
+
+                Text {
+                    text: @tr("Synced 2 min ago");
+                    font-size: 14px;
+                    color: Theme.muted;
+                }
+            }
+        }
+
+        Rectangle {
+            height: 14px;
+        }
+
+        Heading {
+            text: @tr("Security");
+        }
+
+        Section {
+            Row {
+                label: @tr("Password");
+
+                Button {
+                    text: @tr("Change…");
+                }
+            }
+
+            Row {
+                label: @tr("Two-factor authentication");
+                detail: @tr("Authenticator app");
+                last: true;
+
+                Toggle {
+                    on: true;
+                }
+            }
+        }
+
+        Rectangle {
+            height: 14px;
+        }
+
+        Heading {
+            text: @tr("Sessions");
+        }
+
+        Section {
+            Row {
+                label: "MacBook Pro · macOS";
+                detail: @tr("This device");
+            }
+
+            Row {
+                label: "iPhone · iOS";
+                detail: @tr("Active yesterday");
+                last: true;
+
+                Button {
+                    text: @tr("Sign out");
+                }
+            }
+        }
+
+        Rectangle {
+            height: 14px;
+        }
+
+        Section {
+            Row {
+                label: @tr("Delete account");
+                detail: @tr("Removes all synced data from the server. Local data stays.");
+                last: true;
+
+                Button {
+                    text: @tr("Delete…");
+                }
+            }
+        }
+    }
+
+    if !root.signed-in: VerticalLayout {
+        spacing: 12px;
+
+        Text {
+            text: @tr("Sync is optional");
+            font-size: 20px;
+            font-weight: 600;
+            color: Theme.text;
+        }
+
+        Text {
+            text: @tr("Paceless works fully offline. Sign in to sync between devices.");
+            font-size: 16px;
+            color: Theme.muted;
+            wrap: word-wrap;
+        }
+
+        Rectangle {
+            height: 8px;
+        }
+
+        Field {
+            placeholder: @tr("Server");
+            text: "sync.example.com";
+        }
+
+        Field {
+            placeholder: @tr("Email");
+        }
+
+        Field {
+            placeholder: @tr("Password");
+            input-type: InputType.password;
+        }
+
+        HorizontalLayout {
+            alignment: start;
+            spacing: 10px;
+
+            Button {
+                text: @tr("Sign in");
+                primary: true;
+                clicked => {
+                    root.signed-in = true;
+                }
+            }
+
+            Button {
+                text: @tr("Create account");
+            }
+
+            Rectangle {
+                horizontal-stretch: 1;
+            }
+
+            Text {
+                text: @tr("Forgot password?");
+                font-size: 14px;
+                color: Theme.muted;
+                vertical-alignment: center;
+            }
+        }
+    }
+}
+
+component AppearancePage inherits VerticalLayout {
+    alignment: start;
+    property <int> theme: 0;
+    property <int> language <=> Language.current;
+
+    changed language => {
+        Language.select(self.language);
+    }
+
+    changed theme => {
+        Palette.color-scheme = self.theme == 1 ? ColorScheme.light : self.theme == 2 ? ColorScheme.dark : ColorScheme.unknown;
+    }
+
+    spacing: 10px;
+
+    Heading {
+        text: @tr("Appearance");
+    }
+
+    Section {
+        Row {
+            label: @tr("Theme");
+
+            Tabs {
+                items: [@tr("System"), @tr("Light"), @tr("Dark")];
+                current <=> root.theme;
+            }
+        }
+
+        Row {
+            label: @tr("Language");
+
+            Tabs {
+                items: [@tr("System"), "English", "Deutsch"];
+                current <=> root.language;
+            }
+        }
+
+        Row {
+            label: @tr("Week starts on");
+
+            Tabs {
+                items: [@tr("Monday"), @tr("Sunday")];
+            }
+        }
+
+        Row {
+            label: @tr("Timeline hours");
+            detail: @tr("Range shown next to today's list");
+
+            Text {
+                text: "07:00 – 20:00";
+                font-size: 16px;
+                color: Theme.text;
+            }
+        }
+
+        Row {
+            label: @tr("Show seconds in timer");
+            last: true;
+
+            Toggle {
+                on: true;
+            }
+        }
+    }
+}
+
+export component SettingsPopup inherits FocusScope {
+    in-out property <int> page;
+    callback close;
+
+    init => {
+        self.focus();
+    }
+
+    key-pressed(event) => {
+        if (event.text == Key.Escape) {
+            self.close();
+            return accept;
+        }
+        reject
+    }
+
+    Rectangle {
+        border-radius: 12px;
+        border-width: 1px;
+        border-color: Theme.border;
+        background: Theme.background;
+        drop-shadow-blur: 40px;
+        drop-shadow-offset-y: 12px;
+        drop-shadow-color: #00000030;
+        clip: true;
+
+        // Swallows clicks so they don't reach the backdrop.
+        TouchArea { }
+
+        VerticalLayout {
+            HorizontalLayout {
+                padding: 16px;
+                alignment: center;
+
+                Tabs {
+                    items: [@tr("Account"), @tr("Appearance")];
+                    current <=> root.page;
+                }
+            }
+
+            ScrollView {
+                VerticalLayout {
+                    alignment: start;
+                    padding-left: 32px;
+                    padding-right: 32px;
+                    padding-top: 8px;
+                    padding-bottom: 32px;
+
+                    if root.page == 0: AccountPage { }
+                    if root.page == 1: AppearancePage { }
+                }
+            }
+        }
+    }
+}

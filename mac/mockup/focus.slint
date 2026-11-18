@@ -1,0 +1,115 @@
+import { Theme } from "theme.slint";
+import { Mock, Task } from "mock.slint";
+import { GoalDot, Action } from "components.slint";
+
+// Start screen and working screen: only the next task, nothing else.
+export component FocusView inherits FocusScope {
+    in-out property <bool> working;
+    callback finished;
+    property <int> elapsed: 0;
+    property <Task> task: Mock.tasks[Mock.current];
+    property <string> clock: pad(Math.floor(self.elapsed / 3600)) + ":" + pad(Math.mod(Math.floor(self.elapsed / 60), 60)) + ":" + pad(Math.mod(self.elapsed, 60));
+
+    function pad(n: int) -> string {
+        return (n < 10 ? "0" : "") + n;
+    }
+
+    function toggle() {
+        self.working = !self.working;
+    }
+
+    function done() {
+        self.working = false;
+        self.elapsed = 0;
+        Mock.current = Math.min(Mock.current + 1, Mock.tasks.length - 1);
+        self.finished();
+    }
+
+    key-pressed(event) => {
+        if (event.text == " ") {
+            self.toggle();
+            return accept;
+        }
+        if (event.text == Key.Return && event.modifiers.control) {
+            self.done();
+            return accept;
+        }
+        reject
+    }
+
+    Timer {
+        interval: 1s;
+        running: root.working;
+        triggered => {
+            root.elapsed += 1;
+        }
+    }
+
+    // The clock sits at the exact center; the task above it, the actions below.
+    clock := Text {
+        x: (root.width - self.width) / 2;
+        y: (root.height - self.height) / 2;
+        text: root.clock;
+        font-size: 120px;
+        font-weight: 200;
+        color: root.working ? Theme.text : Theme.muted;
+    }
+
+    VerticalLayout {
+        x: 48px;
+        y: clock.y - self.height;
+        width: root.width - 96px;
+        height: self.preferred-height;
+        spacing: 10px;
+
+        HorizontalLayout {
+            alignment: center;
+            spacing: 8px;
+
+            GoalDot {
+                color: root.task.color;
+            }
+
+            Text {
+                text: root.task.goal;
+                font-size: 16px;
+                color: Theme.muted;
+            }
+        }
+
+        Text {
+            text: root.task.title;
+            font-size: 24px;
+            font-weight: 500;
+            color: Theme.text;
+            horizontal-alignment: center;
+            wrap: word-wrap;
+        }
+    }
+
+    HorizontalLayout {
+        x: 0;
+        y: clock.y + clock.height + 16px;
+        width: root.width;
+        height: self.preferred-height;
+        alignment: center;
+        spacing: 12px;
+
+        Action {
+            key: @tr("Space");
+            label: root.working ? @tr("Pause") : root.elapsed > 0 ? @tr("Resume") : @tr("Start");
+            clicked => {
+                root.toggle();
+            }
+        }
+
+        Action {
+            key: "⌘";
+            return-key: true;
+            label: @tr("Done");
+            clicked => {
+                root.done();
+            }
+        }
+    }
+}

@@ -1,0 +1,224 @@
+// Static data for the mock-up only. The real app gets everything from Rust.
+import { GoalColor } from "theme.slint";
+
+export struct Goal {
+    name: string,
+    color: color,
+    hours: float,
+}
+
+export struct Task {
+    title: string,
+    goal: string,
+    color: color,
+    minutes: int,
+    recurring: string,
+}
+
+export struct Block {
+    title: string,
+    start: float,
+    end: float,
+    color: color,
+}
+
+export struct Session {
+    title: string,
+    detail: string,
+}
+
+export struct Day {
+    name: string,
+    today: bool,
+    sessions: [Session],
+}
+
+export struct Segment {
+    hours: float,
+    color: color,
+}
+
+export struct Stat {
+    label: string,
+    total: float,
+    segments: [Segment],
+}
+
+export struct PlanDay {
+    name: string,
+    date: string,
+    tasks: [Task],
+}
+
+export global Mock {
+    in-out property <int> current: 2;
+
+    // Inserts a task before the next one or at the end of the list. Handled in Rust.
+    callback add(Task, bool);
+    // Appends a task to a planned day. Handled in Rust.
+    callback plan-add(int, Task);
+    // Moves a task so it ends up at the second index. Handled in Rust.
+    callback move(int, int);
+    // Moves a planned task from (day, index) to before (day, index). Handled in Rust.
+    callback plan-move(int, int, int, int);
+
+    in-out property <[PlanDay]> plan: [
+        {
+            name: @tr("Tomorrow"),
+            date: "18",
+            tasks: [
+                { title: "Draft methods section", goal: "Thesis", color: GoalColor.thesis },
+                { title: "Sync conflict handling", goal: "Paceless", color: GoalColor.paceless },
+            ],
+        },
+        {
+            name: @tr("Thu"),
+            date: "19",
+            tasks: [
+                { title: "Quality: VO2max", goal: "Training", color: GoalColor.training, recurring: @tr("Weekly") },
+                { title: "Meet supervisor", goal: "Thesis", color: GoalColor.thesis },
+            ],
+        },
+        {
+            name: @tr("Fri"),
+            date: "20",
+            tasks: [
+                { title: "Release v0.2", goal: "Paceless", color: GoalColor.paceless },
+                { title: "Tax documents", goal: "Admin", color: GoalColor.admin },
+            ],
+        },
+        {
+            name: @tr("Sat"),
+            date: "21",
+            tasks: [{ title: "Long Run", goal: "Training", color: GoalColor.training, recurring: @tr("Weekly") }],
+        },
+        { name: @tr("Sun"), date: "22" },
+        {
+            name: @tr("Mon"),
+            date: "23",
+            tasks: [{ title: "Revise chapter 3", goal: "Thesis", color: GoalColor.thesis }],
+        },
+        {
+            name: @tr("Tue"),
+            date: "24",
+            tasks: [
+                { title: "Easy Run", goal: "Training", color: GoalColor.training, recurring: @tr("Weekly") },
+                { title: "Strength", goal: "Training", color: GoalColor.training, recurring: @tr("Weekly") },
+            ],
+        },
+    ];
+
+    out property <[Goal]> goals: [
+        { name: "Thesis", color: GoalColor.thesis, hours: 13 },
+        { name: "Paceless", color: GoalColor.paceless, hours: 5 },
+        { name: "Training", color: GoalColor.training, hours: 4.75 },
+        { name: "Admin", color: GoalColor.admin, hours: 1.75 },
+    ];
+
+    in-out property <[Task]> tasks: [
+        { title: "Review chapter 2 notes", goal: "Thesis", color: GoalColor.thesis, minutes: 50 },
+        { title: "Sync API: auth endpoints", goal: "Paceless", color: GoalColor.paceless, minutes: 95 },
+        { title: "Easy Run", goal: "Training", color: GoalColor.training, recurring: @tr("Weekly") },
+        { title: "Strength", goal: "Training", color: GoalColor.training, recurring: @tr("Weekly") },
+        { title: "Draft related work section", goal: "Thesis", color: GoalColor.thesis },
+        { title: "Answer university emails", goal: "Admin", color: GoalColor.admin },
+        { title: "Timeline view in Slint", goal: "Paceless", color: GoalColor.paceless },
+    ];
+
+    out property <[Block]> blocks: [
+        { title: "Review chapter 2 notes", start: 7.5, end: 8.33, color: GoalColor.thesis },
+        { title: "Sync API: auth endpoints", start: 8.5, end: 9.5, color: GoalColor.paceless },
+        { title: "Sync API: auth endpoints", start: 9.75, end: 10.33, color: GoalColor.paceless },
+    ];
+
+    out property <float> now: 10.6;
+
+    out property <[Day]> training-week: [
+        { name: @tr("Mon") },
+        {
+            name: @tr("Tue"),
+            today: true,
+            sessions: [
+                { title: "Easy Run", detail: @tr("Weekly") },
+                { title: "Strength", detail: @tr("Weekly, after run") },
+            ],
+        },
+        { name: @tr("Wed") },
+        { name: @tr("Thu"), sessions: [{ title: "Quality", detail: @tr("LT2 / VO2max, next: VO2max") }] },
+        { name: @tr("Fri") },
+        { name: @tr("Sat"), sessions: [{ title: "Long Run", detail: @tr("Weekly") }] },
+        { name: @tr("Sun") },
+    ];
+
+    out property <[Stat]> week: [
+        { label: @tr("Mon"), total: 3.5, segments: [{ hours: 2, color: GoalColor.thesis }, { hours: 1, color: GoalColor.paceless }, { hours: 0.5, color: GoalColor.admin }] },
+        { label: @tr("Tue"), total: 5.5, segments: [{ hours: 3.5, color: GoalColor.thesis }, { hours: 0.5, color: GoalColor.paceless }, { hours: 1.5, color: GoalColor.training }] },
+        { label: @tr("Wed"), total: 3.75, segments: [{ hours: 3, color: GoalColor.thesis }, { hours: 0.5, color: GoalColor.paceless }, { hours: 0.25, color: GoalColor.admin }] },
+        { label: @tr("Thu"), total: 5.75, segments: [{ hours: 3, color: GoalColor.thesis }, { hours: 0.5, color: GoalColor.paceless }, { hours: 1.25, color: GoalColor.training }, { hours: 1, color: GoalColor.admin }] },
+        { label: @tr("Fri"), total: 2, segments: [{ hours: 1.5, color: GoalColor.thesis }, { hours: 0.5, color: GoalColor.paceless }] },
+        { label: @tr("Sat"), total: 4, segments: [{ hours: 2, color: GoalColor.paceless }, { hours: 2, color: GoalColor.training }] },
+        { label: @tr("Sun"), total: 0, segments: [] },
+    ];
+    out property <[float]> week-totals: [13, 5, 4.75, 1.75];
+    out property <float> week-max: 5.75;
+
+    out property <[Stat]> month: [
+        { label: "1", total: 3, segments: [{ hours: 2.5, color: GoalColor.paceless }, { hours: 0.5, color: GoalColor.admin }] },
+        { label: "", total: 4, segments: [{ hours: 2.5, color: GoalColor.paceless }, { hours: 1.5, color: GoalColor.training }] },
+        { label: "", total: 4, segments: [{ hours: 1.5, color: GoalColor.thesis }, { hours: 2.5, color: GoalColor.paceless }] },
+        { label: "", total: 7.25, segments: [{ hours: 3, color: GoalColor.thesis }, { hours: 2.5, color: GoalColor.paceless }, { hours: 1.25, color: GoalColor.training }, { hours: 0.5, color: GoalColor.admin }] },
+        { label: "5", total: 1, segments: [{ hours: 1, color: GoalColor.paceless }] },
+        { label: "", total: 4, segments: [{ hours: 1, color: GoalColor.thesis }, { hours: 1, color: GoalColor.paceless }, { hours: 2, color: GoalColor.training }] },
+        { label: "", total: 1, segments: [{ hours: 1, color: GoalColor.paceless }] },
+        { label: "", total: 4, segments: [{ hours: 1.5, color: GoalColor.thesis }, { hours: 2.5, color: GoalColor.paceless }] },
+        { label: "", total: 7, segments: [{ hours: 3, color: GoalColor.thesis }, { hours: 1.5, color: GoalColor.paceless }, { hours: 1.5, color: GoalColor.training }, { hours: 1, color: GoalColor.admin }] },
+        { label: "10", total: 4.5, segments: [{ hours: 3.5, color: GoalColor.thesis }, { hours: 1, color: GoalColor.paceless }] },
+        { label: "", total: 6.75, segments: [{ hours: 3, color: GoalColor.thesis }, { hours: 2.5, color: GoalColor.paceless }, { hours: 1.25, color: GoalColor.training }] },
+        { label: "", total: 3.5, segments: [{ hours: 2, color: GoalColor.thesis }, { hours: 0.5, color: GoalColor.paceless }, { hours: 1, color: GoalColor.admin }] },
+        { label: "", total: 3.5, segments: [{ hours: 1, color: GoalColor.thesis }, { hours: 0.5, color: GoalColor.paceless }, { hours: 2, color: GoalColor.training }] },
+        { label: "", total: 1, segments: [{ hours: 1, color: GoalColor.thesis }] },
+        { label: "15", total: 4.5, segments: [{ hours: 3, color: GoalColor.thesis }, { hours: 1, color: GoalColor.paceless }, { hours: 0.5, color: GoalColor.admin }] },
+        { label: "", total: 8, segments: [{ hours: 3.5, color: GoalColor.thesis }, { hours: 2.5, color: GoalColor.paceless }, { hours: 1.5, color: GoalColor.training }, { hours: 0.5, color: GoalColor.admin }] },
+        { label: "", total: 5, segments: [{ hours: 2, color: GoalColor.thesis }, { hours: 2, color: GoalColor.paceless }, { hours: 1, color: GoalColor.admin }] },
+        { label: "", total: 5.5, segments: [{ hours: 2.5, color: GoalColor.thesis }, { hours: 1.5, color: GoalColor.paceless }, { hours: 1.25, color: GoalColor.training }, { hours: 0.25, color: GoalColor.admin }] },
+        { label: "", total: 2.5, segments: [{ hours: 1.5, color: GoalColor.thesis }, { hours: 1, color: GoalColor.paceless }] },
+        { label: "20", total: 4.5, segments: [{ hours: 2.5, color: GoalColor.paceless }, { hours: 2, color: GoalColor.training }] },
+        { label: "", total: 1, segments: [{ hours: 1, color: GoalColor.paceless }] },
+        { label: "", total: 4.25, segments: [{ hours: 2, color: GoalColor.thesis }, { hours: 2, color: GoalColor.paceless }, { hours: 0.25, color: GoalColor.admin }] },
+        { label: "", total: 5, segments: [{ hours: 3, color: GoalColor.thesis }, { hours: 0.5, color: GoalColor.paceless }, { hours: 1.5, color: GoalColor.training }] },
+        { label: "", total: 5, segments: [{ hours: 3, color: GoalColor.thesis }, { hours: 2, color: GoalColor.paceless }] },
+        { label: "25", total: 4.75, segments: [{ hours: 2, color: GoalColor.thesis }, { hours: 1, color: GoalColor.paceless }, { hours: 1.25, color: GoalColor.training }, { hours: 0.5, color: GoalColor.admin }] },
+        { label: "", total: 3, segments: [{ hours: 2.5, color: GoalColor.thesis }, { hours: 0.5, color: GoalColor.paceless }] },
+        { label: "", total: 5.5, segments: [{ hours: 1, color: GoalColor.thesis }, { hours: 2.5, color: GoalColor.paceless }, { hours: 2, color: GoalColor.training }] },
+        { label: "", total: 1, segments: [{ hours: 1, color: GoalColor.paceless }] },
+        { label: "", total: 6, segments: [{ hours: 3.5, color: GoalColor.thesis }, { hours: 1.5, color: GoalColor.paceless }, { hours: 1, color: GoalColor.admin }] },
+        { label: "30", total: 7, segments: [{ hours: 2.5, color: GoalColor.thesis }, { hours: 2.5, color: GoalColor.paceless }, { hours: 1.5, color: GoalColor.training }, { hours: 0.5, color: GoalColor.admin }] },
+    ];
+    out property <[float]> month-totals: [52.5, 46.5, 20.5, 7.5];
+    out property <float> month-max: 8;
+
+    out property <[Stat]> year: [
+        { label: @tr("Jan"), total: 115, segments: [{ hours: 46.5, color: GoalColor.thesis }, { hours: 39, color: GoalColor.paceless }, { hours: 20.5, color: GoalColor.training }, { hours: 9, color: GoalColor.admin }] },
+        { label: @tr("Feb"), total: 117.75, segments: [{ hours: 48, color: GoalColor.thesis }, { hours: 41.5, color: GoalColor.paceless }, { hours: 20.5, color: GoalColor.training }, { hours: 7.75, color: GoalColor.admin }] },
+        { label: @tr("Mar"), total: 116.75, segments: [{ hours: 48, color: GoalColor.thesis }, { hours: 41, color: GoalColor.paceless }, { hours: 20.5, color: GoalColor.training }, { hours: 7.25, color: GoalColor.admin }] },
+        { label: @tr("Apr"), total: 111.5, segments: [{ hours: 42.5, color: GoalColor.thesis }, { hours: 39.5, color: GoalColor.paceless }, { hours: 20.5, color: GoalColor.training }, { hours: 9, color: GoalColor.admin }] },
+        { label: @tr("May"), total: 111.25, segments: [{ hours: 40.5, color: GoalColor.thesis }, { hours: 42.5, color: GoalColor.paceless }, { hours: 20.5, color: GoalColor.training }, { hours: 7.75, color: GoalColor.admin }] },
+        { label: @tr("Jun"), total: 104.5, segments: [{ hours: 40, color: GoalColor.thesis }, { hours: 38, color: GoalColor.paceless }, { hours: 20.5, color: GoalColor.training }, { hours: 6, color: GoalColor.admin }] },
+        { label: @tr("Jul"), total: 123.25, segments: [{ hours: 50, color: GoalColor.thesis }, { hours: 46, color: GoalColor.paceless }, { hours: 20.5, color: GoalColor.training }, { hours: 6.75, color: GoalColor.admin }] },
+        { label: @tr("Aug"), total: 113.25, segments: [{ hours: 41.5, color: GoalColor.thesis }, { hours: 46, color: GoalColor.paceless }, { hours: 20.5, color: GoalColor.training }, { hours: 5.25, color: GoalColor.admin }] },
+        { label: @tr("Sep"), total: 115.75, segments: [{ hours: 45.5, color: GoalColor.thesis }, { hours: 43.5, color: GoalColor.paceless }, { hours: 20.5, color: GoalColor.training }, { hours: 6.25, color: GoalColor.admin }] },
+        { label: @tr("Oct"), total: 112.75, segments: [{ hours: 44.5, color: GoalColor.thesis }, { hours: 38.5, color: GoalColor.paceless }, { hours: 20.5, color: GoalColor.training }, { hours: 9.25, color: GoalColor.admin }] },
+        { label: @tr("Nov"), total: 112, segments: [{ hours: 45, color: GoalColor.thesis }, { hours: 38.5, color: GoalColor.paceless }, { hours: 20.5, color: GoalColor.training }, { hours: 8, color: GoalColor.admin }] },
+        { label: @tr("Dec"), total: 111.25, segments: [{ hours: 46.5, color: GoalColor.thesis }, { hours: 36, color: GoalColor.paceless }, { hours: 20.5, color: GoalColor.training }, { hours: 8.25, color: GoalColor.admin }] },
+    ];
+    out property <[float]> year-totals: [538.5, 490, 246, 90.5];
+    out property <float> year-max: 123.25;
+
+    // Hours per goal (same order as goals) and day of this week.
+    out property <[[float]]> goal-week: [
+        [2, 3.5, 3, 3, 1.5, 0, 0],
+        [1, 0.5, 0.5, 0.5, 0.5, 2, 0],
+        [0, 1.5, 0, 1.25, 0, 2, 0],
+        [0.5, 0, 0.25, 1, 0, 0, 0],
+    ];
+}
