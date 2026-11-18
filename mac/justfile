@@ -1,0 +1,3 @@
+# Preview the UI mock-up
+mockup:
+    cargo run --manifest-path mockup/Cargo.toml
