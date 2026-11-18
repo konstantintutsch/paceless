@@ -4,6 +4,7 @@ import { Tabs } from "components.slint";
 import { FocusView } from "focus.slint";
 import { TodayView } from "today.slint";
 import { CalendarView } from "calendar.slint";
+import { PlanView } from "plan.slint";
 import { StatisticsView } from "statistics.slint";
 import { GoalsView } from "goals.slint";
 import { SettingsPopup } from "settings.slint";
@@ -69,16 +70,22 @@ export component AppWindow inherits Window {
             focus-view.focus();
         } else if (root.tab == 3) {
             statistics-view.focus();
+        } else if (root.tab == 4) {
+            plan-view.focus();
         } else {
             goals-view.focus();
         }
     }
 
     // A task needs a goal, without one the goals tab asks for it first.
+    function need-goal() {
+        root.tab = 5;
+        goals-view.new-goal();
+    }
+
     function add-task() {
         if (Store.active-goals == 0) {
-            root.tab = 4;
-            goals-view.new-goal();
+            root.need-goal();
             return;
         }
         root.editing = { };
@@ -94,7 +101,7 @@ export component AppWindow inherits Window {
         root.focus-tab();
     }
 
-    // ⌘1 to ⌘5 switch tabs, ⌘, opens settings, ⌘N adds a task from anywhere.
+    // ⌘1 to ⌘6 switch tabs, ⌘, opens settings, ⌘N adds a task from anywhere.
     FocusScope {
         key-pressed(event) => {
             if (!event.modifiers.control) {
@@ -131,6 +138,10 @@ export component AppWindow inherits Window {
                 root.tab = 4;
                 return accept;
             }
+            if (event.text == "6") {
+                root.tab = 5;
+                return accept;
+            }
             reject
         }
 
@@ -146,7 +157,7 @@ export component AppWindow inherits Window {
                     x: (parent.width - self.width) / 2;
                     width: self.preferred-width;
                     y: (parent.height - self.height) / 2;
-                    items: [@tr("Today"), @tr("Calendar"), @tr("Focus"), @tr("Statistics"), @tr("Goals")];
+                    items: [@tr("Today"), @tr("Calendar"), @tr("Focus"), @tr("Statistics"), @tr("Plan"), @tr("Goals")];
                     current <=> root.tab;
                 }
 
@@ -237,8 +248,7 @@ export component AppWindow inherits Window {
                 calendar-view := CalendarView {
                     visible: root.tab == 1;
                     need-goal => {
-                        root.tab = 4;
-                        goals-view.new-goal();
+                        root.need-goal();
                     }
                 }
 
@@ -246,8 +256,15 @@ export component AppWindow inherits Window {
                     visible: root.tab == 3;
                 }
 
-                goals-view := GoalsView {
+                plan-view := PlanView {
                     visible: root.tab == 4;
+                    need-goal => {
+                        root.need-goal();
+                    }
+                }
+
+                goals-view := GoalsView {
+                    visible: root.tab == 5;
                 }
             }
         }

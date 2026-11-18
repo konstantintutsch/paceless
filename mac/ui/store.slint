@@ -30,7 +30,8 @@ export struct Block {
     color: color,
 }
 
-export struct Session {
+// Recurring task
+export struct Routine {
     id: string,
     // As typed, e.g. `Quality: LT2 / VO2max`
     text: string,
@@ -45,7 +46,7 @@ export struct Day {
     // Days from Monday
     weekday: int,
     today: bool,
-    sessions: [Session],
+    routines: [Routine],
 }
 
 export struct Segment {
@@ -123,8 +124,8 @@ export global Store {
     // Seven days from tomorrow, a week earlier or later per page
     in property <[CalendarDay]> calendar;
     in property <int> calendar-page;
-    // Training sessions from the first day of the week
-    in property <[Day]> training-week;
+    // Recurring tasks from the first day of the week
+    in property <[Day]> routine-week;
 
     in property <Period> week;
     in property <Period> month;
@@ -164,10 +165,10 @@ export global Store {
     callback goal-archive(string);
 
     // (weekday, text, goal ID)
-    callback session-add(int, string, string);
+    callback routine-add(int, string, string);
     // (ID, text, goal ID)
-    callback session-edit(string, string, string);
-    callback session-remove(string);
+    callback routine-edit(string, string, string);
+    callback routine-remove(string);
 }
 
 export global Names {

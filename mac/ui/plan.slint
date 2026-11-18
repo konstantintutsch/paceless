@@ -1,0 +1,242 @@
+import { Theme } from "theme.slint";
+import { Store, Names } from "store.slint";
+import { GoalDot, Action, InlineInput } from "components.slint";
+
+// The week of recurring tasks, which become tasks on their day.
+export component PlanView inherits FocusScope {
+    // Selected day, its selected routine (-1 for none) and the edited one
+    property <int> day: 0;
+    property <int> routine: -1;
+    property <int> editing-day: -1;
+    property <int> editing-routine: -1;
+    property <int> routines: Store.routine-week[self.day].routines.length;
+    // Adding a recurring task needs a goal
+    callback need-goal;
+
+    function stop-editing() {
+        self.editing-day = -1;
+        self.editing-routine = -1;
+        self.focus();
+    }
+
+    // Edits the selected routine or adds one to the selected day
+    function edit() {
+        if (Store.active-goals == 0) {
+            self.need-goal();
+            return;
+        }
+        self.editing-day = self.day;
+        self.editing-routine = self.routine;
+    }
+
+    function remove() {
+        if (self.routine >= 0) {
+            Store.routine-remove(Store.routine-week[self.day].routines[self.routine].id);
+            self.routine = -1;
+        }
+    }
+
+    key-pressed(event) => {
+        if (event.text == Key.LeftArrow) {
+            self.routine = Math.max(-1, self.routine - 1);
+            return accept;
+        }
+        if (event.text == Key.RightArrow) {
+            self.routine = Math.min(self.routines - 1, self.routine + 1);
+            return accept;
+        }
+        if (event.text == Key.UpArrow) {
+            self.day = Math.max(0, self.day - 1);
+            self.routine = -1;
+            return accept;
+        }
+        if (event.text == Key.DownArrow) {
+            self.day = Math.min(6, self.day + 1);
+            self.routine = -1;
+            return accept;
+        }
+        if (event.text == Key.Return) {
+            self.edit();
+            return accept;
+        }
+        if (event.modifiers.control && event.text == Key.Backspace) {
+            self.remove();
+            return accept;
+        }
+        reject
+    }
+
+    VerticalLayout {
+        padding: 36px;
+        spacing: 8px;
+
+        Text {
+            text: @tr("Plan");
+            font-size: 28px;
+            font-weight: 600;
+            color: Theme.text;
+        }
+
+        Text {
+            text: @tr("Recurring tasks, added to the top of their day's list");
+            font-size: 14px;
+            color: Theme.muted;
+        }
+
+        Rectangle {
+            height: 10px;
+        }
+
+        for day[i] in Store.routine-week: Rectangle {
+            height: 54px;
+            border-radius: Theme.radius;
+            background: day.today ? Theme.surface : transparent;
+            border-width: i == root.day ? 1px : day.today ? 1px : 0;
+            border-color: i == root.day && root.routine < 0 ? Theme.muted : Theme.border;
+
+            TouchArea {
+                clicked => {
+                    root.day = i;
+                    root.routine = -1;
+                    root.focus();
+                }
+                double-clicked => {
+                    root.day = i;
+                    root.routine = -1;
+                    root.edit();
+                }
+            }
+
+            HorizontalLayout {
+                padding-left: 16px;
+                padding-right: 16px;
+                spacing: 8px;
+                alignment: start;
+
+                Text {
+                    width: 48px;
+                    text: Names.weekdays-short[day.weekday];
+                    font-size: 16px;
+                    font-weight: day.today ? 600 : 400;
+                    color: day.today ? Theme.text : Theme.muted;
+                    vertical-alignment: center;
+                }
+
+                if day.routines.length == 0 && root.editing-day != i: Text {
+                    text: @tr("Nothing");
+                    font-size: 16px;
+                    color: Theme.border;
+                    vertical-alignment: center;
+                }
+
+                for routine[j] in day.routines: VerticalLayout {
+                    alignment: center;
+
+                    if root.editing-day == i && root.editing-routine == j: InlineInput {
+                        width: 420px;
+                        text: routine.text;
+                        goal-id: routine.goal-id;
+                        placeholder: @tr("Recurring task, e.g. Quality: LT2 / VO2max");
+                        submit(text, goal) => {
+                            Store.routine-edit(routine.id, text, Store.goals[goal].id);
+                            root.stop-editing();
+                        }
+                        cancel => {
+                            root.stop-editing();
+                        }
+                    }
+
+                    if root.editing-day != i || root.editing-routine != j: Rectangle {
+                        border-radius: 5px;
+                        background: Theme.background;
+                        border-width: 1px;
+                        border-color: root.day == i && root.routine == j ? Theme.muted : Theme.border;
+
+                        HorizontalLayout {
+                            padding-left: 10px;
+                            padding-right: 10px;
+                            padding-top: 5px;
+                            padding-bottom: 5px;
+                            spacing: 8px;
+
+                            GoalDot {
+                                color: routine.color;
+                            }
+
+                            Text {
+                                text: routine.title;
+                                font-size: 16px;
+                                color: Theme.text;
+                            }
+
+                            Text {
+                                text: routine.variants == "" ? @tr("Weekly") : @tr("{}, next: {}", routine.variants, routine.next);
+                                font-size: 14px;
+                                color: Theme.muted;
+                            }
+                        }
+
+                        TouchArea {
+                            clicked => {
+                                root.day = i;
+                                root.routine = j;
+                                root.focus();
+                            }
+                            double-clicked => {
+                                root.day = i;
+                                root.routine = j;
+                                root.edit();
+                            }
+                        }
+                    }
+                }
+
+                if root.editing-day == i && root.editing-routine < 0: VerticalLayout {
+                    alignment: center;
+
+                    InlineInput {
+                        width: 420px;
+                        placeholder: @tr("Recurring task, e.g. Quality: LT2 / VO2max");
+                        submit(text, goal) => {
+                            Store.routine-add(day.weekday, text, Store.goals[goal].id);
+                            root.stop-editing();
+                        }
+                        cancel => {
+                            root.stop-editing();
+                        }
+                    }
+                }
+            }
+        }
+
+        Rectangle {
+            vertical-stretch: 1;
+        }
+
+        HorizontalLayout {
+            alignment: start;
+            spacing: 8px;
+
+            Action {
+                key: "↑↓←→";
+                label: @tr("Select");
+            }
+
+            Action {
+                return-key: true;
+                label: root.routine >= 0 ? @tr("Edit") : @tr("Add");
+                clicked => {
+                    root.edit();
+                }
+            }
+
+            if root.routine >= 0: Action {
+                key: "⌘⌫";
+                label: @tr("Delete");
+                clicked => {
+                    root.remove();
+                }
+            }
+        }
+    }
+}

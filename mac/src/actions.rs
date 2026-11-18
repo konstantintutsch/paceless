@@ -65,15 +65,15 @@ impl App {
             .goal_update(&id, |goal| goal.color = hex(color)));
         on!(on_goal_archive, |app, id| app
             .goal_update(&id, |goal| goal.archived = !goal.archived));
-        on!(on_session_add, |app, weekday, text, goal_id| app
-            .session_add(weekday as i16, &text, &goal_id));
-        on!(on_session_edit, |app, id, text, goal_id| app
-            .session_update(&id, |routine| {
+        on!(on_routine_add, |app, weekday, text, goal_id| app
+            .routine_add(weekday as i16, &text, &goal_id));
+        on!(on_routine_edit, |app, id, text, goal_id| app
+            .routine_update(&id, |routine| {
                 routine.set_text(&text);
                 routine.goal_id = goal_id.to_string();
             }));
-        on!(on_session_remove, |app, id| app
-            .session_update(&id, |routine| routine.deleted = true));
+        on!(on_routine_remove, |app, id| app
+            .routine_update(&id, |routine| routine.deleted = true));
         on!(on_goal_index, |app, id| {
             let window = app.window();
             let store = window.global::<Store>();
@@ -278,7 +278,7 @@ impl App {
         });
     }
 
-    fn session_add(self: &Rc<Self>, weekday: i16, text: &str, goal_id: &str) {
+    fn routine_add(self: &Rc<Self>, weekday: i16, text: &str, goal_id: &str) {
         self.change(|conn| {
             let position = routines::list(conn)?
                 .iter()
@@ -291,7 +291,7 @@ impl App {
         });
     }
 
-    fn session_update(self: &Rc<Self>, id: &str, update: impl FnOnce(&mut Routine)) {
+    fn routine_update(self: &Rc<Self>, id: &str, update: impl FnOnce(&mut Routine)) {
         self.change(|conn| {
             let mut routine = routines::get(conn, id)?;
             update(&mut routine);

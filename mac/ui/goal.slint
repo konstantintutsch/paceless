@@ -144,7 +144,7 @@ export component GoalView inherits FocusScope {
                         }
 
                         Text {
-                            text: Names.weekdays-short[Math.mod(i + Store.training-week[0].weekday, 7)];
+                            text: Names.weekdays-short[Math.mod(i + Store.routine-week[0].weekday, 7)];
                             font-size: 14px;
                             color: Theme.muted;
                             horizontal-alignment: center;

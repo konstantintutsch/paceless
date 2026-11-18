@@ -24,9 +24,6 @@ msgstr "Vor {} min aktiv"
 msgid "Add"
 msgstr "Hinzufügen"
 
-msgid "Added to the top of the day's list"
-msgstr "Wird oben in die Tagesliste eingefügt"
-
 msgid "An account with this email address exists already."
 msgstr "Mit dieser E-Mail-Adresse gibt es bereits ein Konto."
 
@@ -54,11 +51,11 @@ msgstr "August"
 msgid "Authenticator app"
 msgstr "Authenticator-App"
 
-msgid "Cancel"
-msgstr "Abbrechen"
-
 msgid "Calendar"
 msgstr "Kalender"
+
+msgid "Cancel"
+msgstr "Abbrechen"
 
 msgid "Change password"
 msgstr "Passwort ändern"
@@ -113,9 +110,6 @@ msgstr "Erledigt"
 
 msgid "Edit"
 msgstr "Bearbeiten"
-
-msgid "Edit session"
-msgstr "Einheit bearbeiten"
 
 msgid "Email"
 msgstr "E-Mail"
@@ -213,9 +207,6 @@ msgstr "Neues Ziel"
 msgid "New password"
 msgstr "Neues Passwort"
 
-msgid "New session"
-msgstr "Neue Einheit"
-
 msgid "New task"
 msgstr "Neue Aufgabe"
 
@@ -224,6 +215,9 @@ msgstr "Als Nächstes"
 
 msgid "Not synced yet"
 msgstr "Noch nicht synchronisiert"
+
+msgid "Nothing"
+msgstr "Nichts"
 
 msgid "Nothing left for today"
 msgstr "Für heute ist nichts mehr übrig"
@@ -258,6 +252,12 @@ msgstr "Planen"
 msgid "Range shown next to today's list"
 msgstr "Zeitraum neben der Tagesliste"
 
+msgid "Recurring task, e.g. Quality: LT2 / VO2max"
+msgstr "Wiederkehrende Aufgabe, z. B. Qualität: LT2 / VO2max"
+
+msgid "Recurring tasks, added to the top of their day's list"
+msgstr "Wiederkehrende Aufgaben, oben in die Liste ihres Tages eingefügt"
+
 msgid "Removes all synced data from the server. Local data stays."
 msgstr "Entfernt alle synchronisierten Daten vom Server. Lokale Daten bleiben erhalten."
 
@@ -269,9 +269,6 @@ msgstr "Verschieben"
 
 msgid "Reset password"
 msgstr "Passwort zurücksetzen"
-
-msgid "Rest"
-msgstr "Ruhetag"
 
 msgid "Restore"
 msgstr "Wiederherstellen"
@@ -305,9 +302,6 @@ msgstr "September"
 
 msgid "Server"
 msgstr "Server"
-
-msgid "Session, e.g. Quality: LT2 / VO2max"
-msgstr "Einheit, z. B. Qualität: LT2 / VO2max"
 
 msgid "Sessions"
 msgstr "Sitzungen"
@@ -404,9 +398,6 @@ msgstr "Heute"
 
 msgid "Tomorrow"
 msgstr "Morgen"
-
-msgid "Training"
-msgstr "Training"
 
 msgid "Tue"
 msgstr "Di"

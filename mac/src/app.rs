@@ -9,7 +9,7 @@ use crate::database::manager::{self, entries, goals, preferences, routines, task
 use crate::models::tasks::Task;
 use crate::statistics::{self, week_start};
 use crate::sync::Sync;
-use crate::{AppWindow, Block, CalendarDay, Day, Goal, Preferences, Session, Store, Today, today};
+use crate::{AppWindow, Block, CalendarDay, Day, Goal, Preferences, Routine, Store, Today, today};
 
 /// Colors of new goals, in turn
 pub const PALETTE: [&str; 6] = [
@@ -437,21 +437,21 @@ impl App {
             .collect();
         store.set_calendar(model(calendar));
 
-        // Training
-        store.set_training_week(model(
+        // Recurring tasks
+        store.set_routine_week(model(
             (0..7)
                 .map(|offset| {
                     let weekday = today::weekday(first + Duration::days(offset));
                     Day {
                         weekday: weekday as i32,
                         today: weekday == today::weekday(today),
-                        sessions: model(
+                        routines: model(
                             routine_rows
                                 .iter()
                                 .filter(|routine| routine.weekday == weekday)
                                 .map(|routine| {
                                     let goal = goals.get(routine.goal_id.as_str());
-                                    Session {
+                                    Routine {
                                         id: routine.id.as_str().into(),
                                         text: routine.text().into(),
                                         title: routine.title.as_str().into(),
