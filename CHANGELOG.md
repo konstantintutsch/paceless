@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Added
+
+- About tab in the settings with the logo, version and copyright
+
 ## [0.1.0] - 2026-11-18
 
 ### Added

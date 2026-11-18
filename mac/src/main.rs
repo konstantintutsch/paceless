@@ -25,6 +25,9 @@ fn main() -> Result<(), slint::PlatformError> {
         .select()?;
 
     let window = AppWindow::new()?;
+    window
+        .global::<About>()
+        .set_version(env!("CARGO_PKG_VERSION").into());
     let _app = app::App::start(&window, &database_path());
 
     #[cfg(target_os = "macos")]

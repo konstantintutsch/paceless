@@ -1,6 +1,6 @@
 import { ScrollView } from "std-widgets.slint";
 import { Theme } from "theme.slint";
-import { Account, Preferences } from "store.slint";
+import { Account, Preferences, About } from "store.slint";
 import { Tabs, Toggle, Field, Button, Row, Section, Stepper } from "components.slint";
 
 component Heading inherits Text {
@@ -566,6 +566,40 @@ component AppearancePage inherits VerticalLayout {
     }
 }
 
+component AboutPage inherits VerticalLayout {
+    alignment: start;
+    spacing: 6px;
+    padding-top: 24px;
+
+    Image {
+        source: @image-url("../bundle/icon.svg");
+        width: 128px;
+        height: 128px;
+    }
+
+    Text {
+        text: "Paceless";
+        font-size: 20px;
+        font-weight: 600;
+        color: Theme.text;
+        horizontal-alignment: center;
+    }
+
+    Text {
+        text: @tr("Version {}", About.version);
+        font-size: 14px;
+        color: Theme.muted;
+        horizontal-alignment: center;
+    }
+
+    Text {
+        text: "© 2026 Konstantin Tutsch";
+        font-size: 14px;
+        color: Theme.muted;
+        horizontal-alignment: center;
+    }
+}
+
 export component SettingsPopup inherits FocusScope {
     in-out property <int> page;
     callback close;
@@ -601,7 +635,7 @@ export component SettingsPopup inherits FocusScope {
                 alignment: center;
 
                 Tabs {
-                    items: [@tr("Account"), @tr("Appearance")];
+                    items: [@tr("Account"), @tr("Appearance"), @tr("About")];
                     current <=> root.page;
                 }
             }
@@ -617,6 +651,7 @@ export component SettingsPopup inherits FocusScope {
                     if root.page == 0 && Account.signed-in: SignedInPage { }
                     if root.page == 0 && !Account.signed-in: SignedOutPage { }
                     if root.page == 1: AppearancePage { }
+                    if root.page == 2: AboutPage { }
                 }
             }
         }

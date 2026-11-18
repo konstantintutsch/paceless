@@ -3,6 +3,9 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Language: de\n"
 
+msgid "About"
+msgstr "Über"
+
 msgid "Account"
 msgstr "Konto"
 
@@ -416,6 +419,9 @@ msgstr "Code der Zwei-Faktor-Authentifizierung"
 
 msgid "Unknown device"
 msgstr "Unbekanntes Gerät"
+
+msgid "Version {}"
+msgstr "Version {}"
 
 msgid "Wed"
 msgstr "Mi"
