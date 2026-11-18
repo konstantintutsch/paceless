@@ -2,6 +2,16 @@
 
 ## [Unreleased]
 
+### Added
+
+- The Mac app updates itself to the version of its sync server once the server is newer, checked at launch, after signing in and every hour, and opens again with the new version
+- `GET /release` answers the version of the sync server and `GET /release/mac` the Mac app of that version, read from `RELEASE_DIRECTORY`
+
+### Changed
+
+- The sync server needs `RELEASE_DIRECTORY`, Docker Compose mounts `backend/releases` there
+- `just dmg` also builds `Paceless-<version>.zip`, the archive the sync server hands out as the update
+
 ## [0.3.0] - 2026-11-18
 
 ### Added

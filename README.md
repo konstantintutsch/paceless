@@ -24,7 +24,7 @@ just backend  # start the sync server and its database, configured in backend/.e
 just down     # stop the sync server and its database
 just fmt      # format the code
 just check    # check formatting, lints and tests
-just dmg      # build Paceless.app and Paceless-<version>.dmg in target/release
+just dmg      # build Paceless.app, Paceless-<version>.dmg and Paceless-<version>.zip in target/release
 ```
 
 For a local sync server, copy `backend/.env.example` to `backend/.env`. With `OPENAPI=true`, the OpenAPI document is served at `/openapi.json` and the Swagger UI at `/swaggerui`.
@@ -77,6 +77,7 @@ Edit `backend/.env`:
 | `MAIL_FROM`          | Sender of the emails, e.g. `Paceless <paceless@example.com>`                                                       |
 | `TOTP_ISSUER`        | Name shown in authenticator apps, e.g. `Paceless`                                                                  |
 | `OPENAPI`            | `false`, disables the OpenAPI document and the Swagger UI                                                          |
+| `RELEASE_DIRECTORY`  | Keep `/releases`, Docker Compose mounts `backend/releases` there                                                   |
 
 Generate the secrets, for example with:
 
@@ -156,7 +157,17 @@ git checkout v0.2.0
 docker compose --file backend/compose.yaml up --build --detach
 ```
 
-The sync server applies new migrations on start. Use a Mac app of the same version.
+The sync server applies new migrations on start.
+
+### Mac App Updates
+
+The Mac apps that use the sync server update themselves to its version. Build the Mac app of the release on a Mac with `just dmg` and copy `target/release/Paceless-<version>.zip` to `backend/releases/` on the host, before or right after starting the new version:
+
+```sh
+scp target/release/Paceless-0.4.0.zip host:paceless/backend/releases/
+```
+
+Apps check `GET /release` at launch, after signing in and every hour. When the server is newer, they download `GET /release/mac`, replace their `Paceless.app` and open again. Until the archive is there, `GET /release/mac` answers `404 Not Found` and the apps try again later. The app needs write access to the directory it is installed in, e.g. `/Applications`.
 
 ### Backup and Restore
 
@@ -184,7 +195,7 @@ This keeps the data in `backend/postgres/`.
 
 ## Mac App
 
-`just dmg` builds `target/release/Paceless-<version>.dmg`. The app is signed ad hoc, without a Developer ID. On the first launch, right-click the app and choose Open.
+`just dmg` builds `target/release/Paceless-<version>.dmg` and the update archive `target/release/Paceless-<version>.zip`. The app is signed ad hoc, without a Developer ID. On the first launch, right-click the app and choose Open.
 
 ## License
 
