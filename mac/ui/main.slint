@@ -229,6 +229,8 @@ export component AppWindow inherits Window {
 
                 focus-view := FocusView {
                     visible: root.tab == 2;
+                    opacity: root.tab == 2 ? 1 : 0;
+                    animate opacity { duration: Theme.slow; easing: ease-out; }
                     add-task => {
                         root.add-task();
                     }
@@ -240,6 +242,8 @@ export component AppWindow inherits Window {
 
                 today-view := TodayView {
                     visible: root.tab == 0;
+                    opacity: root.tab == 0 ? 1 : 0;
+                    animate opacity { duration: Theme.slow; easing: ease-out; }
                     start-task => {
                         Store.toggle();
                         root.tab = 2;
@@ -252,6 +256,8 @@ export component AppWindow inherits Window {
 
                 calendar-view := CalendarView {
                     visible: root.tab == 1;
+                    opacity: root.tab == 1 ? 1 : 0;
+                    animate opacity { duration: Theme.slow; easing: ease-out; }
                     need-goal => {
                         root.need-goal();
                     }
@@ -263,10 +269,14 @@ export component AppWindow inherits Window {
 
                 statistics-view := StatisticsView {
                     visible: root.tab == 3;
+                    opacity: root.tab == 3 ? 1 : 0;
+                    animate opacity { duration: Theme.slow; easing: ease-out; }
                 }
 
                 plan-view := PlanView {
                     visible: root.tab == 4;
+                    opacity: root.tab == 4 ? 1 : 0;
+                    animate opacity { duration: Theme.slow; easing: ease-out; }
                     need-goal => {
                         root.need-goal();
                     }
@@ -278,12 +288,21 @@ export component AppWindow inherits Window {
 
                 goals-view := GoalsView {
                     visible: root.tab == 5;
+                    opacity: root.tab == 5 ? 1 : 0;
+                    animate opacity { duration: Theme.slow; easing: ease-out; }
                 }
             }
         }
     }
 
-    if root.adding: Rectangle {
+    if root.adding: adding-layer := Rectangle {
+        // Set once created, so the bar fades and slides in
+        property <bool> shown;
+
+        init => {
+            self.shown = true;
+        }
+
         TouchArea {
             clicked => {
                 root.adding = false;
@@ -293,8 +312,10 @@ export component AppWindow inherits Window {
 
         QuickAdd {
             x: (parent.width - self.width) / 2;
-            y: 96px;
+            y: adding-layer.shown ? 96px : 88px;
             width: Math.min(parent.width - 64px, 600px);
+            opacity: adding-layer.shown ? 1 : 0;
+            animate y, opacity { duration: Theme.slow; easing: ease-out; }
             task: root.editing;
             close => {
                 root.adding = false;
@@ -317,8 +338,16 @@ export component AppWindow inherits Window {
         }
     }
 
-    if root.drafting: Rectangle {
-        background: #00000038;
+    if root.drafting: drafting-layer := Rectangle {
+        // Set once created, so the popup fades and slides in
+        property <bool> shown;
+
+        init => {
+            self.shown = true;
+        }
+
+        background: self.shown ? #00000038 : transparent;
+        animate background { duration: Theme.slow; easing: ease-out; }
 
         TouchArea {
             clicked => {
@@ -329,7 +358,9 @@ export component AppWindow inherits Window {
 
         TaskEditor {
             x: (parent.width - self.width) / 2;
-            y: (parent.height - self.height) / 2;
+            y: (parent.height - self.height) / 2 + (drafting-layer.shown ? 0 : 8px);
+            opacity: drafting-layer.shown ? 1 : 0;
+            animate y, opacity { duration: Theme.slow; easing: ease-out; }
             width: Math.min(parent.width - 64px, 560px);
             height: self.preferred-height;
             draft: root.draft;
@@ -340,8 +371,16 @@ export component AppWindow inherits Window {
         }
     }
 
-    if root.settings: Rectangle {
-        background: #00000038;
+    if root.settings: settings-layer := Rectangle {
+        // Set once created, so the popup fades and slides in
+        property <bool> shown;
+
+        init => {
+            self.shown = true;
+        }
+
+        background: self.shown ? #00000038 : transparent;
+        animate background { duration: Theme.slow; easing: ease-out; }
 
         TouchArea {
             clicked => {
@@ -352,7 +391,9 @@ export component AppWindow inherits Window {
 
         SettingsPopup {
             x: (parent.width - self.width) / 2;
-            y: (parent.height - self.height) / 2;
+            y: (parent.height - self.height) / 2 + (settings-layer.shown ? 0 : 8px);
+            opacity: settings-layer.shown ? 1 : 0;
+            animate y, opacity { duration: Theme.slow; easing: ease-out; }
             width: Math.min(parent.width - 64px, 820px);
             height: Math.min(parent.height - 64px, 760px);
             page <=> root.settings-page;
