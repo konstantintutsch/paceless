@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-11-18
+
 ### Added
 
 - Recurring tasks are added and edited in a form with their title, day, goal and variants, instead of typed as `Title: Variant / Variant`
