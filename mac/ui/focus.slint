@@ -67,8 +67,9 @@ export component FocusView inherits FocusScope {
         x: (root.width - self.width) / 2;
         y: (root.height - self.height) / 2;
         text: root.clock;
-        font-size: 120px;
-        font-weight: 200;
+        // A serif with digits of equal width, so the clock doesn't shift while it runs
+        font-family: "Bodoni 72";
+        font-size: 176px;
         color: Store.working ? Theme.text : Theme.muted;
     }
 

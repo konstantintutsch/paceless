@@ -15,6 +15,7 @@
 - Fields for new tasks show the name of the chosen goal, not only its color
 - Hovering, selecting and focusing fade instead of switching at once
 - Tabs fade in, and popups fade and slide in when they open
+- The timer of the focus screen is larger and set in the serif Bodoni 72
 - The plan is now the calendar, which also goes back to past weeks with the tasks done and the time worked on them, and on to later weeks
 - Weekly training sessions are now recurring tasks of any goal, planned on their own plan page instead of next to the goals
 
