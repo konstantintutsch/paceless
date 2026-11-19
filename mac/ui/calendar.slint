@@ -50,6 +50,8 @@ component Chip inherits Rectangle {
 
             Text {
                 horizontal-stretch: 1;
+                // Long words break too, so the chip always fits its column
+                min-width: 0;
                 text: root.task.title;
                 font-size: 15px;
                 color: root.task.done ? Theme.muted : Theme.text;
@@ -537,6 +539,9 @@ export component CalendarView inherits FocusScope {
 
                     // Past days show when was worked instead
                     if day.offset >= 0: tasks := Scroller {
+                        dragging: column.hovered;
+                        pointer-y: root.pointer-y;
+
                         VerticalLayout {
                             alignment: start;
                             spacing: 6px;
@@ -560,7 +565,7 @@ export component CalendarView inherits FocusScope {
                                     root.edit(i, j);
                                 }
                                 lifted: root.drag-day == i && root.drag-index == j;
-                                tracking: root.drag-day >= 0 && day.offset > 0;
+                                tracking: tasks.covers;
                                 pointer-x: root.pointer-x;
                                 pointer-y: root.pointer-y;
                                 drop-side: !root.target-moves || root.target-day != i ? 0

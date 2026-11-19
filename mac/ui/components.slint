@@ -1,4 +1,3 @@
-import { ScrollView } from "std-widgets.slint";
 import { Theme } from "theme.slint";
 import { Task, Block, Names, Store } from "store.slint";
 
@@ -139,34 +138,90 @@ export component Tabs inherits Rectangle {
     }
 }
 
-// A press that moves past a small threshold becomes a drag; a plain press stays a click.
-// Scrolls its content once it no longer fits, so long lists don't push the window taller.
-// The scroll view insets its content by 2px; shifting it out keeps the content flush with its neighbours.
+// Scrolls its content vertically once it no longer fits, so long lists don't push the window taller.
+// The content always takes the scroller's width; the bar sits in the gap to its right, clear of the content.
 export component Scroller inherits Rectangle {
-    in-out property <length> content-y <=> view.content-y;
+    // Room right of the scroller for the bar
+    in property <length> gap: 8px;
+    // Window position of a drag in flight; near the top or bottom edge the content scrolls along.
+    in property <bool> dragging;
+    in property <length> pointer-y;
+    // A drag in flight is over the visible part of the content, not over content scrolled out of view.
+    out property <bool> covers: self.dragging && self.pointer >= 0 && self.pointer < self.height;
+    in-out property <length> content-y <=> flickable.content-y;
+
+    property <length> pointer: self.pointer-y - self.absolute-position.y;
+    property <length> overflow: Math.max(0, flickable.content-height - flickable.height);
+    property <length> edge: 40px;
+    // Per frame, faster the closer the pointer gets to an edge or the further past it
+    property <length> speed: !self.dragging || self.overflow == 0 ? 0
+        : self.pointer < self.edge ? -Math.min(self.edge, self.edge - self.pointer) / 4
+        : self.pointer > self.height - self.edge ? Math.min(self.edge, self.pointer - self.height + self.edge) / 4
+        : 0;
+
+    function scroll-to(y: length) {
+        self.content-y = Math.max(-self.overflow, Math.min(0, y));
+    }
 
     // Scrolls just enough to show a span of the content
     public function reveal(y: length, height: length) {
         if (y + self.content-y < 0) {
-            self.content-y = -y;
+            self.scroll-to(-y);
         } else if (y + height + self.content-y > self.height) {
-            self.content-y = Math.min(0, self.height - y - height);
+            self.scroll-to(self.height - y - height);
         }
     }
 
     vertical-stretch: 1;
     min-height: 0;
 
-    view := ScrollView {
-        x: -2px;
-        y: -2px;
-        width: parent.width + 4px;
-        height: parent.height + 4px;
+    flickable := Flickable {
+        content-width: self.width;
+        mouse-drag-pan-enabled: false;
 
         @children
     }
+
+    Timer {
+        interval: 16ms;
+        running: root.speed != 0;
+        triggered => {
+            root.scroll-to(root.content-y - root.speed);
+        }
+    }
+
+    if root.overflow > 0: Rectangle {
+        property <length> size: Math.min(6px, root.gap - 4px);
+        property <length> thumb: Math.max(24px, root.height * root.height / flickable.content-height);
+        property <length> start;
+
+        x: root.width + Math.min((root.gap - self.size) / 2, 4px);
+        width: self.size;
+
+        Rectangle {
+            y: (root.height - parent.thumb) * -root.content-y / root.overflow;
+            height: parent.thumb;
+            border-radius: self.width / 2;
+            background: bar.has-hover || bar.pressed ? Theme.muted : Theme.border;
+            animate background { duration: Theme.fast; }
+        }
+
+        bar := TouchArea {
+            pointer-event(event) => {
+                if (event.kind == PointerEventKind.down) {
+                    parent.start = root.content-y;
+                }
+            }
+            moved => {
+                if (self.pressed) {
+                    root.scroll-to(parent.start - (self.mouse-y - self.pressed-y) * root.overflow / (root.height - parent.thumb));
+                }
+            }
+        }
+    }
 }
 
+// A press that moves past a small threshold becomes a drag; a plain press stays a click.
 export component DragTouch inherits TouchArea {
     in property <bool> draggable: true;
     out property <bool> dragging;
@@ -228,7 +283,8 @@ export component TaskRow inherits Rectangle {
     in property <bool> lifted;
     in property <int> drop-side;
     callback clicked;
-    callback drag-moved(dy: length);
+    // Pointer position in the row, and its distance from where the press started
+    callback drag-moved(y: length, dy: length);
     callback dropped;
 
     opacity: root.lifted ? 0.35 : 1;
@@ -296,7 +352,7 @@ export component TaskRow inherits Rectangle {
             root.clicked();
         }
         drag-moved(x, y, dx, dy) => {
-            root.drag-moved(dy);
+            root.drag-moved(y, dy);
         }
         dropped => {
             root.dropped();

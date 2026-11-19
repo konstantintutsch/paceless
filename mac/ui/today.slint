@@ -11,11 +11,15 @@ export component TodayView inherits FocusScope {
     property <bool> top;
     property <string> pending;
 
-    // Dragging: the lifted row, how far it moved, and where its ghost is drawn.
+    // Dragging: the lifted row, the pointer in window coordinates, where the grab started on the row,
+    // and the press in list coordinates. The list scrolls under a still pointer, so the distance counts that too.
     property <int> drag-from: -1;
-    property <length> drag-dy;
+    property <length> pointer-y;
+    property <length> grab-y;
+    property <length> drag-start;
+    property <length> drag-dy: self.pointer-y - list.content-y - self.drag-start;
     property <length> ghost-x;
-    property <length> ghost-y;
+    property <length> ghost-y: self.pointer-y - self.absolute-position.y - self.grab-y;
     property <length> ghost-width;
     property <int> drag-to: Math.max(Store.current, Math.min(Store.tasks.length - 1, self.drag-from + Math.round(self.drag-dy / 60px)));
 
@@ -153,6 +157,10 @@ export component TodayView inherits FocusScope {
             }
 
             list := Scroller {
+                gap: 24px;
+                dragging: root.drag-from >= 0;
+                pointer-y: root.pointer-y;
+
                 VerticalLayout {
                     alignment: start;
                     spacing: 6px;
@@ -194,12 +202,15 @@ export component TodayView inherits FocusScope {
                                 root.selected = i;
                                 root.focus();
                             }
-                            drag-moved(dy) => {
-                                root.drag-from = i;
-                                root.drag-dy = dy;
-                                root.ghost-x = row.absolute-position.x - root.absolute-position.x;
-                                root.ghost-y = row.absolute-position.y - root.absolute-position.y + dy;
-                                root.ghost-width = row.width;
+                            drag-moved(y, dy) => {
+                                root.pointer-y = row.absolute-position.y + y;
+                                if (root.drag-from < 0) {
+                                    root.drag-from = i;
+                                    root.grab-y = y - dy;
+                                    root.drag-start = root.pointer-y - dy - list.content-y;
+                                    root.ghost-x = row.absolute-position.x - root.absolute-position.x;
+                                    root.ghost-width = row.width;
+                                }
                             }
                             dropped => {
                                 if (root.drag-to != root.drag-from) {

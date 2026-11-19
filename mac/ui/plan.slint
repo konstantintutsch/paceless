@@ -225,12 +225,16 @@ export component PlanView inherits FocusScope {
         }
 
         days := Scroller {
+            gap: 36px;
+            dragging: root.drag-day >= 0;
+            pointer-y: root.pointer-y;
+
             VerticalLayout {
                 alignment: start;
                 spacing: 8px;
 
                 for day[i] in Store.routine-week: row := Rectangle {
-                    property <bool> hovered: root.drag-day >= 0
+                    property <bool> hovered: days.covers
                         && root.pointer-x >= self.absolute-position.x && root.pointer-x < self.absolute-position.x + self.width
                         && root.pointer-y >= self.absolute-position.y && root.pointer-y < self.absolute-position.y + self.height;
 
