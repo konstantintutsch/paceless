@@ -1,3 +1,4 @@
+import { ScrollView } from "std-widgets.slint";
 import { Theme } from "theme.slint";
 import { Task, Block, Names, Store } from "store.slint";
 
@@ -139,6 +140,33 @@ export component Tabs inherits Rectangle {
 }
 
 // A press that moves past a small threshold becomes a drag; a plain press stays a click.
+// Scrolls its content once it no longer fits, so long lists don't push the window taller.
+// The scroll view insets its content by 2px; shifting it out keeps the content flush with its neighbours.
+export component Scroller inherits Rectangle {
+    in-out property <length> content-y <=> view.content-y;
+
+    // Scrolls just enough to show a span of the content
+    public function reveal(y: length, height: length) {
+        if (y + self.content-y < 0) {
+            self.content-y = -y;
+        } else if (y + height + self.content-y > self.height) {
+            self.content-y = Math.min(0, self.height - y - height);
+        }
+    }
+
+    vertical-stretch: 1;
+    min-height: 0;
+
+    view := ScrollView {
+        x: -2px;
+        y: -2px;
+        width: parent.width + 4px;
+        height: parent.height + 4px;
+
+        @children
+    }
+}
+
 export component DragTouch inherits TouchArea {
     in property <bool> draggable: true;
     out property <bool> dragging;

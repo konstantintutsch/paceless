@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Fixed
+
+- Long task lists scroll in today's list, the calendar and the plan instead of stretching the window past the bottom of the screen
+
 ## [0.5.1] - 2026-11-18
 
 ### Fixed

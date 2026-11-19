@@ -1,6 +1,6 @@
 import { Theme } from "theme.slint";
 import { Store, Task, CalendarDay, Names, Preferences } from "store.slint";
-import { Action, GoalDot, DragTouch, DropLine, Timeline, TaskRow } from "components.slint";
+import { Action, GoalDot, DragTouch, DropLine, Timeline, TaskRow, Scroller } from "components.slint";
 import { Draft } from "editor.slint";
 
 component Chip inherits Rectangle {
@@ -156,20 +156,23 @@ component DayView inherits Rectangle {
                 }
             }
 
-            for task[i] in root.day.tasks: TaskRow {
-                index: i;
-                task: task;
-                done: task.done;
-            }
+            Scroller {
+                VerticalLayout {
+                    alignment: start;
+                    spacing: 6px;
 
-            if root.day.tasks.length == 0: Text {
-                text: @tr("Nothing planned");
-                font-size: 16px;
-                color: Theme.muted;
-            }
+                    for task[i] in root.day.tasks: TaskRow {
+                        index: i;
+                        task: task;
+                        done: task.done;
+                    }
 
-            Rectangle {
-                vertical-stretch: 1;
+                    if root.day.tasks.length == 0: Text {
+                        text: @tr("Nothing planned");
+                        font-size: 16px;
+                        color: Theme.muted;
+                    }
+                }
             }
 
             HorizontalLayout {
@@ -486,7 +489,6 @@ export component CalendarView inherits FocusScope {
                 VerticalLayout {
                     padding: 8px;
                     spacing: 6px;
-                    alignment: day.offset < 0 ? stretch : start;
 
                     // Opens the day
                     Rectangle {
@@ -534,73 +536,82 @@ export component CalendarView inherits FocusScope {
                     }
 
                     // Past days show when was worked instead
-                    if day.offset >= 0: VerticalLayout {
-                        spacing: 6px;
+                    if day.offset >= 0: tasks := Scroller {
+                        VerticalLayout {
+                            alignment: start;
+                            spacing: 6px;
 
-                        for task[j] in day.tasks: chip := Chip {
-                            task: task;
-                            fixed: day.offset <= 0;
-                            selected: i == root.selected && j == root.chip;
-                            clicked => {
-                                root.selected = i;
-                                root.chip = task.preview || day.offset <= 0 ? -1 : j;
-                                root.focus();
-                            }
-                            double-clicked => {
-                                root.edit(i, j);
-                            }
-                            lifted: root.drag-day == i && root.drag-index == j;
-                            tracking: root.drag-day >= 0 && day.offset > 0;
-                            pointer-x: root.pointer-x;
-                            pointer-y: root.pointer-y;
-                            drop-side: !root.target-moves || root.target-day != i ? 0
-                                : root.target-index == j ? 1
-                                : root.target-index == j + 1 && j == day.tasks.length - 1 ? 2 : 0;
-                            changed slot => {
-                                if (self.slot >= 0) {
-                                    root.target-day = i;
-                                    root.target-index = j + self.slot;
+                            for task[j] in day.tasks: chip := Chip {
+                                task: task;
+                                fixed: day.offset <= 0;
+                                selected: i == root.selected && j == root.chip;
+                                // The selected task scrolls into view
+                                changed selected => {
+                                    if (self.selected) {
+                                        tasks.reveal(self.y, self.height);
+                                    }
                                 }
-                            }
-                            drag-moved(x, y, dx, dy) => {
-                                root.drag-day = i;
-                                root.drag-index = j;
-                                root.grab-x = x - dx;
-                                root.grab-y = y - dy;
-                                root.ghost-width = chip.width;
-                                root.ghost-height = chip.height;
-                                root.pointer-x = chip.absolute-position.x + x;
-                                root.pointer-y = chip.absolute-position.y + y;
-                            }
-                            dropped => {
-                                if (root.target-moves) {
-                                    Store.calendar-move(root.drag-day, root.drag-index, root.target-day, root.target-index);
-                                }
-                                root.drag-day = -1;
-                                root.target-day = -1;
-                                root.focus();
-                            }
-                        }
-
-                        if day.offset > 0: Rectangle {
-                            height: 38px;
-                            border-radius: Theme.radius;
-                            background: add.has-hover ? Theme.hover : Theme.clear;
-                            animate background { duration: Theme.fast; }
-
-                            Path {
-                                width: 14px;
-                                height: 14px;
-                                viewbox-width: 14;
-                                viewbox-height: 14;
-                                commands: "M 7 1 L 7 13 M 1 7 L 13 7";
-                                stroke: Theme.muted;
-                                stroke-width: 1.5px;
-                            }
-
-                            add := TouchArea {
                                 clicked => {
-                                    root.add(i);
+                                    root.selected = i;
+                                    root.chip = task.preview || day.offset <= 0 ? -1 : j;
+                                    root.focus();
+                                }
+                                double-clicked => {
+                                    root.edit(i, j);
+                                }
+                                lifted: root.drag-day == i && root.drag-index == j;
+                                tracking: root.drag-day >= 0 && day.offset > 0;
+                                pointer-x: root.pointer-x;
+                                pointer-y: root.pointer-y;
+                                drop-side: !root.target-moves || root.target-day != i ? 0
+                                    : root.target-index == j ? 1
+                                    : root.target-index == j + 1 && j == day.tasks.length - 1 ? 2 : 0;
+                                changed slot => {
+                                    if (self.slot >= 0) {
+                                        root.target-day = i;
+                                        root.target-index = j + self.slot;
+                                    }
+                                }
+                                drag-moved(x, y, dx, dy) => {
+                                    root.drag-day = i;
+                                    root.drag-index = j;
+                                    root.grab-x = x - dx;
+                                    root.grab-y = y - dy;
+                                    root.ghost-width = chip.width;
+                                    root.ghost-height = chip.height;
+                                    root.pointer-x = chip.absolute-position.x + x;
+                                    root.pointer-y = chip.absolute-position.y + y;
+                                }
+                                dropped => {
+                                    if (root.target-moves) {
+                                        Store.calendar-move(root.drag-day, root.drag-index, root.target-day, root.target-index);
+                                    }
+                                    root.drag-day = -1;
+                                    root.target-day = -1;
+                                    root.focus();
+                                }
+                            }
+
+                            if day.offset > 0: Rectangle {
+                                height: 38px;
+                                border-radius: Theme.radius;
+                                background: add.has-hover ? Theme.hover : Theme.clear;
+                                animate background { duration: Theme.fast; }
+
+                                Path {
+                                    width: 14px;
+                                    height: 14px;
+                                    viewbox-width: 14;
+                                    viewbox-height: 14;
+                                    commands: "M 7 1 L 7 13 M 1 7 L 13 7";
+                                    stroke: Theme.muted;
+                                    stroke-width: 1.5px;
+                                }
+
+                                add := TouchArea {
+                                    clicked => {
+                                        root.add(i);
+                                    }
                                 }
                             }
                         }

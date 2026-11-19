@@ -1,6 +1,6 @@
 import { Theme } from "theme.slint";
 import { Store, Task, Names, Preferences } from "store.slint";
-import { Action, TaskRow, Timeline } from "components.slint";
+import { Action, TaskRow, Timeline, Scroller } from "components.slint";
 
 // Ordered task list next to today's timeline.
 export component TodayView inherits FocusScope {
@@ -152,44 +152,66 @@ export component TodayView inherits FocusScope {
                 }
             }
 
-            for task[i] in Store.tasks: VerticalLayout {
-                spacing: 6px;
+            list := Scroller {
+                VerticalLayout {
+                    alignment: start;
+                    spacing: 6px;
 
-                row := TaskRow {
-                    index: i;
-                    task: task;
-                    placing: root.placing && task.id == root.pending;
-                    done: i < Store.current;
-                    current: i == Store.current;
-                    selected: i == root.selected && !root.placing && root.drag-from < 0;
-                    draggable: i >= Store.current && !root.placing;
-                    lifted: i == root.drag-from;
-                    drop-side: root.drag-from < 0 || i != root.drag-to || i == root.drag-from ? 0 : i < root.drag-from ? 1 : 2;
-                    clicked => {
-                        root.placing = false;
-                        root.selected = i;
-                        root.focus();
-                    }
-                    drag-moved(dy) => {
-                        root.drag-from = i;
-                        root.drag-dy = dy;
-                        root.ghost-x = row.absolute-position.x - root.absolute-position.x;
-                        root.ghost-y = row.absolute-position.y - root.absolute-position.y + dy;
-                        root.ghost-width = row.width;
-                    }
-                    dropped => {
-                        if (root.drag-to != root.drag-from) {
-                            Store.move(root.drag-from, root.drag-to);
+                    for task[i] in Store.tasks: VerticalLayout {
+                        // The selected or new task scrolls into view, also when it moves
+                        property <bool> shown: root.placing ? task.id == root.pending : i == root.selected;
+
+                        function reveal() {
+                            if (self.shown) {
+                                list.reveal(self.y, self.height);
+                            }
                         }
-                        root.selected = root.drag-to;
-                        root.drag-from = -1;
-                        root.focus();
+
+                        init => {
+                            self.reveal();
+                        }
+                        changed shown => {
+                            self.reveal();
+                        }
+                        changed y => {
+                            self.reveal();
+                        }
+
+                        spacing: 6px;
+
+                        row := TaskRow {
+                            index: i;
+                            task: task;
+                            placing: root.placing && task.id == root.pending;
+                            done: i < Store.current;
+                            current: i == Store.current;
+                            selected: i == root.selected && !root.placing && root.drag-from < 0;
+                            draggable: i >= Store.current && !root.placing;
+                            lifted: i == root.drag-from;
+                            drop-side: root.drag-from < 0 || i != root.drag-to || i == root.drag-from ? 0 : i < root.drag-from ? 1 : 2;
+                            clicked => {
+                                root.placing = false;
+                                root.selected = i;
+                                root.focus();
+                            }
+                            drag-moved(dy) => {
+                                root.drag-from = i;
+                                root.drag-dy = dy;
+                                root.ghost-x = row.absolute-position.x - root.absolute-position.x;
+                                root.ghost-y = row.absolute-position.y - root.absolute-position.y + dy;
+                                root.ghost-width = row.width;
+                            }
+                            dropped => {
+                                if (root.drag-to != root.drag-from) {
+                                    Store.move(root.drag-from, root.drag-to);
+                                }
+                                root.selected = root.drag-to;
+                                root.drag-from = -1;
+                                root.focus();
+                            }
+                        }
                     }
                 }
-            }
-
-            Rectangle {
-                vertical-stretch: 1;
             }
 
             if root.placing: HorizontalLayout {
