@@ -1,5 +1,5 @@
-//! Order of the days: unfinished tasks move to the top of the next day, routines add theirs on
-//! top of their weekday
+//! Order of the days: routines add their tasks on top of their weekday, unfinished tasks move
+//! below them on the next day
 
 use chrono::{Datelike, NaiveDate};
 use diesel::prelude::*;
@@ -46,13 +46,15 @@ pub fn open(conn: &mut SqliteConnection, day: NaiveDate) -> QueryResult<Vec<Task
         .collect())
 }
 
-/// Moves unfinished tasks of earlier days and today's routine tasks to the top of today.
-/// Changes nothing when run again on the same day.
+/// Moves today's routine tasks and below them unfinished tasks of earlier days to the top of
+/// today. Changes nothing when run again on the same day.
 pub fn prepare(conn: &mut SqliteConnection, today: NaiveDate) -> QueryResult<()> {
-    let mut top = tasks::open_before(conn, today)?;
-    for task in &mut top {
+    let mut left = tasks::open_before(conn, today)?;
+    for task in &mut left {
         task.day = today;
     }
+
+    let mut top = Vec::new();
 
     for routine in routines::list(conn)? {
         let id = routine.task_id(today);
@@ -60,7 +62,7 @@ pub fn prepare(conn: &mut SqliteConnection, today: NaiveDate) -> QueryResult<()>
             || tasks::exists(conn, &id)?
             // an unfinished task of the routine is done first, it keeps the variant
             || tasks::open_of_routine(conn, &routine.id)? > 0
-            || top.iter().any(|task| task.routine_id.as_ref() == Some(&routine.id))
+            || left.iter().any(|task| task.routine_id.as_ref() == Some(&routine.id))
         {
             continue;
         }
@@ -74,6 +76,7 @@ pub fn prepare(conn: &mut SqliteConnection, today: NaiveDate) -> QueryResult<()>
         task.routine_id = Some(routine.id);
         top.push(task);
     }
+    top.append(&mut left);
 
     if top.is_empty() {
         return Ok(());
@@ -150,6 +153,24 @@ mod tests {
         prepare(conn, day(19)).unwrap();
         prepare(conn, day(19)).unwrap();
         assert_eq!(titles(conn, day(19)), ["Quality: LT2", "Planned"]);
+    }
+
+    #[test]
+    fn unfinished_tasks_move_below_routine_tasks() {
+        let conn = &mut connection();
+        let goal = Goal::new("Training".into(), "#b8876c".into(), 0);
+        goals::save(conn, goal.clone()).unwrap();
+        let routine = Routine::new(goal.id.clone(), weekday(day(19)), "Quality", &["LT2"], 0);
+        routines::save(conn, routine).unwrap();
+        tasks::save(conn, Task::new(goal.id.clone(), "Planned".into(), day(19))).unwrap();
+        tasks::save(conn, Task::new(goal.id, "Left over".into(), day(18))).unwrap();
+
+        prepare(conn, day(19)).unwrap();
+
+        assert_eq!(
+            titles(conn, day(19)),
+            ["Quality: LT2", "Left over", "Planned"]
+        );
     }
 
     #[test]

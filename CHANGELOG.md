@@ -7,6 +7,7 @@
 - Long task lists scroll in today's list, the calendar and the plan instead of stretching the window past the bottom of the screen
 - Dragging a task or recurring task to the top or bottom edge of a list scrolls it along
 - Tasks in the calendar always fit their day's column, long titles break instead of making the column scroll sideways
+- Unfinished tasks of earlier days move below the day's recurring tasks instead of above them, still above the other planned tasks
 
 ## [0.5.1] - 2026-11-18
 
