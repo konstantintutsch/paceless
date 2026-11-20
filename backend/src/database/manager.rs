@@ -5,6 +5,7 @@ use diesel_migrations::{EmbeddedMigrations, MigrationHarness, embed_migrations};
 pub mod entries;
 pub mod goals;
 pub mod password_resets;
+pub mod registrations;
 pub mod routines;
 pub mod sessions;
 pub mod tasks;

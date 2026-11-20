@@ -2,6 +2,14 @@
 
 ## [Unreleased]
 
+### Added
+
+- `POST /auth/register/confirm` creates the account with the code sent by `POST /auth/register` and signs it in
+
+### Changed
+
+- `POST /auth/register` no longer creates the account, it emails a code valid for 15 minutes to confirm the email address and answers `204 No Content`, so Mac apps before this version can no longer create accounts
+
 ## [0.6.0] - 2026-11-20
 
 ### Added

@@ -4,8 +4,8 @@ use axum::http::{HeaderMap, StatusCode};
 use chrono::{Duration, Utc};
 use diesel::Connection;
 use shared::auth::{
-    LoginRequest, PasswordResetConfirmation, PasswordResetRequest, RefreshRequest, RegisterRequest,
-    Tokens,
+    LoginRequest, PasswordResetConfirmation, PasswordResetRequest, RefreshRequest,
+    RegisterConfirmation, RegisterRequest, Tokens,
 };
 use utoipa_axum::router::OpenApiRouter;
 use utoipa_axum::routes;
@@ -17,12 +17,14 @@ use crate::authentication::{credentials, totp};
 use crate::database::manager;
 use crate::error::{ApiResult, AppError};
 use crate::models::password_resets::PasswordReset;
+use crate::models::registrations::Registration;
 use crate::models::users::NewUser;
 use crate::{config, mail};
 
 pub fn router() -> OpenApiRouter<AppState> {
     let credentials = OpenApiRouter::new()
         .routes(routes!(register))
+        .routes(routes!(confirm_registration))
         .routes(routes!(login))
         .routes(routes!(request_password_reset))
         .routes(routes!(confirm_password_reset));
@@ -38,32 +40,89 @@ pub fn router() -> OpenApiRouter<AppState> {
     path = "/auth/register",
     request_body = RegisterRequest,
     responses(
-        (status = CREATED, description = "Account created and signed in", body = Tokens),
+        (status = NO_CONTENT, description = "Code sent to confirm the email address"),
         (status = BAD_REQUEST, description = "Invalid email address or too short password"),
         (status = CONFLICT, description = "An account with this email address exists"),
     )
 )]
 pub async fn register(
     State(db): State<Db>,
-    headers: HeaderMap,
     Json(request): Json<RegisterRequest>,
-) -> ApiResult<(StatusCode, Json<Tokens>)> {
+) -> ApiResult<StatusCode> {
     let email = credentials::normalize_email(&request.email)?;
     credentials::check_password(&request.password)?;
+    let code = credentials::random_code();
+    let code_hash = credentials::hash_password(&code);
+
+    let to = email.clone();
+    db.run(move |conn| {
+        if manager::users::by_email(conn, &email)?.is_some() {
+            return Err(AppError::Conflict);
+        }
+
+        Ok(manager::registrations::create(
+            conn,
+            Registration {
+                email,
+                password_hash: credentials::hash_password(&request.password),
+                code_hash,
+                expires_at: Utc::now() + Duration::minutes(config::REGISTRATION_EXPIRE_MINUTES),
+            },
+        )?)
+    })
+    .await?;
+
+    let body = config::REGISTRATION_BODY
+        .replace(config::MAIL_CODE_KEY, &code)
+        .replace(
+            config::MAIL_MINUTES_KEY,
+            &config::REGISTRATION_EXPIRE_MINUTES.to_string(),
+        );
+    mail::send(&to, config::REGISTRATION_SUBJECT, body).await?;
+
+    Ok(StatusCode::NO_CONTENT)
+}
+
+#[utoipa::path(
+    post,
+    path = "/auth/register/confirm",
+    request_body = RegisterConfirmation,
+    responses(
+        (status = CREATED, description = "Account created and signed in", body = Tokens),
+        (status = BAD_REQUEST, description = "Invalid email address"),
+        (status = UNAUTHORIZED, description = "Wrong or expired code"),
+        (status = CONFLICT, description = "An account with this email address exists"),
+    )
+)]
+pub async fn confirm_registration(
+    State(db): State<Db>,
+    headers: HeaderMap,
+    Json(request): Json<RegisterConfirmation>,
+) -> ApiResult<(StatusCode, Json<Tokens>)> {
+    let email = credentials::normalize_email(&request.email)?;
 
     let tokens = db
         .run(move |conn| {
             conn.transaction(|conn| {
+                let registration = match manager::registrations::get(conn, &email) {
+                    Err(diesel::result::Error::NotFound) => return Err(AppError::Unauthorized),
+                    registration => registration?,
+                };
+                if !credentials::verify_password(&registration.code_hash, request.code.trim()) {
+                    return Err(AppError::Unauthorized);
+                }
                 if manager::users::by_email(conn, &email)?.is_some() {
                     return Err(AppError::Conflict);
                 }
+
                 let user = manager::users::create(
                     conn,
                     NewUser {
-                        email,
-                        password_hash: credentials::hash_password(&request.password),
+                        email: registration.email,
+                        password_hash: registration.password_hash,
                     },
                 )?;
+                manager::registrations::delete(conn, &email)?;
 
                 session::create(conn, user.id, &headers)
             })
@@ -193,9 +252,9 @@ pub async fn request_password_reset(
 
     if let Some(user) = user {
         let body = config::PASSWORD_RESET_BODY
-            .replace(config::PASSWORD_RESET_CODE_KEY, &code)
+            .replace(config::MAIL_CODE_KEY, &code)
             .replace(
-                config::PASSWORD_RESET_MINUTES_KEY,
+                config::MAIL_MINUTES_KEY,
                 &config::PASSWORD_RESET_EXPIRE_MINUTES.to_string(),
             );
         mail::send(&user.email, config::PASSWORD_RESET_SUBJECT, body).await?;

@@ -63,7 +63,7 @@ pub fn random_token() -> String {
 
 /// Random numeric code with leading zeros
 pub fn random_code() -> String {
-    let digits = config::PASSWORD_RESET_CODE_DIGITS;
+    let digits = config::MAIL_CODE_DIGITS;
     let code = Uuid::new_v4().as_u128() % 10u128.pow(digits);
 
     format!("{code:0width$}", width = digits as usize)
@@ -93,7 +93,7 @@ mod tests {
     fn codes_have_fixed_length() {
         for _ in 0..100 {
             let code = random_code();
-            assert_eq!(code.len(), config::PASSWORD_RESET_CODE_DIGITS as usize);
+            assert_eq!(code.len(), config::MAIL_CODE_DIGITS as usize);
             assert!(code.chars().all(|c| c.is_ascii_digit()));
         }
     }

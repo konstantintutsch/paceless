@@ -36,6 +36,15 @@ diesel::table! {
 }
 
 diesel::table! {
+    registrations (email) {
+        email -> Text,
+        password_hash -> Text,
+        code_hash -> Text,
+        expires_at -> Timestamptz,
+    }
+}
+
+diesel::table! {
     routines (id) {
         id -> Uuid,
         user_id -> Uuid,
@@ -102,6 +111,7 @@ diesel::allow_tables_to_appear_in_same_query!(
     entries,
     goals,
     password_resets,
+    registrations,
     routines,
     sessions,
     tasks,

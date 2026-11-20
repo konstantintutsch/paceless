@@ -70,12 +70,18 @@ pub const ACCESS_TOKEN_EXPIRE_MINUTES: i64 = 15;
 /// Refreshing renews the session, so it only ends after this many days without use
 pub const SESSION_EXPIRE_DAYS: i64 = 90;
 
+/// Codes sent by email to confirm an email address or reset a password
+pub const MAIL_CODE_DIGITS: u32 = 6;
+pub const MAIL_CODE_KEY: &str = "{code}";
+pub const MAIL_MINUTES_KEY: &str = "{minutes}";
+
+pub const REGISTRATION_EXPIRE_MINUTES: i64 = 15;
+pub const REGISTRATION_SUBJECT: &str = "Your Paceless account confirmation code";
+pub const REGISTRATION_BODY: &str = "Hello,\n\nyour code to confirm your email address and create your Paceless account is {code}. It is valid for {minutes} minutes.\n\nIf you did not ask for it, ignore this email.";
+
 pub const PASSWORD_RESET_EXPIRE_MINUTES: i64 = 15;
-pub const PASSWORD_RESET_CODE_DIGITS: u32 = 6;
 pub const PASSWORD_RESET_SUBJECT: &str = "Your Paceless password reset code";
 pub const PASSWORD_RESET_BODY: &str = "Hello,\n\nyour code to reset your Paceless password is {code}. It is valid for {minutes} minutes.\n\nIf you did not ask for it, ignore this email.";
-pub const PASSWORD_RESET_CODE_KEY: &str = "{code}";
-pub const PASSWORD_RESET_MINUTES_KEY: &str = "{minutes}";
 
 pub const TOTP_DIGITS: usize = 6;
 pub const TOTP_SKEW: u8 = 1; // 1 step back and forward are also valid
