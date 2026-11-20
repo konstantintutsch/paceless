@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Fixed
+
+- The sync server accepts pasted email addresses with whitespace or invisible characters, e.g. zero-width spaces, instead of answering 400
+
 ## [0.7.1] - 2026-11-20
 
 ### Changed

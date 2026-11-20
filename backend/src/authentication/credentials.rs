@@ -46,14 +46,24 @@ pub fn check_password(plain: &str) -> ApiResult<()> {
     }
 }
 
-/// Form in which email addresses are stored and looked up, `BadRequest` if it is none
+/// Form in which email addresses are stored and looked up, `BadRequest` if it is none. Drops
+/// whitespace and invisible characters that pasted addresses carry.
 pub fn normalize_email(email: &str) -> ApiResult<String> {
-    let email = email.trim().to_lowercase();
+    let email: String = email
+        .chars()
+        .filter(|c| !c.is_whitespace() && !is_invisible(*c))
+        .collect::<String>()
+        .to_lowercase();
 
     match email.parse::<lettre::Address>() {
         Ok(_) => Ok(email),
         Err(_) => Err(AppError::BadRequest),
     }
+}
+
+/// Soft hyphen, zero-width characters, word joiner and byte order mark
+fn is_invisible(c: char) -> bool {
+    matches!(c, '\u{ad}' | '\u{200b}'..='\u{200d}' | '\u{2060}' | '\u{feff}')
 }
 
 /// Random token of 244 bits
@@ -104,7 +114,11 @@ mod tests {
             normalize_email(" Alex@Example.com ").unwrap(),
             "alex@example.com"
         );
-        assert_eq!(normalize_email("no address"), Err(AppError::BadRequest));
+        assert_eq!(
+            normalize_email("\u{feff}alex@\u{200b}example.com\n").unwrap(),
+            "alex@example.com"
+        );
+        assert_eq!(normalize_email("no-address"), Err(AppError::BadRequest));
     }
 
     #[test]
