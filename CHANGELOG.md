@@ -12,6 +12,7 @@
 
 - Clicking a goal in the Mac app opens a dialog to edit its name, description and color or to archive it, instead of a page with its week; ⌘⌫ in the goals list archives or restores the selected goal
 - Archiving or restoring a goal puts it at the end of its new list
+- The Mac app's timeline shows 5:00 to 21:00 by default, instead of 7:00 to 20:00
 
 ### Removed
 
