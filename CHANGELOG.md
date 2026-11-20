@@ -6,6 +6,10 @@
 
 - `GET /release/mac/signature` answers the minisign signature of the Mac app's update archive, read from `Paceless-<version>.zip.minisig` in `RELEASE_DIRECTORY`
 
+### Changed
+
+- The Mac app only installs an update whose archive is signed with the release key and names the version it updates to, so the sync server needs `Paceless-<version>.zip.minisig` next to the archive
+
 ## [0.5.2] - 2026-11-19
 
 ### Fixed
