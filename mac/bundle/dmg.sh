@@ -1,6 +1,7 @@
 #!/bin/sh
 # Builds target/release/Paceless.app and packs it into target/release/Paceless-<version>.dmg and
-# target/release/Paceless-<version>.zip, which the sync server hands to older apps as their update
+# target/release/Paceless-<version>.zip, which the sync server hands to older apps as their update.
+# Signs both with the minisign key in PACELESS_SIGNING_KEY, by default ~/.minisign/paceless.key
 set -eu
 
 cd "$(dirname "$0")/../.."
@@ -10,6 +11,7 @@ release=target/release
 app=$release/Paceless.app
 dmg=$release/Paceless-$version.dmg
 zip=$release/Paceless-$version.zip
+key=${PACELESS_SIGNING_KEY:-$HOME/.minisign/paceless.key}
 
 cargo build --release --package paceless
 
@@ -42,6 +44,11 @@ cp -R "$app" "$staging/"
 ln -s /Applications "$staging/Applications"
 diskutil image create from --format UDZO --volumeName Paceless "$staging" "$dmg"
 rm -r "$staging"
+
+# The app only installs an archive whose trusted comment names the version it updates to
+minisign -S -s "$key" -t "Paceless $version" -m "$zip" "$dmg"
+# Fails if the key does not belong to the public key built into the app
+minisign -V -q -p mac/bundle/minisign.pub -m "$zip"
 
 echo "$dmg"
 echo "$zip"

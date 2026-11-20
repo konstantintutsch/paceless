@@ -2,13 +2,13 @@
 mac:
     PACELESS_DATABASE=target/paceless.sqlite cargo run --package paceless
 
-# Build the Mac app as Paceless.app, a disk image and an update archive in target/release, needs rsvg-convert
+# Build the Mac app as Paceless.app, a disk image and an update archive in target/release and sign both, needs rsvg-convert and minisign
 dmg:
     sh mac/bundle/dmg.sh
 
-# Build the Mac app and copy its update archive and disk image to a directory on a server, e.g. `just deploy host:paceless/backend/releases`
+# Build the Mac app and copy its update archive, disk image and their signatures to a directory on a server, e.g. `just deploy host:paceless/backend/releases`
 deploy destination: dmg
-    version=$(cargo pkgid --package paceless | sed 's/.*@//') && scp "target/release/Paceless-$version.zip" "target/release/Paceless-$version.dmg" "{{destination}}"
+    version=$(cargo pkgid --package paceless | sed 's/.*@//') && scp "target/release/Paceless-$version.zip" "target/release/Paceless-$version.zip.minisig" "target/release/Paceless-$version.dmg" "target/release/Paceless-$version.dmg.minisig" "{{destination}}"
 
 # Start the sync server and its database, configured in backend/.env
 backend:

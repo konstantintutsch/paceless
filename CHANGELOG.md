@@ -5,6 +5,7 @@
 ### Added
 
 - `GET /release/mac/signature` answers the minisign signature of the Mac app's update archive, read from `Paceless-<version>.zip.minisig` in `RELEASE_DIRECTORY`
+- `just dmg` signs the disk image and the update archive with minisign, `just deploy` also copies their signatures `Paceless-<version>.dmg.minisig` and `Paceless-<version>.zip.minisig`
 
 ### Changed
 
