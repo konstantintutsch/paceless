@@ -12,7 +12,7 @@ services:
       - "127.0.0.1:${API_PUBLISHED_PORT}:${API_PORT}"
     # Archives of the apps that older apps update to, built by `just dmg`
     volumes:
-      - ./releases:/releases:ro
+      - ./releases:/releases
     depends_on:
       db:
         condition: service_healthy

@@ -64,7 +64,18 @@ pub const MAC_RELEASE_FILE: &str = "Paceless-{version}.zip";
 pub const MAC_SIGNATURE_FILE: &str = "Paceless-{version}.zip.minisig";
 /// Disk image of `Paceless.app` in the release directory, built by `just dmg`, which the website links
 pub const MAC_DISK_IMAGE_FILE: &str = "Paceless-{version}.dmg";
+/// minisign signature of the disk image
+pub const MAC_DISK_IMAGE_SIGNATURE_FILE: &str = "Paceless-{version}.dmg.minisig";
 pub const RELEASE_VERSION_KEY: &str = "{version}";
+/// Files of a release, those of versions older than the server's are removed
+pub const RELEASE_FILES: [&str; 4] = [
+    MAC_RELEASE_FILE,
+    MAC_SIGNATURE_FILE,
+    MAC_DISK_IMAGE_FILE,
+    MAC_DISK_IMAGE_SIGNATURE_FILE,
+];
+/// How often the release directory is cleaned up, so releases copied after the start go too
+pub const RELEASE_CLEANUP_MINUTES: u64 = 60;
 
 pub const PASSWORD_MIN_LENGTH: usize = 8;
 

@@ -7,12 +7,14 @@
 - `GET /download/mac` answers the Mac app's disk image of the newest version in `RELEASE_DIRECTORY`, an older one while the server's version is missing, so the website's download works during a release
 - Goals have a description, synced as `description` of a goal; goals from devices without it keep an empty one
 - The Mac app orders goals by dragging them or with ⌥↑ and ⌥↓, active and archived goals each among themselves
+- The sync server removes the release files of versions older than its own from `RELEASE_DIRECTORY` at the start and every hour, keeping those of the newest version, so at least one release stays
 
 ### Changed
 
 - Clicking a goal in the Mac app opens a dialog to edit its name, description and color or to archive it, instead of a page with its week; ⌘⌫ in the goals list archives or restores the selected goal
 - Archiving or restoring a goal puts it at the end of its new list
 - The Mac app's timeline shows 5:00 to 21:00 by default, instead of 7:00 to 20:00
+- Docker Compose mounts `backend/releases` writable, so the sync server can remove old releases
 
 ### Removed
 

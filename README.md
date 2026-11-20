@@ -172,6 +172,8 @@ just deploy host:paceless/backend/releases
 
 The destination is any `scp` destination, e.g. `user@host:/path`. Besides the update archive `Paceless-<version>.zip` and its signature `Paceless-<version>.zip.minisig`, it copies the disk image `Paceless-<version>.dmg` and its signature `Paceless-<version>.dmg.minisig`.
 
+The server removes the files of versions older than its own from `RELEASE_DIRECTORY` at the start and every hour, but keeps those of the newest version there, so at least one release stays.
+
 Apps check `GET /release` at launch, after signing in and every hour. When the server is newer, they download the signature from `GET /release/mac/signature` and the archive from `GET /release/mac`, replace their `Paceless.app` and open again. Until both are there, the server answers `404 Not Found` and the apps try again later.
 
 The website links `GET /download/mac` instead, the disk image of the newest version in the release directory. While the disk image of the server's version is missing, it answers the one of an older version.

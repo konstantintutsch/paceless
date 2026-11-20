@@ -39,6 +39,8 @@ async fn main() {
     }
     .with_state(state);
 
+    tokio::spawn(endpoints::release::clean_up());
+
     let listener = tokio::net::TcpListener::bind(&address)
         .await
         .unwrap_or_else(|err| panic!("Failed to listen on {address}: {err}"));
