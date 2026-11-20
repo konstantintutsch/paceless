@@ -2,9 +2,10 @@
 mac:
     PACELESS_DATABASE=target/paceless.sqlite cargo run --package paceless
 
-# Serve the web app on http://localhost:8080 and rebuild it on changes, needs the wasm32-unknown-unknown target and trunk
+# Build the image of the web app and serve it on port 8080 of every interface, e.g. http://localhost:8080, until stopped with Ctrl-C
 web:
-    cd web && trunk serve
+    docker build --file web/Dockerfile --build-arg PACELESS_SERVER --tag paceless/web:dev .
+    docker run --rm --publish 8080:80 paceless/web:dev
 
 # Build the Mac app as Paceless.app, a disk image and an update archive in target/release and sign both, needs rsvg-convert and minisign
 dmg:

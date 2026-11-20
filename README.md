@@ -17,11 +17,11 @@ The apps and the sync server always share the same version, see `CHANGELOG.md`.
 
 ## Development
 
-Requirements: Rust, [just](https://just.systems), Docker for the sync server, `rsvg-convert` (librsvg) for the disk image and [minisign](https://jedisct1.github.io/minisign/) to sign it and the update archive. The web app also needs the Rust target `wasm32-unknown-unknown` (`rustup target add wasm32-unknown-unknown`), clang, which builds SQLite for it, and [Trunk](https://trunkrs.dev).
+Requirements: Rust, [just](https://just.systems), Docker for the sync server and the web app, `rsvg-convert` (librsvg) for the disk image and [minisign](https://jedisct1.github.io/minisign/) to sign it and the update archive. Checking the lints of the web app also needs the Rust target `wasm32-unknown-unknown` (`rustup target add wasm32-unknown-unknown`) and clang, which builds SQLite for it.
 
 ```sh
 just mac      # run the Mac app
-just web      # serve the web app on http://localhost:8080 and rebuild it on changes
+just web      # build the web app's image and serve it on http://localhost:8080, also to other devices on the network
 just backend  # start the sync server and its database, configured in backend/.env
 just down     # stop the sync server and its database
 just fmt      # format the code
