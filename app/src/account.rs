@@ -38,8 +38,8 @@ impl App {
             };
             let wrong = if request.code.is_some() { 7 } else { 1 };
             app.request(
-                move |client| {
-                    let tokens: Tokens = client.public("POST", "/auth/login", &request)?;
+                async move |client| {
+                    let tokens: Tokens = client.public("POST", "/auth/login", &request).await?;
                     client.sign_in(tokens);
                     Ok(request.email)
                 },
@@ -53,7 +53,11 @@ impl App {
                 password: password.to_string(),
             };
             app.request(
-                move |client| client.public::<_, ()>("POST", "/auth/register", &request),
+                async move |client| {
+                    client
+                        .public::<_, ()>("POST", "/auth/register", &request)
+                        .await
+                },
                 |app, ()| app.window().global::<Account>().set_registration_sent(true),
                 1,
             );
@@ -64,9 +68,10 @@ impl App {
                 code: code.trim().to_string(),
             };
             app.request(
-                move |client| {
-                    let tokens: Tokens =
-                        client.public("POST", "/auth/register/confirm", &request)?;
+                async move |client| {
+                    let tokens: Tokens = client
+                        .public("POST", "/auth/register/confirm", &request)
+                        .await?;
                     client.sign_in(tokens);
                     Ok(request.email)
                 },
@@ -75,11 +80,11 @@ impl App {
             );
         });
         on!(on_sign_out, |app| {
-            app.sync.run(|client| {
+            app.sync.run(async |client| {
                 // the device signs out even when the server cannot be reached
-                let _: Result<(), Error> = client.call::<(), _>("POST", "/auth/logout", None);
+                let _: Result<(), Error> = client.call::<(), _>("POST", "/auth/logout", None).await;
                 client.sign_out();
-                Box::new(|app| app.signed_out(0))
+                |app: &Rc<App>| app.signed_out(0)
             });
         });
         on!(on_request_reset, |app, email| {
@@ -87,7 +92,11 @@ impl App {
                 email: email.to_string(),
             };
             app.request(
-                move |client| client.public::<_, ()>("POST", "/auth/password-reset", &request),
+                async move |client| {
+                    client
+                        .public::<_, ()>("POST", "/auth/password-reset", &request)
+                        .await
+                },
                 |app, ()| app.window().global::<Account>().set_reset_sent(true),
                 1,
             );
@@ -99,14 +108,16 @@ impl App {
                 password: password.to_string(),
             };
             app.request(
-                move |client| {
-                    client.public::<_, ()>("POST", "/auth/password-reset/confirm", &request)?;
+                async move |client| {
+                    client
+                        .public::<_, ()>("POST", "/auth/password-reset/confirm", &request)
+                        .await?;
                     let login = LoginRequest {
                         email: request.email.clone(),
                         password: request.password,
                         code: None,
                     };
-                    let tokens: Tokens = client.public("POST", "/auth/login", &login)?;
+                    let tokens: Tokens = client.public("POST", "/auth/login", &login).await?;
                     client.sign_in(tokens);
                     Ok(request.email)
                 },
@@ -120,14 +131,22 @@ impl App {
                 password: password.to_string(),
             };
             app.request(
-                move |client| client.call::<_, ()>("PUT", "/users/me/password", Some(&request)),
+                async move |client| {
+                    client
+                        .call::<_, ()>("PUT", "/users/me/password", Some(&request))
+                        .await
+                },
                 |app, ()| app.succeeded(),
                 1,
             );
         });
         on!(on_totp_start, |app| {
             app.request(
-                |client| client.call::<(), TotpSetup>("POST", "/users/me/totp", None),
+                async |client| {
+                    client
+                        .call::<(), TotpSetup>("POST", "/users/me/totp", None)
+                        .await
+                },
                 |app, setup| {
                     let qr = QrCode::encode_text(&setup.url, QrCodeEcc::Medium)
                         .expect("Failed to encode QR code");
@@ -145,7 +164,11 @@ impl App {
                 code: code.trim().to_string(),
             };
             app.request(
-                move |client| client.call::<_, ()>("PUT", "/users/me/totp", Some(&request)),
+                async move |client| {
+                    client
+                        .call::<_, ()>("PUT", "/users/me/totp", Some(&request))
+                        .await
+                },
                 |app, ()| {
                     let window = app.window();
                     let account = window.global::<Account>();
@@ -161,7 +184,11 @@ impl App {
                 code: code.trim().to_string(),
             };
             app.request(
-                move |client| client.call::<_, ()>("DELETE", "/users/me/totp", Some(&request)),
+                async move |client| {
+                    client
+                        .call::<_, ()>("DELETE", "/users/me/totp", Some(&request))
+                        .await
+                },
                 |app, ()| {
                     app.window().global::<Account>().set_totp_enabled(false);
                     app.succeeded();
@@ -172,7 +199,7 @@ impl App {
         on!(on_revoke, |app, id| {
             let path = format!("/sessions/{id}");
             app.request(
-                move |client| client.call::<(), ()>("DELETE", &path, None),
+                async move |client| client.call::<(), ()>("DELETE", &path, None).await,
                 |app, ()| app.load_account(),
                 1,
             );
@@ -182,8 +209,10 @@ impl App {
                 password: password.to_string(),
             };
             app.request(
-                move |client| {
-                    client.call::<_, ()>("DELETE", "/users/me", Some(&request))?;
+                async move |client| {
+                    client
+                        .call::<_, ()>("DELETE", "/users/me", Some(&request))
+                        .await?;
                     client.sign_out();
                     Ok(())
                 },
@@ -206,7 +235,7 @@ impl App {
     /// shown for 401: wrong credentials or a wrong code.
     fn request<R: Send + 'static>(
         &self,
-        job: impl FnOnce(&mut Client) -> Result<R, Error> + Send + 'static,
+        job: impl AsyncFnOnce(&mut Client) -> Result<R, Error> + Send + 'static,
         done: impl FnOnce(&Rc<App>, R) + Send + 'static,
         wrong: i32,
     ) {
@@ -215,10 +244,10 @@ impl App {
         account.set_busy(true);
         account.set_error(0);
 
-        self.sync.run(move |client| {
-            let result = job(client);
+        self.sync.run(async move |client| {
+            let result = job(client).await;
 
-            Box::new(move |app| {
+            move |app: &Rc<App>| {
                 let window = app.window();
                 let account = window.global::<Account>();
                 account.set_busy(false);
@@ -235,7 +264,7 @@ impl App {
                         _ => 3,
                     }),
                 }
-            })
+            }
         });
     }
 
@@ -297,9 +326,9 @@ impl App {
 
     fn load_account(&self) {
         self.request(
-            |client| {
-                let user: User = client.call::<(), _>("GET", "/users/me", None)?;
-                let sessions: Vec<Session> = client.call::<(), _>("GET", "/sessions", None)?;
+            async |client| {
+                let user: User = client.call::<(), _>("GET", "/users/me", None).await?;
+                let sessions: Vec<Session> = client.call::<(), _>("GET", "/sessions", None).await?;
                 Ok((user, sessions))
             },
             |app, (user, sessions)| {

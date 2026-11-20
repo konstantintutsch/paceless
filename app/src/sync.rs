@@ -1,5 +1,5 @@
-//! Client of the sync server. Requests run one after another on a worker thread, so a rotated
-//! refresh token is never used twice.
+//! Client of the sync server. Requests run one after another on a worker, so a rotated refresh
+//! token is never used twice.
 
 use chrono::{DateTime, Utc};
 use serde::Serialize;
@@ -8,8 +8,8 @@ use shared::auth::{RefreshRequest, Tokens};
 use shared::sync::{Changes, SyncRequest, SyncResponse};
 use slint::ComponentHandle;
 use std::cell::{Cell, OnceCell};
+use std::pin::Pin;
 use std::rc::Rc;
-use std::sync::mpsc;
 use std::time::Duration;
 
 use crate::Account;
@@ -53,10 +53,11 @@ pub struct Client {
 }
 
 type Reply = Box<dyn FnOnce(&Rc<App>) + Send>;
-type Job = Box<dyn FnOnce(&mut Client) -> Reply + Send>;
+type Job =
+    Box<dyn for<'a> FnOnce(&'a mut Client) -> Pin<Box<dyn Future<Output = Reply> + 'a>> + Send>;
 
 impl Client {
-    fn send<B: Serialize, R: DeserializeOwned>(
+    async fn send<B: Serialize, R: DeserializeOwned>(
         &self,
         method: &str,
         path: &str,
@@ -99,30 +100,34 @@ impl Client {
     }
 
     /// Request without an account
-    pub fn public<B: Serialize, R: DeserializeOwned>(
+    pub async fn public<B: Serialize, R: DeserializeOwned>(
         &self,
         method: &str,
         path: &str,
         body: &B,
     ) -> Result<R, Error> {
-        self.send(method, path, None, Some(body))
+        self.send(method, path, None, Some(body)).await
     }
 
     /// Request of the signed-in account, refreshes the access token when needed
-    pub fn call<B: Serialize, R: DeserializeOwned>(
+    pub async fn call<B: Serialize, R: DeserializeOwned>(
         &mut self,
         method: &str,
         path: &str,
         body: Option<&B>,
     ) -> Result<R, Error> {
         if self.access_token.is_none() {
-            self.refresh()?;
+            self.refresh().await?;
         }
 
-        let result = match self.send(method, path, self.access_token.as_deref(), body) {
+        let result = match self
+            .send(method, path, self.access_token.as_deref(), body)
+            .await
+        {
             Err(Error::Status(401)) => {
-                self.refresh()?;
+                self.refresh().await?;
                 self.send(method, path, self.access_token.as_deref(), body)
+                    .await
             }
             result => result,
         };
@@ -136,10 +141,13 @@ impl Client {
         }
     }
 
-    fn refresh(&mut self) -> Result<(), Error> {
+    async fn refresh(&mut self) -> Result<(), Error> {
         let refresh_token = self.refresh_token.clone().ok_or(Error::Unauthorized)?;
 
-        match self.public("POST", "/auth/refresh", &RefreshRequest { refresh_token }) {
+        match self
+            .public("POST", "/auth/refresh", &RefreshRequest { refresh_token })
+            .await
+        {
             Ok(tokens) => {
                 self.sign_in(tokens);
                 Ok(())
@@ -161,6 +169,23 @@ impl Client {
         self.access_token = None;
         self.refresh_token = None;
     }
+
+    /// Runs `job`, also returning the refresh token if the job changed it
+    async fn work(&mut self, job: Job) -> (Option<Option<String>>, Reply) {
+        let before = self.refresh_token.clone();
+        let reply = job(self).await;
+        let token = (self.refresh_token != before).then(|| self.refresh_token.clone());
+
+        (token, reply)
+    }
+}
+
+/// Stores a changed refresh token and runs the reply of a job, on the UI thread
+fn answer(app: &Rc<App>, token: Option<Option<String>>, reply: Reply) {
+    if let Some(token) = token {
+        app.set_preference(REFRESH_TOKEN_KEY, token.as_deref());
+    }
+    reply(app);
 }
 
 fn user_agent() -> String {
@@ -173,7 +198,7 @@ fn user_agent() -> String {
 
 #[derive(Default)]
 pub struct Sync {
-    jobs: OnceCell<mpsc::Sender<Job>>,
+    jobs: OnceCell<async_channel::Sender<Job>>,
     /// A sync is waiting for its answer
     running: Cell<bool>,
     /// Another sync was asked for while one was running
@@ -184,28 +209,19 @@ pub struct Sync {
 
 impl Sync {
     pub fn start(&self, app: &Rc<App>) {
-        let (sender, receiver) = mpsc::channel::<Job>();
+        let (sender, receiver) = async_channel::unbounded::<Job>();
         let mut client = Client {
             agent: agent(),
             refresh_token: app.preference(REFRESH_TOKEN_KEY),
             access_token: None,
         };
 
+        // requests block the thread, so they run on their own
         std::thread::spawn(move || {
-            for job in receiver {
-                let before = client.refresh_token.clone();
-                let reply = job(&mut client);
-                let token = (client.refresh_token != before).then(|| client.refresh_token.clone());
-
-                slint::invoke_from_event_loop(move || {
-                    app::with(|app| {
-                        if let Some(token) = token {
-                            app.set_preference(REFRESH_TOKEN_KEY, token.as_deref());
-                        }
-                        reply(app);
-                    })
-                })
-                .expect("Event loop has stopped");
+            while let Ok(job) = receiver.recv_blocking() {
+                let (token, reply) = pollster::block_on(client.work(job));
+                slint::invoke_from_event_loop(move || app::with(|app| answer(app, token, reply)))
+                    .expect("Event loop has stopped");
             }
         });
         if self.jobs.set(sender).is_err() {
@@ -225,11 +241,16 @@ impl Sync {
     }
 
     /// Runs `job` on the worker, then its reply on the UI thread
-    pub fn run(&self, job: impl FnOnce(&mut Client) -> Reply + Send + 'static) {
+    pub fn run<R: FnOnce(&Rc<App>) + Send + 'static>(
+        &self,
+        job: impl AsyncFnOnce(&mut Client) -> R + Send + 'static,
+    ) {
+        let job: Job =
+            Box::new(move |client| Box::pin(async move { Box::new(job(client).await) as Reply }));
         self.jobs
             .get()
             .expect("Sync has not been started")
-            .send(Box::new(job))
+            .try_send(job)
             .expect("Sync worker has stopped");
     }
 
@@ -276,10 +297,11 @@ impl Sync {
             },
         };
 
-        self.run(move |client| {
-            let result: Result<SyncResponse, Error> = client.call("POST", "/sync", Some(&request));
+        self.run(async move |client| {
+            let result: Result<SyncResponse, Error> =
+                client.call("POST", "/sync", Some(&request)).await;
 
-            Box::new(move |app| {
+            move |app: &Rc<App>| {
                 app.sync.running.set(false);
                 let window = app.window();
                 let account = window.global::<Account>();
@@ -318,7 +340,7 @@ impl Sync {
                 if app.sync.again.replace(false) {
                     app.sync.now(app);
                 }
-            })
+            }
         });
     }
 
