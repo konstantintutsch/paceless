@@ -16,7 +16,7 @@ The Mac app and the sync server always share the same version, see `CHANGELOG.md
 
 ## Development
 
-Requirements: Rust, [just](https://just.systems), Docker for the sync server and `rsvg-convert` (librsvg) for the disk image.
+Requirements: Rust, [just](https://just.systems), Docker for the sync server, `rsvg-convert` (librsvg) for the disk image and [minisign](https://jedisct1.github.io/minisign/) to sign it and the update archive.
 
 ```sh
 just mac      # run the Mac app
@@ -24,8 +24,8 @@ just backend  # start the sync server and its database, configured in backend/.e
 just down     # stop the sync server and its database
 just fmt      # format the code
 just check    # check formatting, lints and tests
-just dmg      # build Paceless.app, Paceless-<version>.dmg and Paceless-<version>.zip in target/release
-just deploy host:directory  # build them and copy the .zip and .dmg to a directory on a server
+just dmg      # build Paceless.app, Paceless-<version>.dmg and Paceless-<version>.zip in target/release and sign them
+just deploy host:directory  # build them and copy the .zip, .dmg and their signatures to a directory on a server
 ```
 
 For a local sync server, copy `backend/.env.example` to `backend/.env`. With `OPENAPI=true`, the OpenAPI document is served at `/openapi.json` and the Swagger UI at `/swaggerui`.
@@ -168,9 +168,11 @@ The Mac apps that use the sync server update themselves to its version. On a Mac
 just deploy host:paceless/backend/releases
 ```
 
-The destination is any `scp` destination, e.g. `user@host:/path`. Besides the update archive `Paceless-<version>.zip`, it copies the disk image `Paceless-<version>.dmg`.
+The destination is any `scp` destination, e.g. `user@host:/path`. Besides the update archive `Paceless-<version>.zip` and its signature `Paceless-<version>.zip.minisig`, it copies the disk image `Paceless-<version>.dmg` and its signature `Paceless-<version>.dmg.minisig`.
 
-Apps check `GET /release` at launch, after signing in and every hour. When the server is newer, they download `GET /release/mac`, replace their `Paceless.app` and open again. Until the archive is there, `GET /release/mac` answers `404 Not Found` and the apps try again later. The app needs write access to the directory it is installed in, e.g. `/Applications`.
+Apps check `GET /release` at launch, after signing in and every hour. When the server is newer, they download the signature from `GET /release/mac/signature` and the archive from `GET /release/mac`, replace their `Paceless.app` and open again. Until both are there, the server answers `404 Not Found` and the apps try again later.
+
+The apps only install an archive signed with the key of `mac/bundle/minisign.pub`, which is built into them, and whose trusted comment is `Paceless <version>` of the version the server announces. A server that hands out a forged archive or an older signed one cannot replace the app. The app needs write access to the directory it is installed in, e.g. `/Applications`.
 
 ### Backup and Restore
 
@@ -198,7 +200,27 @@ This keeps the data in `backend/postgres/`.
 
 ## Mac App
 
-`just dmg` builds `target/release/Paceless-<version>.dmg` and the update archive `target/release/Paceless-<version>.zip`. The app is signed ad hoc, without a Developer ID. On the first launch, right-click the app and choose Open.
+`just dmg` builds `target/release/Paceless-<version>.dmg` and the update archive `target/release/Paceless-<version>.zip` and signs both with minisign. The app is signed ad hoc, without a Developer ID. On the first launch, right-click the app and choose Open.
+
+### Signing Key
+
+Releases are signed with the secret key in `~/.minisign/paceless.key`, or the file in `PACELESS_SIGNING_KEY`. Its public key is `mac/bundle/minisign.pub`. `just dmg` fails if the key does not match it. Create the key pair once, protected by a password:
+
+```sh
+minisign -G -s ~/.minisign/paceless.key -p mac/bundle/minisign.pub
+```
+
+Keep a backup of the secret key and its password. Without it, the apps cannot be updated anymore and need a new installation from a disk image signed with the new key. A new key pair takes effect for apps of the release that contains its public key.
+
+### Verify the Disk Image
+
+Before installing, check that the disk image was signed with the key of the release:
+
+```sh
+minisign -V -p mac/bundle/minisign.pub -m Paceless-<version>.dmg
+```
+
+The signature `Paceless-<version>.dmg.minisig` is expected next to the disk image. The output ends with `Trusted comment: Paceless <version>`.
 
 ## License
 
