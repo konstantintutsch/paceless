@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["backend", "mac", "shared"]
+members = ["backend", "app", "shared"]
 
 [workspace.package]
 version = "0.8.0"

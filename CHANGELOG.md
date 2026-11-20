@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Changed
+
+- The source of the Mac app moved from `mac/` to `app/`, which will also build the web app
+
 ## [0.8.0] - 2026-11-20
 
 ### Added

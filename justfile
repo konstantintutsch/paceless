@@ -4,7 +4,7 @@ mac:
 
 # Build the Mac app as Paceless.app, a disk image and an update archive in target/release and sign both, needs rsvg-convert and minisign
 dmg:
-    sh mac/bundle/dmg.sh
+    sh app/bundle/dmg.sh
 
 # Build the Mac app and copy its update archive, disk image and their signatures to a directory on a server, e.g. `just deploy host:paceless/backend/releases`, then build the image of the sync server for `platform` and load it into Docker on that host without starting it
 deploy destination platform="linux/amd64": dmg

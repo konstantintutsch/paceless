@@ -18,14 +18,14 @@ cargo build --release --package paceless
 rm -rf "$app"
 mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
 cp "$release/paceless" "$app/Contents/MacOS/"
-sed "s/VERSION/$version/g" mac/bundle/Info.plist > "$app/Contents/Info.plist"
+sed "s/VERSION/$version/g" app/bundle/Info.plist > "$app/Contents/Info.plist"
 
 iconset=$release/Paceless.iconset
 rm -rf "$iconset"
 mkdir "$iconset"
 for size in 16 32 128 256 512; do
-    rsvg-convert --width $size --height $size mac/bundle/icon.svg --output "$iconset/icon_${size}x${size}.png"
-    rsvg-convert --width $((size * 2)) --height $((size * 2)) mac/bundle/icon.svg --output "$iconset/icon_${size}x${size}@2x.png"
+    rsvg-convert --width $size --height $size app/bundle/icon.svg --output "$iconset/icon_${size}x${size}.png"
+    rsvg-convert --width $((size * 2)) --height $((size * 2)) app/bundle/icon.svg --output "$iconset/icon_${size}x${size}@2x.png"
 done
 iconutil --convert icns "$iconset" --output "$app/Contents/Resources/Paceless.icns"
 rm -r "$iconset"
@@ -48,7 +48,7 @@ rm -r "$staging"
 # The app only installs an archive whose trusted comment names the version it updates to
 minisign -S -s "$key" -t "Paceless $version" -m "$zip" "$dmg"
 # Fails if the key does not belong to the public key built into the app
-minisign -V -q -p mac/bundle/minisign.pub -m "$zip"
+minisign -V -q -p app/bundle/minisign.pub -m "$zip"
 
 echo "$dmg"
 echo "$zip"

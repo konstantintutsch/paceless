@@ -8,7 +8,7 @@ Paceless works fully offline and without an account. An optional account on a sy
 
 | Directory  | Contents                                                          |
 | ---------- | ----------------------------------------------------------------- |
-| `mac/`     | Mac app, written in Rust with Slint, stores its data locally      |
+| `app/`     | Mac app, written in Rust with Slint, stores its data locally      |
 | `backend/` | Sync server, written in Rust with axum, stores data in PostgreSQL |
 | `shared/`  | Types shared by the Mac app and the sync server                   |
 
@@ -178,7 +178,7 @@ Apps check `GET /release` at launch, after signing in and every hour. When the s
 
 The website links `GET /download/mac` instead, the disk image of the newest version in the release directory. While the disk image of the server's version is missing, it answers the one of an older version.
 
-The apps only install an archive signed with the key of `mac/bundle/minisign.pub`, which is built into them, and whose trusted comment is `Paceless <version>` of the version the server announces. A server that hands out a forged archive or an older signed one cannot replace the app. The app needs write access to the directory it is installed in, e.g. `/Applications`.
+The apps only install an archive signed with the key of `app/bundle/minisign.pub`, which is built into them, and whose trusted comment is `Paceless <version>` of the version the server announces. A server that hands out a forged archive or an older signed one cannot replace the app. The app needs write access to the directory it is installed in, e.g. `/Applications`.
 
 ### Backup and Restore
 
@@ -210,10 +210,10 @@ This keeps the data in `backend/postgres/`.
 
 ### Signing Key
 
-Releases are signed with the secret key in `~/.minisign/paceless.key`, or the file in `PACELESS_SIGNING_KEY`. Its public key is `mac/bundle/minisign.pub`. `just dmg` fails if the key does not match it. Create the key pair once, protected by a password:
+Releases are signed with the secret key in `~/.minisign/paceless.key`, or the file in `PACELESS_SIGNING_KEY`. Its public key is `app/bundle/minisign.pub`. `just dmg` fails if the key does not match it. Create the key pair once, protected by a password:
 
 ```sh
-minisign -G -s ~/.minisign/paceless.key -p mac/bundle/minisign.pub
+minisign -G -s ~/.minisign/paceless.key -p app/bundle/minisign.pub
 ```
 
 Keep a backup of the secret key and its password. Without it, the apps cannot be updated anymore and need a new installation from a disk image signed with the new key. A new key pair takes effect for apps of the release that contains its public key.
@@ -223,7 +223,7 @@ Keep a backup of the secret key and its password. Without it, the apps cannot be
 Before installing, check that the disk image was signed with the key of the release:
 
 ```sh
-minisign -V -p mac/bundle/minisign.pub -m Paceless-<version>.dmg
+minisign -V -p app/bundle/minisign.pub -m Paceless-<version>.dmg
 ```
 
 The signature `Paceless-<version>.dmg.minisig` is expected next to the disk image. The output ends with `Trusted comment: Paceless <version>`.
