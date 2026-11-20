@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-11-20
+
 ### Added
 
 - `GET /release/mac/signature` answers the minisign signature of the Mac app's update archive, read from `Paceless-<version>.zip.minisig` in `RELEASE_DIRECTORY`
