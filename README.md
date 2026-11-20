@@ -174,6 +174,8 @@ The destination is any `scp` destination, e.g. `user@host:/path`. Besides the up
 
 Apps check `GET /release` at launch, after signing in and every hour. When the server is newer, they download the signature from `GET /release/mac/signature` and the archive from `GET /release/mac`, replace their `Paceless.app` and open again. Until both are there, the server answers `404 Not Found` and the apps try again later.
 
+The website links `GET /download/mac` instead, the disk image of the newest version in the release directory. While the disk image of the server's version is missing, it answers the one of an older version.
+
 The apps only install an archive signed with the key of `mac/bundle/minisign.pub`, which is built into them, and whose trusted comment is `Paceless <version>` of the version the server announces. A server that hands out a forged archive or an older signed one cannot replace the app. The app needs write access to the directory it is installed in, e.g. `/Applications`.
 
 ### Backup and Restore
