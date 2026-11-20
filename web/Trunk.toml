@@ -1,0 +1,4 @@
+# Builds the app crate for the browser into `web/dist`
+[build]
+target = "index.html"
+dist = "dist"

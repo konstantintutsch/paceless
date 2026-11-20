@@ -2,6 +2,10 @@
 mac:
     PACELESS_DATABASE=target/paceless.sqlite cargo run --package paceless
 
+# Serve the web app on http://localhost:8080 and rebuild it on changes, needs the wasm32-unknown-unknown target and trunk
+web:
+    cd web && trunk serve
+
 # Build the Mac app as Paceless.app, a disk image and an update archive in target/release and sign both, needs rsvg-convert and minisign
 dmg:
     sh app/bundle/dmg.sh

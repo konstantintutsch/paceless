@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Paceless</title>
+    <link data-trunk rel="icon" href="../app/bundle/icon.svg" />
+    <link data-trunk rel="rust" href="../app/Cargo.toml" data-bin="paceless" data-wasm-opt="z" />
+    <style>
+      /* The colors of `Theme.background`, shown until the app draws */
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        overflow: hidden;
+        background: #f4f3f0;
+      }
+
+      @media (prefers-color-scheme: dark) {
+        html,
+        body {
+          background: #1c1b1a;
+        }
+      }
+
+      /* Slint sizes the canvas to the preferred size of the window, the page decides instead */
+      canvas {
+        display: block;
+        width: 100vw !important;
+        height: 100vh !important;
+        outline: none;
+      }
+    </style>
+  </head>
+  <body>
+    <!-- Slint draws the app into the canvas with this id -->
+    <canvas id="canvas"></canvas>
+  </body>
+</html>

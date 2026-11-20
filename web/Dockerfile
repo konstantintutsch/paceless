@@ -1,0 +1,25 @@
+# syntax=docker/dockerfile:1
+# Built from the repository root, the web app is the app crate built for the browser
+FROM rust:1 AS builder
+
+# clang builds SQLite for WebAssembly
+RUN apt-get update \
+    && apt-get install --yes --no-install-recommends clang \
+    && rm -rf /var/lib/apt/lists/* \
+    && rustup target add wasm32-unknown-unknown
+RUN curl --proto '=https' --tlsv1.2 -sSfL "https://github.com/trunk-rs/trunk/releases/download/v0.22.1/trunk-$(uname -m)-unknown-linux-gnu.tar.gz" \
+    | tar xz -C /usr/local/bin
+
+WORKDIR /usr/src/paceless
+COPY . .
+
+# Sync server the web app uses, e.g. `sync.example.com`
+ARG PACELESS_SERVER=sync.paceless.one
+ENV TRUNK_SKIP_VERSION_CHECK=true
+RUN cd web && trunk build --release=true
+
+# serve the files
+FROM caddy:2-alpine
+
+COPY web/Caddyfile /etc/caddy/Caddyfile
+COPY --from=builder /usr/src/paceless/web/dist /srv

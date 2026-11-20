@@ -4,6 +4,8 @@
 
 ### Added
 
+- Paceless runs in the browser, built from `web/` and served by its own container with Caddy. It keeps its data in the browser's IndexedDB, works offline and syncs like the Mac app; it can only be open in one tab at a time
+- `just web` serves the web app on `http://localhost:8080`
 - `WEB_ORIGINS` sets the origins of web apps, comma-separated, that the sync server answers with CORS headers, e.g. `https://app.paceless.one`. The sync server does not start without it, an empty value allows none
 
 ### Changed

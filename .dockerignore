@@ -2,3 +2,4 @@ target/
 .git/
 .DS_Store
 backend/releases/
+web/dist/
