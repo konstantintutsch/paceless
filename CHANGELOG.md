@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.7.1] - 2026-11-20
+
 ### Changed
 
 - `GET /release` answers with `Access-Control-Allow-Origin: *`, so websites, e.g. paceless.one, can show the version from visitors' browsers
