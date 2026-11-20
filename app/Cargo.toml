@@ -9,17 +9,30 @@ async-channel = "2.5.0"
 chrono = { version = "0.4.45", features = ["serde"] }
 diesel = { version = "2.4.0", features = ["sqlite", "chrono", "returning_clauses_for_sqlite_3_35"] }
 diesel_migrations = { version = "2.4.0", features = ["sqlite"] }
-libsqlite3-sys = { version = "0.40.0", features = ["bundled"] }
-minisign-verify = "0.3.0"
-pollster = "0.4.0"
 qrcodegen = "1.8.0"
 serde = { version = "1.0.229", features = ["derive"] }
 serde_json = "1.0.154"
 shared = { version = "0.8.0", path = "../shared" }
 slint = { version = "1.19", features = ["unstable-winit-030"] }
 sys-locale = "0.3"
-ureq = { version = "3.5.2", features = ["json"] }
 uuid = { version = "1.29.3", features = ["v4", "v5"] }
+
+[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+libsqlite3-sys = { version = "0.40.0", features = ["bundled"] }
+minisign-verify = "0.3.0"
+pollster = "0.4.0"
+ureq = { version = "3.5.2", features = ["json"] }
+
+# The web app keeps its database in IndexedDB, relaxed-idb loads it into memory and writes changes back
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+gloo-net = { version = "0.8.0", default-features = false, features = ["http"] }
+js-sys = "0.3.107"
+sqlite-wasm-rs = "0.5.5"
+sqlite-wasm-vfs = "0.2.0"
+sys-locale = { version = "0.3", features = ["js"] }
+uuid = { version = "1.29.3", features = ["js"] }
+wasm-bindgen = "0.2.130"
+wasm-bindgen-futures = "0.4.80"
 
 [target.'cfg(target_os = "macos")'.dependencies]
 objc2 = "0.6"

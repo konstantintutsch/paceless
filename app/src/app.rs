@@ -10,6 +10,7 @@ use crate::models::entries::Entry;
 use crate::models::tasks::Task;
 use crate::statistics::{self, week_start};
 use crate::sync::Sync;
+#[cfg(not(target_arch = "wasm32"))]
 use crate::update::Update;
 use crate::{AppWindow, Block, CalendarDay, Day, Goal, Preferences, Routine, Store, Today, today};
 
@@ -25,6 +26,7 @@ pub struct App {
     conn: RefCell<SqliteConnection>,
     clock: RefCell<Clock>,
     pub sync: Sync,
+    #[cfg(not(target_arch = "wasm32"))]
     pub update: Update,
     timer: slint::Timer,
 }
@@ -101,6 +103,7 @@ impl App {
             conn: RefCell::new(manager::open(path)),
             clock: RefCell::default(),
             sync: Sync::default(),
+            #[cfg(not(target_arch = "wasm32"))]
             update: Update::default(),
             timer: slint::Timer::default(),
         });
@@ -114,6 +117,7 @@ impl App {
         app.connect();
         app.refresh();
         app.sync.start(&app);
+        #[cfg(not(target_arch = "wasm32"))]
         app.update.start(&app);
 
         let weak = Rc::downgrade(&app);

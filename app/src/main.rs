@@ -1,4 +1,6 @@
+#[cfg(not(target_arch = "wasm32"))]
 use slint::ComponentHandle;
+#[cfg(not(target_arch = "wasm32"))]
 use std::path::PathBuf;
 
 mod account;
@@ -9,10 +11,14 @@ mod models;
 mod statistics;
 mod sync;
 mod today;
+#[cfg(not(target_arch = "wasm32"))]
 mod update;
+#[cfg(target_arch = "wasm32")]
+mod web;
 
 slint::include_modules!();
 
+#[cfg(not(target_arch = "wasm32"))]
 fn main() -> Result<(), slint::PlatformError> {
     #[cfg(target_os = "macos")]
     slint::BackendSelector::new()
@@ -47,7 +53,13 @@ fn main() -> Result<(), slint::PlatformError> {
     Ok(())
 }
 
+#[cfg(target_arch = "wasm32")]
+fn main() {
+    wasm_bindgen_futures::spawn_local(web::start());
+}
+
 /// `PACELESS_DATABASE` overrides it, e.g. to try something without touching the real data
+#[cfg(not(target_arch = "wasm32"))]
 fn database_path() -> PathBuf {
     if let Some(path) = std::env::var_os("PACELESS_DATABASE") {
         return PathBuf::from(path);

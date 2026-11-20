@@ -21,6 +21,7 @@ const DEBOUNCE: Duration = Duration::from_secs(2);
 const INTERVAL: Duration = Duration::from_secs(60);
 /// Shared by all addresses of the server, so an unreachable one, e.g. a broken IPv6 route, does
 /// not stall a request until the system gives up after minutes
+#[cfg(not(target_arch = "wasm32"))]
 const CONNECT_TIMEOUT: Duration = Duration::from_secs(10);
 
 /// Sync server, set by `PACELESS_SERVER` at build time
@@ -39,6 +40,7 @@ pub enum Error {
 }
 
 /// HTTP client for the sync server
+#[cfg(not(target_arch = "wasm32"))]
 pub fn agent() -> ureq::Agent {
     ureq::Agent::config_builder()
         .timeout_connect(Some(CONNECT_TIMEOUT))
@@ -47,6 +49,7 @@ pub fn agent() -> ureq::Agent {
 }
 
 pub struct Client {
+    #[cfg(not(target_arch = "wasm32"))]
     agent: ureq::Agent,
     pub refresh_token: Option<String>,
     access_token: Option<String>,
@@ -56,7 +59,14 @@ type Reply = Box<dyn FnOnce(&Rc<App>) + Send>;
 type Job =
     Box<dyn for<'a> FnOnce(&'a mut Client) -> Pin<Box<dyn Future<Output = Reply> + 'a>> + Send>;
 
+/// Answer of a successful request, empty answers, e.g. 204, are read as `()`
+fn decode<R: DeserializeOwned>(status: u16, text: &str) -> Result<R, Error> {
+    serde_json::from_str(if text.is_empty() { "null" } else { text })
+        .map_err(|_| Error::Status(status))
+}
+
 impl Client {
+    #[cfg(not(target_arch = "wasm32"))]
     async fn send<B: Serialize, R: DeserializeOwned>(
         &self,
         method: &str,
@@ -90,13 +100,42 @@ impl Client {
                     .body_mut()
                     .read_to_string()
                     .map_err(|_| Error::Network)?;
-                // empty answers, e.g. 204, are read as `()`
-                serde_json::from_str(if text.is_empty() { "null" } else { &text })
-                    .map_err(|_| Error::Status(response.status().as_u16()))
+                decode(response.status().as_u16(), &text)
             }
             Err(ureq::Error::StatusCode(status)) => Err(Error::Status(status)),
             Err(_) => Err(Error::Network),
         }
+    }
+
+    /// The browser sends its own `User-Agent`, the server names the device from it
+    #[cfg(target_arch = "wasm32")]
+    async fn send<B: Serialize, R: DeserializeOwned>(
+        &self,
+        method: &str,
+        path: &str,
+        token: Option<&str>,
+        body: Option<&B>,
+    ) -> Result<R, Error> {
+        let mut request = gloo_net::http::RequestBuilder::new(&format!("{SERVER}{path}"))
+            .method(method.parse().expect("Invalid HTTP method"));
+        if let Some(token) = token {
+            request = request.header("Authorization", &format!("Bearer {token}"));
+        }
+
+        let request = match body {
+            Some(body) => request
+                .header("Content-Type", "application/json")
+                .body(serde_json::to_string(body).expect("Failed to serialize request")),
+            None => request.build(),
+        }
+        .expect("Failed to build request");
+
+        let response = request.send().await.map_err(|_| Error::Network)?;
+        if !response.ok() {
+            return Err(Error::Status(response.status()));
+        }
+        let text = response.text().await.map_err(|_| Error::Network)?;
+        decode(response.status(), &text)
     }
 
     /// Request without an account
@@ -188,6 +227,7 @@ fn answer(app: &Rc<App>, token: Option<Option<String>>, reply: Reply) {
     reply(app);
 }
 
+#[cfg(not(target_arch = "wasm32"))]
 fn user_agent() -> String {
     // the server names the device of a session from it
     format!(
@@ -211,17 +251,27 @@ impl Sync {
     pub fn start(&self, app: &Rc<App>) {
         let (sender, receiver) = async_channel::unbounded::<Job>();
         let mut client = Client {
+            #[cfg(not(target_arch = "wasm32"))]
             agent: agent(),
             refresh_token: app.preference(REFRESH_TOKEN_KEY),
             access_token: None,
         };
 
         // requests block the thread, so they run on their own
+        #[cfg(not(target_arch = "wasm32"))]
         std::thread::spawn(move || {
             while let Ok(job) = receiver.recv_blocking() {
                 let (token, reply) = pollster::block_on(client.work(job));
                 slint::invoke_from_event_loop(move || app::with(|app| answer(app, token, reply)))
                     .expect("Event loop has stopped");
+            }
+        });
+        // the browser runs requests without blocking, on the UI thread
+        #[cfg(target_arch = "wasm32")]
+        wasm_bindgen_futures::spawn_local(async move {
+            while let Ok(job) = receiver.recv().await {
+                let (token, reply) = client.work(job).await;
+                app::with(|app| answer(app, token, reply));
             }
         });
         if self.jobs.set(sender).is_err() {
