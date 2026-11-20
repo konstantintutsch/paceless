@@ -5,7 +5,7 @@ use std::collections::HashMap;
 
 use crate::app::{local, model};
 use crate::models::entries::Entry;
-use crate::{GoalWeek, Period, Segment, Stat};
+use crate::{Period, Segment, Stat};
 
 /// Axis steps in hours, the smallest one that needs at most `MAX_TICKS` ticks is used
 const STEPS: [f32; 14] = [
@@ -19,7 +19,6 @@ pub struct Statistics {
     pub month: Period,
     pub year: Period,
     pub week_totals: Vec<f32>,
-    pub goal_weeks: Vec<GoalWeek>,
 }
 
 /// Hours per bucket and goal
@@ -189,15 +188,6 @@ pub fn compute(
     }
 
     Statistics {
-        goal_weeks: (0..goals.len())
-            .map(|goal| {
-                let hours: Vec<f32> = this_week.hours.iter().map(|hours| hours[goal]).collect();
-                GoalWeek {
-                    max: hours.iter().copied().fold(0., f32::max),
-                    hours: model(hours),
-                }
-            })
-            .collect(),
         week_totals: this_week.totals(goals.len()),
         week: week.period(&colors, first, first + Duration::days(6)),
         month: month.period(&colors, month_first, month_last),

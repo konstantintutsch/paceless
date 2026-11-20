@@ -10,6 +10,7 @@ use crate::database::schema;
 pub struct Goal {
     pub id: String,
     pub name: String,
+    pub description: String,
     pub color: String,
     pub position: i32,
     pub archived: bool,
@@ -23,6 +24,7 @@ impl Goal {
         Goal {
             id: Uuid::new_v4().to_string(),
             name,
+            description: String::new(),
             color,
             position,
             archived: false,
@@ -38,6 +40,7 @@ impl From<Goal> for shared::sync::Goal {
         shared::sync::Goal {
             id: goal.id.parse().expect("Stored IDs are UUIDs"),
             name: goal.name,
+            description: goal.description,
             color: goal.color,
             position: goal.position,
             archived: goal.archived,
@@ -52,6 +55,7 @@ impl From<shared::sync::Goal> for Goal {
         Goal {
             id: goal.id.to_string(),
             name: goal.name,
+            description: goal.description,
             color: goal.color,
             position: goal.position,
             archived: goal.archived,

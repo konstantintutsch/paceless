@@ -1,16 +1,107 @@
 import { Theme } from "theme.slint";
-import { Store, Names } from "store.slint";
-import { GoalDot, Action, InlineInput } from "components.slint";
-import { GoalView } from "goal.slint";
+import { Store, Goal, Names } from "store.slint";
+import { GoalDot, Action, InlineInput, DragTouch, DropLine } from "components.slint";
 
-// Goals with the time worked on them this week.
+component GoalRow inherits Rectangle {
+    in property <Goal> goal;
+    in property <bool> selected;
+    in property <bool> lifted;
+    in property <int> drop-side;
+    callback clicked;
+    // Pointer position in the row, and its distance from where the press started
+    callback drag-moved(y: length, dy: length);
+    callback dropped;
+
+    height: 54px;
+    opacity: root.lifted ? 0.35 : root.goal.archived ? 0.6 : 1;
+    border-radius: Theme.radius;
+    border-width: 1px;
+    border-color: root.selected ? Theme.muted : Theme.border;
+    background: touch.has-hover ? Theme.hover : Theme.surface;
+    animate background, border-color, opacity { duration: Theme.fast; }
+
+    HorizontalLayout {
+        padding-left: 16px;
+        padding-right: 16px;
+        spacing: 12px;
+
+        GoalDot {
+            color: root.goal.color;
+        }
+
+        VerticalLayout {
+            horizontal-stretch: 1;
+            alignment: center;
+
+            Text {
+                text: root.goal.name;
+                font-size: 17px;
+                color: Theme.text;
+                overflow: elide;
+            }
+
+            if root.goal.description != "": Text {
+                text: root.goal.description;
+                font-size: 14px;
+                color: Theme.muted;
+                overflow: elide;
+            }
+        }
+
+        if root.goal.archived: Text {
+            text: @tr("Archived");
+            font-size: 14px;
+            color: Theme.muted;
+            vertical-alignment: center;
+        }
+
+        Text {
+            text: Names.hours(root.goal.hours);
+            font-size: 16px;
+            color: Theme.muted;
+            vertical-alignment: center;
+        }
+    }
+
+    touch := DragTouch {
+        tapped => {
+            root.clicked();
+        }
+        drag-moved(x, y, dx, dy) => {
+            root.drag-moved(y, dy);
+        }
+        dropped => {
+            root.dropped();
+        }
+    }
+
+    DropLine {
+        width: root.width;
+        side: root.drop-side;
+        item-height: root.height;
+    }
+}
+
+// Goals with the time worked on them this week, in their order.
 export component GoalsView inherits FocusScope {
     property <int> selected: 0;
-    property <int> opened: -1;
     property <bool> creating;
 
+    // Dragging: the lifted row, the pointer in window coordinates, where the grab started on the row,
+    // and the distance from the press. Active and archived goals are ordered separately.
+    property <int> drag-from: -1;
+    property <length> pointer-y;
+    property <length> grab-y;
+    property <length> drag-dy;
+    property <length> ghost-x;
+    property <length> ghost-y: self.pointer-y - self.absolute-position.y - self.grab-y;
+    property <length> ghost-width;
+    property <bool> drag-archived: self.drag-from >= Store.active-goals;
+    property <int> drag-to: Math.max(self.drag-archived ? Store.active-goals : 0, Math.min(self.drag-archived ? Store.goals.length - 1 : Store.active-goals - 1, self.drag-from + Math.round(self.drag-dy / 62px)));
+
+    callback edit-goal(Goal);
+
     public function new-goal() {
-        self.opened = -1;
         self.creating = true;
     }
 
@@ -19,20 +110,40 @@ export component GoalsView inherits FocusScope {
         self.focus();
     }
 
-    function open() {
+    function edit() {
         if (Store.goals.length == 0) {
             self.new-goal();
-        } else {
-            self.opened = self.selected;
+        } else if (self.selected < Store.goals.length) {
+            self.edit-goal(Store.goals[self.selected]);
+        }
+    }
+
+    // Moves the selected goal by one, among the goals archived like it
+    function reorder(by: int) {
+        let to = self.selected + by;
+        if (to >= 0 && to < Store.goals.length && Store.goals[to].archived == Store.goals[self.selected].archived) {
+            Store.goal-move(self.selected, to);
+            self.selected = to;
         }
     }
 
     key-pressed(event) => {
-        if (self.opened >= 0) {
-            return reject;
-        }
         if (event.modifiers.control && event.modifiers.shift && (event.text == "n" || event.text == "N")) {
             self.new-goal();
+            return accept;
+        }
+        if (event.modifiers.control && event.text == Key.Backspace) {
+            if (self.selected < Store.goals.length) {
+                Store.goal-archive(Store.goals[self.selected].id);
+            }
+            return accept;
+        }
+        if (event.modifiers.alt && event.text == Key.UpArrow) {
+            self.reorder(-1);
+            return accept;
+        }
+        if (event.modifiers.alt && event.text == Key.DownArrow) {
+            self.reorder(1);
             return accept;
         }
         if (event.text == Key.UpArrow) {
@@ -44,21 +155,13 @@ export component GoalsView inherits FocusScope {
             return accept;
         }
         if (event.text == Key.Return) {
-            self.open();
+            self.edit();
             return accept;
         }
         reject
     }
 
-    if root.opened >= 0: GoalView {
-        index: root.opened;
-        back => {
-            root.opened = -1;
-            root.focus();
-        }
-    }
-
-    if root.opened < 0: HorizontalLayout {
+    HorizontalLayout {
         padding: 36px;
 
         VerticalLayout {
@@ -82,60 +185,33 @@ export component GoalsView inherits FocusScope {
                 height: 10px;
             }
 
-            for goal[i] in Store.goals: Rectangle {
-                height: 54px;
-                opacity: goal.archived ? 0.6 : 1;
-                border-radius: Theme.radius;
-                border-width: 1px;
-                border-color: i == root.selected ? Theme.muted : Theme.border;
-                background: touch.has-hover ? Theme.hover : Theme.surface;
-                animate background, border-color, opacity { duration: Theme.fast; }
-
-                HorizontalLayout {
-                    padding-left: 16px;
-                    padding-right: 16px;
-                    spacing: 12px;
-
-                    GoalDot {
-                        color: goal.color;
-                    }
-
-                    Text {
-                        horizontal-stretch: 1;
-                        text: goal.name;
-                        font-size: 17px;
-                        color: Theme.text;
-                        vertical-alignment: center;
-                        overflow: elide;
-                    }
-
-                    if goal.archived: Text {
-                        text: @tr("Archived");
-                        font-size: 14px;
-                        color: Theme.muted;
-                        vertical-alignment: center;
-                    }
-
-                    Text {
-                        text: Names.hours(goal.hours);
-                        font-size: 16px;
-                        color: Theme.muted;
-                        vertical-alignment: center;
-                    }
-
-                    Text {
-                        text: "›";
-                        font-size: 20px;
-                        color: Theme.muted;
-                        vertical-alignment: center;
+            for goal[i] in Store.goals: row := GoalRow {
+                goal: goal;
+                selected: i == root.selected && root.drag-from < 0;
+                lifted: i == root.drag-from;
+                drop-side: root.drag-from < 0 || i != root.drag-to || i == root.drag-from ? 0 : i < root.drag-from ? 1 : 2;
+                clicked => {
+                    root.selected = i;
+                    root.focus();
+                    root.edit-goal(goal);
+                }
+                drag-moved(y, dy) => {
+                    root.pointer-y = row.absolute-position.y + y;
+                    root.drag-dy = dy;
+                    if (root.drag-from < 0) {
+                        root.drag-from = i;
+                        root.grab-y = y - dy;
+                        root.ghost-x = row.absolute-position.x - root.absolute-position.x;
+                        root.ghost-width = row.width;
                     }
                 }
-
-                touch := TouchArea {
-                    clicked => {
-                        root.selected = i;
-                        root.opened = i;
+                dropped => {
+                    if (root.drag-to != root.drag-from) {
+                        Store.goal-move(root.drag-from, root.drag-to);
                     }
+                    root.selected = root.drag-to;
+                    root.drag-from = -1;
+                    root.focus();
                 }
             }
 
@@ -165,10 +241,25 @@ export component GoalsView inherits FocusScope {
                 }
 
                 if Store.goals.length > 0: Action {
+                    key: "⌥↑↓";
+                    label: @tr("Reorder");
+                }
+
+                if Store.goals.length > 0: Action {
                     return-key: true;
-                    label: @tr("Open");
+                    label: @tr("Edit");
                     clicked => {
-                        root.open();
+                        root.edit();
+                    }
+                }
+
+                if Store.goals.length > 0: Action {
+                    key: "⌘⌫";
+                    label: root.selected < Store.goals.length && Store.goals[root.selected].archived ? @tr("Restore") : @tr("Archive");
+                    clicked => {
+                        if (root.selected < Store.goals.length) {
+                            Store.goal-archive(Store.goals[root.selected].id);
+                        }
                     }
                 }
             }
@@ -177,5 +268,16 @@ export component GoalsView inherits FocusScope {
                 vertical-stretch: 1;
             }
         }
+    }
+
+    if root.drag-from >= 0: GoalRow {
+        x: root.ghost-x;
+        y: root.ghost-y;
+        width: root.ghost-width;
+        goal: Store.goals[root.drag-from];
+        selected: true;
+        drop-shadow-blur: 18px;
+        drop-shadow-offset-y: 6px;
+        drop-shadow-color: #0000002a;
     }
 }

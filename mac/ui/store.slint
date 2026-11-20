@@ -3,6 +3,7 @@
 export struct Goal {
     id: string,
     name: string,
+    description: string,
     color: color,
     // Worked this week
     hours: float,
@@ -82,11 +83,6 @@ export struct Period {
     year: int,
 }
 
-export struct GoalWeek {
-    hours: [float],
-    max: float,
-}
-
 export struct CalendarDay {
     weekday: int,
     date: int,
@@ -148,8 +144,6 @@ export global Store {
     in property <Period> week;
     in property <Period> month;
     in property <Period> year;
-    // Hours per goal and day of this week, in the order of the goals
-    in property <[GoalWeek]> goal-weeks;
 
     // Inserts a task before the next one or at the end of today's list, returns its ID
     callback add(Task, bool) -> string;
@@ -179,10 +173,12 @@ export global Store {
     // Index of a color in the palette, -1 for others
     pure callback palette-index(color) -> int;
     callback goal-add(string);
-    callback goal-rename(string, string);
-    callback goal-color(string, color);
-    // Archives an active goal, restores an archived one
+    // (ID; name; description; color)
+    callback goal-save(string, string, string, color);
+    // Archives an active goal, restores an archived one, either at the end of its new list
     callback goal-archive(string);
+    // Moves a goal so it ends up at the second index, among the active or the archived goals
+    callback goal-move(int, int);
 
     // Recurring task by ID
     pure callback routine(string) -> Routine;

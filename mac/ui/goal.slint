@@ -1,0 +1,161 @@
+import { Theme } from "theme.slint";
+import { Store, Goal } from "store.slint";
+import { Field, Button } from "components.slint";
+import { Label } from "editor.slint";
+
+// Form of a goal: its name, description and color.
+export component GoalEditor inherits FocusScope {
+    in property <Goal> goal;
+    callback close;
+
+    property <string> name;
+    property <string> description;
+    property <color> color;
+    property <bool> valid: self.name != "";
+
+    function save() {
+        if (!self.valid) {
+            return;
+        }
+        Store.goal-save(self.goal.id, self.name, self.description, self.color);
+        self.close();
+    }
+
+    init => {
+        self.name = self.goal.name;
+        self.description = self.goal.description;
+        self.color = self.goal.color;
+        name-field.focus-text();
+    }
+
+    key-pressed(event) => {
+        if (event.text == Key.Escape) {
+            self.close();
+            return accept;
+        }
+        if (event.modifiers.control && event.text == Key.Return) {
+            self.save();
+            return accept;
+        }
+        reject
+    }
+
+    Rectangle {
+        border-radius: 12px;
+        border-width: 1px;
+        border-color: Theme.border;
+        background: Theme.surface;
+        drop-shadow-blur: 32px;
+        drop-shadow-offset-y: 10px;
+        drop-shadow-color: #00000028;
+
+        // Clicks between the fields stay in the form.
+        TouchArea { }
+
+        VerticalLayout {
+            padding: 28px;
+            spacing: 22px;
+
+            Text {
+                text: @tr("Goal");
+                font-size: 22px;
+                font-weight: 600;
+                color: Theme.text;
+            }
+
+            VerticalLayout {
+                spacing: 10px;
+
+                Label {
+                    text: @tr("Name");
+                }
+
+                name-field := Field {
+                    text <=> root.name;
+                    placeholder: @tr("e.g. Marathon");
+                    accepted => {
+                        root.save();
+                    }
+                }
+            }
+
+            VerticalLayout {
+                spacing: 10px;
+
+                Label {
+                    text: @tr("Description");
+                    detail: @tr("Why the goal matters or what it aims for");
+                }
+
+                Field {
+                    text <=> root.description;
+                    placeholder: @tr("e.g. Under 3 hours in spring");
+                    accepted => {
+                        root.save();
+                    }
+                }
+            }
+
+            VerticalLayout {
+                spacing: 10px;
+
+                Label {
+                    text: @tr("Color");
+                }
+
+                HorizontalLayout {
+                    alignment: start;
+                    spacing: 10px;
+
+                    for color in Store.palette: Rectangle {
+                        width: 26px;
+                        height: 26px;
+                        border-radius: 13px;
+                        border-width: color == root.color ? 2px : 0;
+                        border-color: Theme.text;
+                        background: color;
+
+                        TouchArea {
+                            clicked => {
+                                root.color = color;
+                            }
+                        }
+                    }
+                }
+            }
+
+            HorizontalLayout {
+                spacing: 10px;
+
+                Button {
+                    text: root.goal.archived ? @tr("Restore") : @tr("Archive");
+                    clicked => {
+                        Store.goal-archive(root.goal.id);
+                        root.close();
+                    }
+                }
+
+                Rectangle {
+                    horizontal-stretch: 1;
+                }
+
+                Button {
+                    text: @tr("Cancel");
+                    clicked => {
+                        root.close();
+                    }
+                }
+
+                Button {
+                    primary: true;
+                    text: @tr("Save");
+                    opacity: root.valid ? 1 : 0.5;
+                    animate opacity { duration: Theme.fast; }
+                    clicked => {
+                        root.save();
+                    }
+                }
+            }
+        }
+    }
+}

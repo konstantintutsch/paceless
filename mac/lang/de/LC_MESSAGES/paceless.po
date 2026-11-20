@@ -114,6 +114,9 @@ msgstr "Konto löschen"
 msgid "Delete…"
 msgstr "Löschen…"
 
+msgid "Description"
+msgstr "Beschreibung"
+
 msgid "Disable"
 msgstr "Deaktivieren"
 
@@ -312,9 +315,6 @@ msgstr "Wiederkehrende Aufgaben, oben in die Liste ihres Tages eingefügt"
 msgid "Removes all synced data from the server. Local data stays."
 msgstr "Entfernt alle synchronisierten Daten vom Server. Lokale Daten bleiben erhalten."
 
-msgid "Rename"
-msgstr "Umbenennen"
-
 msgid "Reorder"
 msgstr "Verschieben"
 
@@ -462,6 +462,9 @@ msgstr "Update verfügbar"
 msgid "Update failed"
 msgstr "Update fehlgeschlagen"
 
+msgid "Why the goal matters or what it aims for"
+msgstr "Warum das Ziel wichtig ist oder worauf es hinarbeitet"
+
 msgid "Yesterday"
 msgstr "Gestern"
 
@@ -522,17 +525,20 @@ msgstr "Du bekommst einen Code per E-Mail, um ein neues Passwort festzulegen."
 msgid "You were signed out by the server. Sign in again to keep syncing."
 msgstr "Der Server hat dich abgemeldet. Melde dich erneut an, um weiter zu synchronisieren."
 
+msgid "e.g. Marathon"
+msgstr "z. B. Marathon"
+
 msgid "e.g. Quality"
 msgstr "z. B. Qualität"
+
+msgid "e.g. Under 3 hours in spring"
+msgstr "z. B. Unter 3 Stunden im Frühling"
 
 msgid "{0} {1} – {2} {3}"
 msgstr "{0}. {1} – {2}. {3}"
 
 msgid "{0}, {1} {2}"
 msgstr "{0}, {1}. {2}"
-
-msgid "{} this week"
-msgstr "{} diese Woche"
 
 msgid "{} total"
 msgstr "{} gesamt"

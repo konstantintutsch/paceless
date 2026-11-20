@@ -64,13 +64,11 @@ impl App {
             app.refresh();
         });
         on!(on_goal_add, |app, name| app.goal_add(&name));
-        on!(on_goal_rename, |app, id, name| app
-            .goal_update(&id, |goal| goal.name =
-                name.trim().to_string()));
-        on!(on_goal_color, |app, id, color| app
-            .goal_update(&id, |goal| goal.color = hex(color)));
-        on!(on_goal_archive, |app, id| app
-            .goal_update(&id, |goal| goal.archived = !goal.archived));
+        on!(on_goal_save, |app, id, name, description, color| app
+            .goal_save(&id, &name, &description, color));
+        on!(on_goal_archive, |app, id| app.goal_archive(&id));
+        on!(on_goal_move, |app, from, to| app
+            .goal_move(from as usize, to as usize));
         // Variants of the recurring task in the editor
         let variants = Rc::new(VecModel::<SharedString>::default());
         store.set_routine_variants(variants.clone().into());
@@ -312,11 +310,59 @@ impl App {
         });
     }
 
-    fn goal_update(self: &Rc<Self>, id: &str, update: impl FnOnce(&mut Goal)) {
+    fn goal_save(self: &Rc<Self>, id: &str, name: &str, description: &str, color: slint::Color) {
         self.change(|conn| {
             let mut goal = goals::get(conn, id)?;
-            update(&mut goal);
+            goal.name = name.trim().to_string();
+            goal.description = description.trim().to_string();
+            goal.color = hex(color);
             goals::save(conn, goal)
+        });
+    }
+
+    /// Archives an active goal or restores an archived one, at the end of its new list
+    fn goal_archive(self: &Rc<Self>, id: &str) {
+        self.change(|conn| {
+            let mut goal = goals::get(conn, id)?;
+            goal.archived = !goal.archived;
+            goal.position = goals::list(conn)?
+                .iter()
+                .filter(|other| other.archived == goal.archived && other.id != goal.id)
+                .map(|other| other.position + 1)
+                .max()
+                .unwrap_or_default();
+            goals::save(conn, goal)
+        });
+    }
+
+    /// Moves a goal so it ends up at `to`, only among the goals archived like it
+    fn goal_move(self: &Rc<Self>, from: usize, to: usize) {
+        self.change(|conn| {
+            let all = goals::list(conn)?;
+            let Some(archived) = all.get(from).map(|goal| goal.archived) else {
+                return Ok(());
+            };
+            // active goals come first
+            let offset = all.iter().take_while(|goal| !goal.archived).count();
+            let offset = if archived { offset } else { 0 };
+            let mut group: Vec<Goal> = all
+                .into_iter()
+                .filter(|goal| goal.archived == archived)
+                .collect();
+            let (Some(from), Some(to)) = (from.checked_sub(offset), to.checked_sub(offset)) else {
+                return Ok(());
+            };
+            let goal = group.remove(from);
+            group.insert(to.min(group.len()), goal);
+
+            for (position, mut goal) in group.into_iter().enumerate() {
+                if goal.position != position as i32 {
+                    goal.position = position as i32;
+                    goals::save(conn, goal)?;
+                }
+            }
+
+            Ok(())
         });
     }
 

@@ -297,6 +297,7 @@ impl App {
                 .map(|(index, goal)| Goal {
                     id: goal.id.as_str().into(),
                     name: goal.name.as_str().into(),
+                    description: goal.description.as_str().into(),
                     color: color(&goal.color),
                     hours: week_hours(index),
                     archived: goal.archived,
@@ -505,7 +506,6 @@ impl App {
         store.set_week(statistics.week);
         store.set_month(statistics.month);
         store.set_year(statistics.year);
-        store.set_goal_weeks(model(statistics.goal_weeks));
 
         *self.clock.borrow_mut() = Clock {
             day: Some(today),
