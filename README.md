@@ -6,45 +6,52 @@ Paceless works fully offline and without an account. An optional account on a sy
 
 ## Components
 
-| Directory  | Contents                                                          |
-| ---------- | ----------------------------------------------------------------- |
-| `app/`     | Mac app, written in Rust with Slint, stores its data locally      |
-| `backend/` | Sync server, written in Rust with axum, stores data in PostgreSQL |
-| `shared/`  | Types shared by the Mac app and the sync server                   |
+| Directory  | Contents                                                                          |
+| ---------- | --------------------------------------------------------------------------------- |
+| `app/`     | Mac and web app, written in Rust with Slint, stores its data locally              |
+| `web/`     | Page and container that serve the app in the browser, built with Trunk and Caddy  |
+| `backend/` | Sync server, written in Rust with axum, stores data in PostgreSQL                 |
+| `shared/`  | Types shared by the apps and the sync server                                      |
 
-The Mac app and the sync server always share the same version, see `CHANGELOG.md`.
+The apps and the sync server always share the same version, see `CHANGELOG.md`.
 
 ## Development
 
-Requirements: Rust, [just](https://just.systems), Docker for the sync server, `rsvg-convert` (librsvg) for the disk image and [minisign](https://jedisct1.github.io/minisign/) to sign it and the update archive.
+Requirements: Rust, [just](https://just.systems), Docker for the sync server, `rsvg-convert` (librsvg) for the disk image and [minisign](https://jedisct1.github.io/minisign/) to sign it and the update archive. The web app also needs the Rust target `wasm32-unknown-unknown` (`rustup target add wasm32-unknown-unknown`), clang, which builds SQLite for it, and [Trunk](https://trunkrs.dev).
 
 ```sh
 just mac      # run the Mac app
+just web      # serve the web app on http://localhost:8080 and rebuild it on changes
 just backend  # start the sync server and its database, configured in backend/.env
 just down     # stop the sync server and its database
 just fmt      # format the code
 just check    # check formatting, lints and tests
+just check-web  # check the lints of the web app
 just dmg      # build Paceless.app, Paceless-<version>.dmg and Paceless-<version>.zip in target/release and sign them
-just deploy host:directory  # build them and copy the .zip, .dmg and their signatures to a directory on a server, and load the sync server's image into Docker on that host
+just deploy host:directory  # build them and copy the .zip, .dmg and their signatures to a directory on a server, and load the images of the sync server and the web app into Docker on that host
 ```
 
-The Mac app syncs with the server in `PACELESS_SERVER` at build time, `sync.paceless.one` by default, e.g. `PACELESS_SERVER=http://localhost:60100 just mac`.
+The apps sync with the server in `PACELESS_SERVER` at build time, `sync.paceless.one` by default, e.g. `PACELESS_SERVER=http://localhost:60100 just mac` or `PACELESS_SERVER=http://localhost:60100 just web`.
+
+The web app keeps its data in the browser's IndexedDB, per origin, so `http://localhost:8080` and `http://127.0.0.1:8080` have their own. It loads the database into memory and writes changes back, so only one tab at a time can open it; a second tab shows an alert instead.
 
 For a local sync server, copy `backend/.env.example` to `backend/.env`. With `OPENAPI=true`, the OpenAPI document is served at `/openapi.json` and the Swagger UI at `/swaggerui`.
 
 ## Production Deployment
 
-In production, the sync server and its PostgreSQL database run with Docker Compose on one host. Caddy runs on that host outside of Docker, terminates TLS and proxies to the sync server, which only listens on `127.0.0.1`.
+In production, the sync server, its PostgreSQL database and the web app run with Docker Compose on one host. Caddy runs on that host outside of Docker, terminates TLS and proxies to the sync server and the web app, which only listen on `127.0.0.1`.
 
 ```
 Mac app ──HTTPS──▶ Caddy (host) ──▶ 127.0.0.1:API_PUBLISHED_PORT ──▶ backend (container) ──▶ db (container)
+Browser ──HTTPS──▶ Caddy (host) ──▶ 127.0.0.1:WEB_PUBLISHED_PORT ──▶ web (container, Caddy with the files)
+   └─────────── web app ──HTTPS──▶ sync server, as above
 ```
 
 ### Requirements
 
 - A Linux host with Docker and the Docker Compose plugin
 - [Caddy](https://caddyserver.com) on the host
-- A domain, e.g. `sync.example.com`, whose DNS records point to the host
+- A domain, e.g. `sync.example.com`, whose DNS records point to the host, and one for the web app, e.g. `app.example.com`
 - An SMTP account for password reset emails
 
 ### 1. Get the Repository
@@ -81,6 +88,9 @@ Edit `backend/.env`:
 | `TOTP_ISSUER`        | Name shown in authenticator apps, e.g. `Paceless`                                                                  |
 | `OPENAPI`            | `false`, disables the OpenAPI document and the Swagger UI                                                          |
 | `RELEASE_DIRECTORY`  | Keep `/releases`, Docker Compose mounts `backend/releases` there                                                   |
+| `WEB_ORIGINS`        | Origins of the web apps that may call the sync server from the browser, comma-separated, e.g. `https://app.example.com` |
+| `WEB_PUBLISHED_PORT` | Port on `127.0.0.1` of the host that Caddy proxies the web app to, e.g. `60101`                                    |
+| `PACELESS_SERVER`    | Sync server built into the web app, e.g. `sync.example.com`, `sync.paceless.one` if missing. Only read when building the image |
 
 Generate the secrets, for example with:
 
@@ -103,9 +113,9 @@ chmod 600 backend/.env
 docker compose --file backend/compose.yaml up --build --detach
 ```
 
-This builds the image `paceless/backend:latest` from the repository, starts the database and, once the database is healthy, the sync server. On start, the sync server applies all pending database migrations.
+This builds the images `paceless/backend:latest` and `paceless/web:latest` from the repository, starts the database, the web app and, once the database is healthy, the sync server. On start, the sync server applies all pending database migrations.
 
-Both containers restart automatically. The database stores its data in `backend/postgres/`.
+All containers restart automatically. The database stores its data in `backend/postgres/`.
 
 Instead of building on the host, you can use the images that CI pushes to the Gitea container registry: `latest` and the version tags such as `0.1.0` and `0.1` for releases, `main` for the main branch. Override the image in `backend/compose.override.yaml`, then pull and start without `--build`:
 
@@ -113,7 +123,11 @@ Instead of building on the host, you can use the images that CI pushes to the Gi
 services:
   backend:
     image: <registry>/konstantin/paceless/backend:0.1.0
+  web:
+    image: <registry>/konstantin/paceless/web:0.1.0
 ```
+
+The web images of CI use `sync.paceless.one`. For another sync server, build the web app on the host.
 
 ```sh
 docker compose --file backend/compose.yaml --file backend/compose.override.yaml pull
@@ -127,6 +141,14 @@ Add the domain to the `Caddyfile` with the port from `API_PUBLISHED_PORT`:
 ```caddy
 sync.example.com {
     reverse_proxy 127.0.0.1:60100
+}
+```
+
+Add the domain of the web app with the port from `WEB_PUBLISHED_PORT`, and its origin, e.g. `https://app.example.com`, to `WEB_ORIGINS`:
+
+```caddy
+app.example.com {
+    reverse_proxy 127.0.0.1:60101
 }
 ```
 
@@ -146,7 +168,7 @@ docker compose --file backend/compose.yaml ps
 docker compose --file backend/compose.yaml logs --follow backend
 ```
 
-`/health` answers `200 OK`, and both containers are `healthy`.
+`/health` answers `200 OK`, and the containers are up, the database and the sync server `healthy`. `https://app.example.com` shows the web app.
 
 In the Mac app, open the settings, enter `sync.example.com` as the server and create an account. Without a scheme, the app uses `https://`.
 
