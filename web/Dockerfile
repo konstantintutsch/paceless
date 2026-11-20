@@ -1,6 +1,7 @@
 # syntax=docker/dockerfile:1
 # Built from the repository root, the web app is the app crate built for the browser
-FROM rust:1 AS builder
+# WebAssembly runs on every platform, so it is built on the builder's own, without emulation
+FROM --platform=$BUILDPLATFORM rust:1 AS builder
 
 # clang builds SQLite for WebAssembly
 RUN apt-get update \
