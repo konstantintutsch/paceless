@@ -28,6 +28,8 @@ just dmg      # build Paceless.app, Paceless-<version>.dmg and Paceless-<version
 just deploy host:directory  # build them and copy the .zip, .dmg and their signatures to a directory on a server
 ```
 
+The Mac app syncs with the server in `PACELESS_SERVER` at build time, `sync.paceless.one` by default, e.g. `PACELESS_SERVER=http://localhost:60100 just mac`.
+
 For a local sync server, copy `backend/.env.example` to `backend/.env`. With `OPENAPI=true`, the OpenAPI document is served at `/openapi.json` and the Swagger UI at `/swaggerui`.
 
 ## Production Deployment

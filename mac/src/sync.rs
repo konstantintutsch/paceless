@@ -20,7 +20,8 @@ use crate::database::manager::{entries, goals, preferences, routines, tasks};
 const DEBOUNCE: Duration = Duration::from_secs(2);
 const INTERVAL: Duration = Duration::from_secs(60);
 
-pub const SERVER_KEY: &str = "server";
+/// Sync server, set by `PACELESS_SERVER` at build time
+pub const SERVER: &str = env!("PACELESS_SERVER_URL");
 pub const EMAIL_KEY: &str = "email";
 pub const REFRESH_TOKEN_KEY: &str = "refresh_token";
 const CURSOR_KEY: &str = "cursor";
@@ -36,7 +37,6 @@ pub enum Error {
 
 pub struct Client {
     agent: ureq::Agent,
-    pub server: Option<String>,
     pub refresh_token: Option<String>,
     access_token: Option<String>,
 }
@@ -52,10 +52,9 @@ impl Client {
         token: Option<&str>,
         body: Option<&B>,
     ) -> Result<R, Error> {
-        let server = self.server.as_deref().ok_or(Error::Unauthorized)?;
         let mut request = ureq::http::Request::builder()
             .method(method)
-            .uri(format!("{server}{path}"))
+            .uri(format!("{SERVER}{path}"))
             .header("User-Agent", user_agent());
         if let Some(token) = token {
             request = request.header("Authorization", format!("Bearer {token}"));
@@ -161,16 +160,6 @@ fn user_agent() -> String {
     )
 }
 
-/// `sync.example.com` becomes `https://sync.example.com`
-pub fn server_url(server: &str) -> String {
-    let server = server.trim().trim_end_matches('/');
-
-    match server.contains("://") {
-        true => server.to_string(),
-        false => format!("https://{server}"),
-    }
-}
-
 #[derive(Default)]
 pub struct Sync {
     jobs: OnceCell<mpsc::Sender<Job>>,
@@ -187,7 +176,6 @@ impl Sync {
         let (sender, receiver) = mpsc::channel::<Job>();
         let mut client = Client {
             agent: ureq::Agent::new_with_defaults(),
-            server: app.preference(SERVER_KEY),
             refresh_token: app.preference(REFRESH_TOKEN_KEY),
             access_token: None,
         };

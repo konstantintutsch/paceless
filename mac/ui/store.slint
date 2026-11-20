@@ -283,17 +283,17 @@ export global Account {
     in property <int> totp-size;
     in property <[Device]> devices;
 
-    // (server, email, password, code)
-    callback sign-in(string, string, string, string);
-    // (server, email, password)
-    callback register(string, string, string);
-    // (server, email, code)
-    callback confirm-registration(string, string, string);
+    // (email, password, code)
+    callback sign-in(string, string, string);
+    // (email, password)
+    callback register(string, string);
+    // (email, code)
+    callback confirm-registration(string, string);
     callback sign-out();
-    // (server, email)
-    callback request-reset(string, string);
-    // (server, email, code, password)
-    callback confirm-reset(string, string, string, string);
+    // (email)
+    callback request-reset(string);
+    // (email, code, password)
+    callback confirm-reset(string, string, string);
     // (current, new)
     callback change-password(string, string);
     callback totp-start();

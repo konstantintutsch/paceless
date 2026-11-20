@@ -10,6 +10,8 @@
 ### Changed
 
 - `POST /auth/register` no longer creates the account, it emails a code valid for 15 minutes to confirm the email address and answers `204 No Content`, so Mac apps before this version can no longer create accounts
+- The Mac app syncs with the server set by `PACELESS_SERVER` when it is built, `sync.paceless.one` by default, instead of asking for one when signing in
+- The Mac app checks for updates without ever having signed in
 
 ## [0.6.0] - 2026-11-20
 

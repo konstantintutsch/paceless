@@ -324,14 +324,13 @@ component SignedInPage inherits VerticalLayout {
 }
 
 component SignedOutPage inherits VerticalLayout {
-    property <string> server: Account.server;
     property <string> email;
     property <string> password;
     property <string> code;
     property <bool> resetting;
 
     function sign-in() {
-        Account.sign-in(root.server, root.email, root.password, root.code);
+        Account.sign-in(root.email, root.password, root.code);
     }
 
     alignment: start;
@@ -361,11 +360,6 @@ component SignedOutPage inherits VerticalLayout {
     }
 
     Field {
-        placeholder: @tr("Server");
-        text <=> root.server;
-    }
-
-    Field {
         placeholder: @tr("Email");
         text <=> root.email;
     }
@@ -386,9 +380,9 @@ component SignedOutPage inherits VerticalLayout {
         text <=> root.code;
         accepted => {
             if (root.resetting) {
-                Account.confirm-reset(root.server, root.email, root.code, root.password);
+                Account.confirm-reset(root.email, root.code, root.password);
             } else if (Account.registration-sent) {
-                Account.confirm-registration(root.server, root.email, root.code);
+                Account.confirm-registration(root.email, root.code);
             } else {
                 root.sign-in();
             }
@@ -413,7 +407,7 @@ component SignedOutPage inherits VerticalLayout {
             text: @tr("Create account");
             clicked => {
                 root.code = "";
-                Account.register(root.server, root.email, root.password);
+                Account.register(root.email, root.password);
             }
         }
 
@@ -445,7 +439,7 @@ component SignedOutPage inherits VerticalLayout {
             text: @tr("Create account");
             primary: true;
             clicked => {
-                Account.confirm-registration(root.server, root.email, root.code);
+                Account.confirm-registration(root.email, root.code);
             }
         }
 
@@ -467,9 +461,9 @@ component SignedOutPage inherits VerticalLayout {
             primary: true;
             clicked => {
                 if (Account.reset-sent) {
-                    Account.confirm-reset(root.server, root.email, root.code, root.password);
+                    Account.confirm-reset(root.email, root.code, root.password);
                 } else {
-                    Account.request-reset(root.server, root.email);
+                    Account.request-reset(root.email);
                 }
             }
         }

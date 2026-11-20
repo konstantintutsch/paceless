@@ -354,9 +354,6 @@ msgstr "Sep"
 msgid "September"
 msgstr "September"
 
-msgid "Server"
-msgstr "Server"
-
 msgid "Sessions"
 msgstr "Sitzungen"
 

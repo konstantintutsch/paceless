@@ -12,7 +12,7 @@ use std::time::Duration;
 
 use crate::Updater;
 use crate::app::{self, App};
-use crate::sync::SERVER_KEY;
+use crate::sync::SERVER;
 
 const INTERVAL: Duration = Duration::from_secs(60 * 60);
 /// Largest app archive downloaded
@@ -73,9 +73,6 @@ impl Update {
 
     /// Asks the server for its version and offers it if it is newer
     pub fn check(&self, app: &App) {
-        let Some(server) = app.preference(SERVER_KEY) else {
-            return;
-        };
         // `cargo run` has no bundle to replace
         if bundle().is_none() {
             return;
@@ -89,7 +86,7 @@ impl Update {
         }
 
         std::thread::spawn(move || {
-            let result = newer(&server);
+            let result = newer(SERVER);
 
             slint::invoke_from_event_loop(move || {
                 app::with(|app| {
@@ -128,8 +125,7 @@ impl Update {
     fn install(&self, app: &App) {
         let window = app.window();
         let updater = window.global::<Updater>();
-        // Signed out while the dialog was open
-        let (Some(server), Some(bundle)) = (app.preference(SERVER_KEY), bundle()) else {
+        let Some(bundle) = bundle() else {
             updater.set_state(CLOSED);
             return;
         };
@@ -140,7 +136,7 @@ impl Update {
         updater.set_state(DOWNLOADING);
 
         std::thread::spawn(move || {
-            let result = download(&server, &version, |progress| {
+            let result = download(SERVER, &version, |progress| {
                 show(move |updater| updater.set_progress(progress))
             })
             .and_then(|archive| {

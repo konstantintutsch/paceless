@@ -12,7 +12,7 @@ use std::rc::Rc;
 
 use crate::app::{App, model};
 use crate::database::manager::{entries, goals, routines, tasks};
-use crate::sync::{self, Client, EMAIL_KEY, Error, REFRESH_TOKEN_KEY, SERVER_KEY};
+use crate::sync::{self, Client, EMAIL_KEY, Error, REFRESH_TOKEN_KEY};
 use crate::{Account, Device};
 
 impl App {
@@ -30,8 +30,7 @@ impl App {
             }};
         }
 
-        on!(on_sign_in, |app, server, email, password, code| {
-            let server = sync::server_url(&server);
+        on!(on_sign_in, |app, email, password, code| {
             let request = LoginRequest {
                 email: email.to_string(),
                 password: password.to_string(),
@@ -40,45 +39,38 @@ impl App {
             let wrong = if request.code.is_some() { 7 } else { 1 };
             app.request(
                 move |client| {
-                    client.server = Some(server.clone());
                     let tokens: Tokens = client.public("POST", "/auth/login", &request)?;
                     client.sign_in(tokens);
-                    Ok((server, request.email))
+                    Ok(request.email)
                 },
-                |app, (server, email)| app.signed_in(&server, &email),
+                |app, email| app.signed_in(&email),
                 wrong,
             );
         });
-        on!(on_register, |app, server, email, password| {
-            let server = sync::server_url(&server);
+        on!(on_register, |app, email, password| {
             let request = RegisterRequest {
                 email: email.to_string(),
                 password: password.to_string(),
             };
             app.request(
-                move |client| {
-                    client.server = Some(server);
-                    client.public::<_, ()>("POST", "/auth/register", &request)
-                },
+                move |client| client.public::<_, ()>("POST", "/auth/register", &request),
                 |app, ()| app.window().global::<Account>().set_registration_sent(true),
                 1,
             );
         });
-        on!(on_confirm_registration, |app, server, email, code| {
-            let server = sync::server_url(&server);
+        on!(on_confirm_registration, |app, email, code| {
             let request = RegisterConfirmation {
                 email: email.to_string(),
                 code: code.trim().to_string(),
             };
             app.request(
                 move |client| {
-                    client.server = Some(server.clone());
                     let tokens: Tokens =
                         client.public("POST", "/auth/register/confirm", &request)?;
                     client.sign_in(tokens);
-                    Ok((server, request.email))
+                    Ok(request.email)
                 },
-                |app, (server, email)| app.signed_in(&server, &email),
+                |app, email| app.signed_in(&email),
                 7,
             );
         });
@@ -90,22 +82,17 @@ impl App {
                 Box::new(|app| app.signed_out(0))
             });
         });
-        on!(on_request_reset, |app, server, email| {
-            let server = sync::server_url(&server);
+        on!(on_request_reset, |app, email| {
             let request = PasswordResetRequest {
                 email: email.to_string(),
             };
             app.request(
-                move |client| {
-                    client.server = Some(server);
-                    client.public::<_, ()>("POST", "/auth/password-reset", &request)
-                },
+                move |client| client.public::<_, ()>("POST", "/auth/password-reset", &request),
                 |app, ()| app.window().global::<Account>().set_reset_sent(true),
                 1,
             );
         });
-        on!(on_confirm_reset, |app, server, email, code, password| {
-            let server = sync::server_url(&server);
+        on!(on_confirm_reset, |app, email, code, password| {
             let request = PasswordResetConfirmation {
                 email: email.to_string(),
                 code: code.trim().to_string(),
@@ -113,7 +100,6 @@ impl App {
             };
             app.request(
                 move |client| {
-                    client.server = Some(server.clone());
                     client.public::<_, ()>("POST", "/auth/password-reset/confirm", &request)?;
                     let login = LoginRequest {
                         email: request.email.clone(),
@@ -122,9 +108,9 @@ impl App {
                     };
                     let tokens: Tokens = client.public("POST", "/auth/login", &login)?;
                     client.sign_in(tokens);
-                    Ok((server, request.email))
+                    Ok(request.email)
                 },
-                |app, (server, email)| app.signed_in(&server, &email),
+                |app, email| app.signed_in(&email),
                 7,
             );
         });
@@ -266,13 +252,12 @@ impl App {
         let signed_in = self.preference(REFRESH_TOKEN_KEY).is_some();
 
         account.set_signed_in(signed_in);
-        account.set_server(self.preference(SERVER_KEY).unwrap_or_default().into());
+        account.set_server(sync::SERVER.into());
         account.set_email(self.preference(EMAIL_KEY).unwrap_or_default().into());
         account.set_state(if signed_in { 2 } else { 0 });
     }
 
-    fn signed_in(self: &Rc<Self>, server: &str, email: &str) {
-        self.set_preference(SERVER_KEY, Some(server));
+    fn signed_in(self: &Rc<Self>, email: &str) {
         self.set_preference(EMAIL_KEY, Some(email));
         sync::Sync::reset(self);
         // everything on this device goes to the account, merged with what it has
