@@ -33,7 +33,7 @@ just deploy host:directory  # build them and copy the .zip, .dmg and their signa
 
 The apps sync with the server in `PACELESS_SERVER` at build time, `sync.paceless.one` by default, e.g. `PACELESS_SERVER=http://localhost:60100 just mac` or `PACELESS_SERVER=http://localhost:60100 just web`.
 
-The web app keeps its data in the browser's IndexedDB, per origin, so `http://localhost:8080` and `http://127.0.0.1:8080` have their own. It loads the database into memory and writes changes back, so only one tab at a time can open it; a second tab shows an alert instead.
+The web app keeps its data in the browser's IndexedDB, per origin, so `http://localhost:8080` and `http://127.0.0.1:8080` have their own. It loads the database into memory and writes changes back, so only one tab at a time can open it; a second tab shows an alert instead. Browsers allow this lock only over HTTPS or on `localhost`, so over plain HTTP, e.g. `http://<IP of the Mac>:8080` on another device, every tab opens the database.
 
 For a local sync server, copy `backend/.env.example` to `backend/.env`. With `OPENAPI=true`, the OpenAPI document is served at `/openapi.json` and the Swagger UI at `/swaggerui`.
 

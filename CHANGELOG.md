@@ -4,7 +4,7 @@
 
 ### Added
 
-- Paceless runs in the browser, built from `web/` and served by its own container with Caddy. It keeps its data in the browser's IndexedDB, works offline and syncs like the Mac app; it can only be open in one tab at a time
+- Paceless runs in the browser, built from `web/` and served by its own container with Caddy. It keeps its data in the browser's IndexedDB, works offline and syncs like the Mac app; it can only be open in one tab at a time, except over plain HTTP on another host than `localhost`, where browsers have no locks
 - `just web` serves the web app on `http://localhost:8080`
 - Docker Compose runs the web app as the service `web` on `127.0.0.1:WEB_PUBLISHED_PORT`, built for the sync server in `PACELESS_SERVER`
 - `just deploy` also builds the image `paceless/web:latest` and loads it into Docker on the host

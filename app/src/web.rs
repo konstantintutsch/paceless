@@ -43,8 +43,18 @@ pub async fn start() {
 }
 
 /// Holds the database for this tab until it closes. relaxed-idb keeps the database in memory and
-/// writes it back, so a second tab would overwrite the changes of the first.
+/// writes it back, so a second tab would overwrite the changes of the first. Without locks, every
+/// tab opens it.
 async fn lock() -> bool {
+    // Browsers offer locks only in secure contexts, so a page over plain HTTP, e.g. on another
+    // device in the network, opens the database without one
+    let navigator = js_sys::Reflect::get(&js_sys::global(), &"navigator".into())
+        .expect("Failed to get the navigator");
+    if js_sys::Reflect::get(&navigator, &"locks".into()).map_or(true, |locks| locks.is_undefined())
+    {
+        return true;
+    }
+
     let (sender, receiver) = async_channel::bounded(1);
     let callback = Closure::once_into_js(move |lock: JsValue| {
         sender
