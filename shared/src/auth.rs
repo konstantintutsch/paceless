@@ -12,6 +12,15 @@ pub struct RegisterRequest {
     pub password: String,
 }
 
+/// Creates the account of a registration
+#[cfg_attr(feature = "openapi", derive(ToSchema))]
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct RegisterConfirmation {
+    pub email: String,
+    /// Code sent by email
+    pub code: String,
+}
+
 #[cfg_attr(feature = "openapi", derive(ToSchema))]
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct LoginRequest {
