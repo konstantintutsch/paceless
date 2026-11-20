@@ -20,13 +20,17 @@ pub fn router() -> OpenApiRouter<AppState> {
     get,
     path = "/release",
     responses(
-        (status = OK, description = "Version of the server, apps of an older version update to it", body = Release),
+        (status = OK, description = "Version of the server, apps of an older version update to it, any website may read it", body = Release),
     )
 )]
-pub async fn release() -> Json<Release> {
-    Json(Release {
-        version: env!("CARGO_PKG_VERSION").to_string(),
-    })
+pub async fn release() -> impl IntoResponse {
+    // The website shows the version, asked from the visitor's browser
+    (
+        [(header::ACCESS_CONTROL_ALLOW_ORIGIN, "*")],
+        Json(Release {
+            version: env!("CARGO_PKG_VERSION").to_string(),
+        }),
+    )
 }
 
 #[utoipa::path(
