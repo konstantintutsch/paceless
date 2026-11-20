@@ -6,6 +6,10 @@
 
 - `GET /download/mac` answers the Mac app's disk image of the newest version in `RELEASE_DIRECTORY`, an older one while the server's version is missing, so the website's download works during a release
 
+### Fixed
+
+- The Mac app opens the focus view when it starts while a task's timer is running, instead of a view without the tabs and toolbar
+
 ## [0.7.4] - 2026-11-20
 
 ### Fixed

@@ -102,8 +102,18 @@ export component AppWindow inherits Window {
         root.focus-tab();
     }
 
+    // The tabs are hidden while working, so a running entry, e.g. one left from the last launch, opens the focus view.
+    changed working => {
+        if (root.working) {
+            root.tab = 2;
+        }
+    }
+
     init => {
         root.apply-theme();
+        if (root.working) {
+            root.tab = 2;
+        }
         root.focus-tab();
     }
 
