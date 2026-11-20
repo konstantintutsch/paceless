@@ -1,6 +1,8 @@
+use axum::http::{Method, header};
 use axum::middleware;
 use log::info;
 use std::net::SocketAddr;
+use tower_http::cors::CorsLayer;
 use utoipa::Modify;
 use utoipa_swagger_ui::SwaggerUi;
 
@@ -37,6 +39,12 @@ async fn main() {
         true => router.merge(SwaggerUi::new("/swaggerui").url("/openapi.json", api)),
         false => router,
     }
+    .layer(
+        CorsLayer::new()
+            .allow_origin(config.web_origins.clone())
+            .allow_methods([Method::GET, Method::POST, Method::PUT, Method::DELETE])
+            .allow_headers([header::AUTHORIZATION, header::CONTENT_TYPE]),
+    )
     .with_state(state);
 
     tokio::spawn(endpoints::release::clean_up());

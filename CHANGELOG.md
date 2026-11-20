@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Added
+
+- `WEB_ORIGINS` sets the origins of web apps, comma-separated, that the sync server answers with CORS headers, e.g. `https://app.paceless.one`. The sync server does not start without it, an empty value allows none
+
 ### Changed
 
 - The source of the Mac app moved from `mac/` to `app/`, which will also build the web app

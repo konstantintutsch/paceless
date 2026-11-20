@@ -1,3 +1,4 @@
+use axum::http::HeaderValue;
 use std::env;
 use std::path::PathBuf;
 use std::sync::OnceLock;
@@ -15,6 +16,8 @@ pub struct Config {
     pub openapi: bool,
     /// Holds the archives of the apps of this version, which older apps update to
     pub release_directory: PathBuf,
+    /// Origins of the web apps that may call the server from the browser
+    pub web_origins: Vec<HeaderValue>,
 }
 
 static CONFIG: OnceLock<Config> = OnceLock::new();
@@ -34,6 +37,16 @@ pub fn init() -> &'static Config {
             .parse()
             .unwrap_or_else(|_| panic!("Failed to parse {OPENAPI_KEY} as true or false")),
         release_directory: required(RELEASE_DIRECTORY_KEY).into(),
+        web_origins: required(WEB_ORIGINS_KEY)
+            .split(',')
+            .map(str::trim)
+            .filter(|origin| !origin.is_empty())
+            .map(|origin| {
+                origin
+                    .parse()
+                    .unwrap_or_else(|_| panic!("Failed to parse {origin} in {WEB_ORIGINS_KEY}"))
+            })
+            .collect(),
     })
 }
 
@@ -57,6 +70,7 @@ pub const MAIL_FROM_KEY: &str = "MAIL_FROM";
 pub const TOTP_ISSUER_KEY: &str = "TOTP_ISSUER";
 pub const OPENAPI_KEY: &str = "OPENAPI";
 pub const RELEASE_DIRECTORY_KEY: &str = "RELEASE_DIRECTORY";
+pub const WEB_ORIGINS_KEY: &str = "WEB_ORIGINS";
 
 /// Archive of `Paceless.app` in the release directory, built by `just dmg`
 pub const MAC_RELEASE_FILE: &str = "Paceless-{version}.zip";
