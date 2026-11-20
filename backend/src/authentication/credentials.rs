@@ -63,7 +63,10 @@ pub fn normalize_email(email: &str) -> ApiResult<String> {
 
 /// Soft hyphen, zero-width characters, word joiner and byte order mark
 fn is_invisible(c: char) -> bool {
-    matches!(c, '\u{ad}' | '\u{200b}'..='\u{200d}' | '\u{2060}' | '\u{feff}')
+    matches!(
+        c,
+        '\u{ad}' | '\u{200b}'..='\u{200d}' | '\u{2060}' | '\u{feff}'
+    )
 }
 
 /// Random token of 244 bits
