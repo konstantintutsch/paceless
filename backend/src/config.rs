@@ -60,6 +60,8 @@ pub const RELEASE_DIRECTORY_KEY: &str = "RELEASE_DIRECTORY";
 
 /// Archive of `Paceless.app` in the release directory, built by `just dmg`
 pub const MAC_RELEASE_FILE: &str = "Paceless-{version}.zip";
+/// minisign signature of the archive, which the apps check before installing it
+pub const MAC_SIGNATURE_FILE: &str = "Paceless-{version}.zip.minisig";
 pub const RELEASE_VERSION_KEY: &str = "{version}";
 
 pub const PASSWORD_MIN_LENGTH: usize = 8;
