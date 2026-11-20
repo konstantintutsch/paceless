@@ -5,6 +5,7 @@
 ### Added
 
 - `GET /download/mac` answers the Mac app's disk image of the newest version in `RELEASE_DIRECTORY`, an older one while the server's version is missing, so the website's download works during a release
+- Goals have a description, synced as `description` of a goal; goals from devices without it keep an empty one
 
 ### Fixed
 

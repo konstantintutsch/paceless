@@ -33,6 +33,9 @@ record!(Goal, Task, Entry, Routine);
 pub struct Goal {
     pub id: Uuid,
     pub name: String,
+    /// Missing from devices older than goal descriptions
+    #[serde(default)]
+    pub description: String,
     /// Hex color, e.g. `#8c9a7c`
     pub color: String,
     pub position: i32,

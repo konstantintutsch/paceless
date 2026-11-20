@@ -11,6 +11,7 @@ pub struct Goal {
     pub id: Uuid,
     pub user_id: Uuid,
     pub name: String,
+    pub description: String,
     pub color: String,
     pub position: i32,
     pub archived: bool,
@@ -24,6 +25,7 @@ impl Goal {
             id: goal.id,
             user_id,
             name: goal.name,
+            description: goal.description,
             color: goal.color,
             position: goal.position,
             archived: goal.archived,
@@ -38,6 +40,7 @@ impl From<Goal> for shared::sync::Goal {
         shared::sync::Goal {
             id: goal.id,
             name: goal.name,
+            description: goal.description,
             color: goal.color,
             position: goal.position,
             archived: goal.archived,

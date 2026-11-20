@@ -2,6 +2,7 @@ super::synced!(
     goals,
     crate::models::goals::Goal,
     name,
+    description,
     color,
     position,
     archived

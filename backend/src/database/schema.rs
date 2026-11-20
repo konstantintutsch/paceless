@@ -24,6 +24,7 @@ diesel::table! {
         archived -> Bool,
         updated_at -> Timestamptz,
         deleted -> Bool,
+        description -> Text,
     }
 }
 
