@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Fixed
+
+- The Mac app gives up on an unreachable address of the sync server after 10 seconds and tries the next one, instead of showing "Connecting…" for over a minute when, e.g., its IPv6 address cannot be reached
+
 ## [0.7.2] - 2026-11-20
 
 ### Fixed

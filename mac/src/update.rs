@@ -12,7 +12,7 @@ use std::time::Duration;
 
 use crate::Updater;
 use crate::app::{self, App};
-use crate::sync::SERVER;
+use crate::sync::{self, SERVER};
 
 const INTERVAL: Duration = Duration::from_secs(60 * 60);
 /// Largest app archive downloaded
@@ -202,7 +202,8 @@ fn bundle() -> Option<PathBuf> {
 
 /// Version of the server if it is newer than the app
 fn newer(server: &str) -> Result<Option<String>, String> {
-    let release: Release = ureq::get(format!("{server}/release"))
+    let release: Release = sync::agent()
+        .get(format!("{server}/release"))
         .call()
         .and_then(|mut response| response.body_mut().read_json())
         .map_err(|err| format!("get the version of {server}: {err}"))?;
@@ -212,7 +213,7 @@ fn newer(server: &str) -> Result<Option<String>, String> {
 
 /// Downloads and verifies the archive of `version`, reporting the share downloaded from 0 to 1
 fn download(server: &str, version: &str, progress: impl Fn(f32)) -> Result<Vec<u8>, String> {
-    let agent = ureq::Agent::new_with_defaults();
+    let agent = sync::agent();
 
     let signature = agent
         .get(format!("{server}/release/mac/signature"))

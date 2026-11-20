@@ -19,6 +19,9 @@ use crate::database::manager::{entries, goals, preferences, routines, tasks};
 /// Waits this long after a change before syncing, so typing does not sync every task
 const DEBOUNCE: Duration = Duration::from_secs(2);
 const INTERVAL: Duration = Duration::from_secs(60);
+/// Shared by all addresses of the server, so an unreachable one, e.g. a broken IPv6 route, does
+/// not stall a request until the system gives up after minutes
+const CONNECT_TIMEOUT: Duration = Duration::from_secs(10);
 
 /// Sync server, set by `PACELESS_SERVER` at build time
 pub const SERVER: &str = env!("PACELESS_SERVER_URL");
@@ -33,6 +36,14 @@ pub enum Error {
     Unauthorized,
     Status(u16),
     Network,
+}
+
+/// HTTP client for the sync server
+pub fn agent() -> ureq::Agent {
+    ureq::Agent::config_builder()
+        .timeout_connect(Some(CONNECT_TIMEOUT))
+        .build()
+        .new_agent()
 }
 
 pub struct Client {
@@ -175,7 +186,7 @@ impl Sync {
     pub fn start(&self, app: &Rc<App>) {
         let (sender, receiver) = mpsc::channel::<Job>();
         let mut client = Client {
-            agent: ureq::Agent::new_with_defaults(),
+            agent: agent(),
             refresh_token: app.preference(REFRESH_TOKEN_KEY),
             access_token: None,
         };
