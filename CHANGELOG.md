@@ -6,6 +6,7 @@
 
 - `POST /auth/register/confirm` creates the account with the code sent by `POST /auth/register` and signs it in
 - The Mac app asks for the code sent by email before it creates an account
+- `just deploy <host:directory> [platform]` also builds the image `paceless/backend:latest` of the sync server for `platform`, `linux/amd64` by default, and loads it into Docker on that host via `ssh` without starting it
 
 ### Changed
 

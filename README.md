@@ -25,7 +25,7 @@ just down     # stop the sync server and its database
 just fmt      # format the code
 just check    # check formatting, lints and tests
 just dmg      # build Paceless.app, Paceless-<version>.dmg and Paceless-<version>.zip in target/release and sign them
-just deploy host:directory  # build them and copy the .zip, .dmg and their signatures to a directory on a server
+just deploy host:directory  # build them and copy the .zip, .dmg and their signatures to a directory on a server, and load the sync server's image into Docker on that host
 ```
 
 The Mac app syncs with the server in `PACELESS_SERVER` at build time, `sync.paceless.one` by default, e.g. `PACELESS_SERVER=http://localhost:60100 just mac`.
