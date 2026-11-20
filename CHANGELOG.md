@@ -9,6 +9,7 @@
 
 ### Changed
 
+- The Mac app asks before installing an update and shows how far its download and install are, an update put off with Later is offered again at the next launch
 - The Mac app only installs an update whose archive is signed with the release key and names the version it updates to, so the sync server needs `Paceless-<version>.zip.minisig` next to the archive
 
 ## [0.5.2] - 2026-11-19

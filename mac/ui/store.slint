@@ -233,6 +233,20 @@ export global About {
     in property <string> version;
 }
 
+// Update to the version of the sync server
+export global Updater {
+    // 0: closed, 1: available, 2: downloading, 3: installing, 4: failed
+    in property <int> state;
+    in property <string> version;
+    // Share downloaded, from 0 to 1
+    in property <float> progress;
+    in property <string> error;
+
+    callback install();
+    // Closes the dialog, a version put off is offered again at the next launch
+    callback dismiss();
+}
+
 export struct Device {
     id: string,
     name: string,

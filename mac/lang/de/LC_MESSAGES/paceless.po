@@ -66,6 +66,9 @@ msgstr "Passwort ändern"
 msgid "Change…"
 msgstr "Ändern…"
 
+msgid "Close"
+msgstr "Schließen"
+
 msgid "Code"
 msgstr "Code"
 
@@ -114,6 +117,9 @@ msgstr "Deaktivieren"
 msgid "Done"
 msgstr "Erledigt"
 
+msgid "Downloading Paceless {}…"
+msgstr "Lade Paceless {} herunter …"
+
 msgid "Edit"
 msgstr "Bearbeiten"
 
@@ -156,6 +162,12 @@ msgstr "Ziel"
 msgid "Goals"
 msgstr "Ziele"
 
+msgid "Install"
+msgstr "Installieren"
+
+msgid "Installing Paceless {}…"
+msgstr "Installiere Paceless {} …"
+
 msgid "Jan"
 msgstr "Jan"
 
@@ -176,6 +188,9 @@ msgstr "Juni"
 
 msgid "Language"
 msgstr "Sprache"
+
+msgid "Later"
+msgstr "Später"
 
 msgid "Light"
 msgstr "Hell"
@@ -260,6 +275,12 @@ msgstr "Zurück"
 
 msgid "Paceless works fully offline. Sign in to sync between devices."
 msgstr "Paceless funktioniert vollständig offline. Melde dich an, um zwischen Geräten zu synchronisieren."
+
+msgid "Paceless {} could not be installed and is offered again later."
+msgstr "Paceless {} konnte nicht installiert werden und wird später erneut angeboten."
+
+msgid "Paceless {} is available, you have {}. Paceless opens again once it is installed."
+msgstr "Paceless {} ist verfügbar, du hast {}. Paceless öffnet sich wieder, sobald es installiert ist."
 
 msgid "Password"
 msgstr "Passwort"
@@ -432,6 +453,12 @@ msgstr "Heute"
 msgid "Tomorrow"
 msgstr "Morgen"
 
+msgid "Update available"
+msgstr "Update verfügbar"
+
+msgid "Update failed"
+msgstr "Update fehlgeschlagen"
+
 msgid "Yesterday"
 msgstr "Gestern"
 
@@ -509,6 +536,9 @@ msgstr "{} gesamt"
 
 msgid "{} worked"
 msgstr "{} gearbeitet"
+
+msgid "{}%"
+msgstr "{} %"
 
 msgid "{}, next: {}"
 msgstr "{}, als Nächstes: {}"

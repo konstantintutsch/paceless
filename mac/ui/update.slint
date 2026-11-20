@@ -1,0 +1,127 @@
+import { Theme } from "theme.slint";
+import { About, Updater } from "store.slint";
+import { Button } from "components.slint";
+
+// Asks before installing the version of the sync server and shows how far the install is.
+export component UpdateDialog inherits FocusScope {
+    callback close;
+
+    // An install runs to its end, only asking and a failure close.
+    property <bool> closable: Updater.state == 1 || Updater.state == 4;
+
+    init => {
+        self.focus();
+    }
+
+    key-pressed(event) => {
+        if (event.text == Key.Escape && root.closable) {
+            root.close();
+            return accept;
+        }
+        if (event.text == Key.Return && Updater.state == 1) {
+            Updater.install();
+            return accept;
+        }
+        reject
+    }
+
+    Rectangle {
+        border-radius: 12px;
+        border-width: 1px;
+        border-color: Theme.border;
+        background: Theme.surface;
+        drop-shadow-blur: 32px;
+        drop-shadow-offset-y: 10px;
+        drop-shadow-color: #00000028;
+
+        // Clicks on the dialog stay in it.
+        TouchArea { }
+
+        VerticalLayout {
+            padding: 28px;
+            spacing: 22px;
+
+            VerticalLayout {
+                spacing: 8px;
+
+                Text {
+                    text: Updater.state == 4 ? @tr("Update failed") : @tr("Update available");
+                    font-size: 22px;
+                    font-weight: 600;
+                    color: Theme.text;
+                }
+
+                Text {
+                    text: Updater.state == 1 ? @tr("Paceless {} is available, you have {}. Paceless opens again once it is installed.", Updater.version, About.version)
+                        : Updater.state == 2 ? @tr("Downloading Paceless {}…", Updater.version)
+                        : Updater.state == 3 ? @tr("Installing Paceless {}…", Updater.version)
+                        : @tr("Paceless {} could not be installed and is offered again later.", Updater.version);
+                    font-size: 15px;
+                    color: Theme.muted;
+                    wrap: word-wrap;
+                }
+
+                if Updater.state == 4: Text {
+                    text: Updater.error;
+                    font-size: 13px;
+                    color: Theme.muted;
+                    wrap: word-wrap;
+                }
+            }
+
+            if Updater.state == 2 || Updater.state == 3: HorizontalLayout {
+                spacing: 12px;
+
+                VerticalLayout {
+                    horizontal-stretch: 1;
+                    alignment: center;
+
+                    track := Rectangle {
+                        height: 6px;
+                        border-radius: 3px;
+                        background: Theme.border;
+
+                        Rectangle {
+                            x: 0;
+                            width: track.width * (Updater.state == 3 ? 1 : Updater.progress);
+                            height: track.height;
+                            border-radius: 3px;
+                            background: Theme.accent;
+                            animate width { duration: Theme.slow; easing: ease-out; }
+                        }
+                    }
+                }
+
+                Text {
+                    min-width: 40px;
+                    text: @tr("{}%", Math.round(Updater.progress * 100));
+                    opacity: Updater.state == 2 ? 1 : 0;
+                    font-size: 14px;
+                    color: Theme.muted;
+                    horizontal-alignment: right;
+                    vertical-alignment: center;
+                }
+            }
+
+            if root.closable: HorizontalLayout {
+                spacing: 10px;
+                alignment: end;
+
+                Button {
+                    text: Updater.state == 1 ? @tr("Later") : @tr("Close");
+                    clicked => {
+                        root.close();
+                    }
+                }
+
+                if Updater.state == 1: Button {
+                    primary: true;
+                    text: @tr("Install");
+                    clicked => {
+                        Updater.install();
+                    }
+                }
+            }
+        }
+    }
+}
