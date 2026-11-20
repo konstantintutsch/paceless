@@ -8,6 +8,7 @@
 - `just web` serves the web app on `http://localhost:8080`
 - Docker Compose runs the web app as the service `web` on `127.0.0.1:WEB_PUBLISHED_PORT`, built for the sync server in `PACELESS_SERVER`
 - `just deploy` also builds the image `paceless/web:latest` and loads it into Docker on the host
+- CI checks the lints of the web app with `just check-web` and pushes the image `web` like the one of the sync server
 - `WEB_ORIGINS` sets the origins of web apps, comma-separated, that the sync server answers with CORS headers, e.g. `https://app.paceless.one`. The sync server does not start without it, an empty value allows none
 
 ### Changed
