@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-11-20
+
 ### Added
 
 - `POST /auth/register/confirm` creates the account with the code sent by `POST /auth/register` and signs it in

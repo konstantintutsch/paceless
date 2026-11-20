@@ -13,7 +13,7 @@ minisign-verify = "0.3.0"
 qrcodegen = "1.8.0"
 serde = { version = "1.0.229", features = ["derive"] }
 serde_json = "1.0.154"
-shared = { version = "0.6.0", path = "../shared" }
+shared = { version = "0.7.0", path = "../shared" }
 slint = { version = "1.19", features = ["unstable-winit-030"] }
 sys-locale = "0.3"
 ureq = { version = "3.5.2", features = ["json"] }
