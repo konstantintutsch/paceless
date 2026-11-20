@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Fixed
+
+- The Mac app sends the password typed when signing in, creating an account, resetting the password or deleting the account, instead of an empty one that the sync server rejects
+
 ## [0.7.3] - 2026-11-20
 
 ### Fixed

@@ -297,7 +297,11 @@ component SignedInPage inherits VerticalLayout {
             Field {
                 placeholder: @tr("Password");
                 input-type: InputType.password;
-                text <=> root.delete-password;
+                // `<=>` inside `if` leaves the property empty in Slint 1.19
+                text: root.delete-password;
+                edited(text) => {
+                    root.delete-password = text;
+                }
             }
 
             HorizontalLayout {
@@ -367,7 +371,11 @@ component SignedOutPage inherits VerticalLayout {
     if (!root.resetting && !Account.registration-sent) || Account.reset-sent: Field {
         placeholder: root.resetting ? @tr("New password") : @tr("Password");
         input-type: InputType.password;
-        text <=> root.password;
+        // `<=>` inside `if` leaves the property empty in Slint 1.19
+        text: root.password;
+        edited(text) => {
+            root.password = text;
+        }
         accepted => {
             if (!root.resetting) {
                 root.sign-in();
