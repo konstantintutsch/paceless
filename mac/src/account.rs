@@ -4,7 +4,8 @@ use chrono::Utc;
 use qrcodegen::{QrCode, QrCodeEcc};
 use shared::auth::{
     LoginRequest, PasswordChange, PasswordConfirmation, PasswordResetConfirmation,
-    PasswordResetRequest, RegisterRequest, Session, Tokens, TotpCode, TotpSetup, User,
+    PasswordResetRequest, RegisterConfirmation, RegisterRequest, Session, Tokens, TotpCode,
+    TotpSetup, User,
 };
 use slint::ComponentHandle;
 use std::rc::Rc;
@@ -56,13 +57,29 @@ impl App {
             };
             app.request(
                 move |client| {
+                    client.server = Some(server);
+                    client.public::<_, ()>("POST", "/auth/register", &request)
+                },
+                |app, ()| app.window().global::<Account>().set_registration_sent(true),
+                1,
+            );
+        });
+        on!(on_confirm_registration, |app, server, email, code| {
+            let server = sync::server_url(&server);
+            let request = RegisterConfirmation {
+                email: email.to_string(),
+                code: code.trim().to_string(),
+            };
+            app.request(
+                move |client| {
                     client.server = Some(server.clone());
-                    let tokens: Tokens = client.public("POST", "/auth/register", &request)?;
+                    let tokens: Tokens =
+                        client.public("POST", "/auth/register/confirm", &request)?;
                     client.sign_in(tokens);
                     Ok((server, request.email))
                 },
                 |app, (server, email)| app.signed_in(&server, &email),
-                1,
+                7,
             );
         });
         on!(on_sign_out, |app| {
@@ -195,6 +212,7 @@ impl App {
             account.set_error(0);
             account.set_code_required(false);
             account.set_reset_sent(false);
+            account.set_registration_sent(false);
         });
     }
 
@@ -270,6 +288,7 @@ impl App {
         let account = window.global::<Account>();
         account.set_code_required(false);
         account.set_reset_sent(false);
+        account.set_registration_sent(false);
         self.show_account();
         self.sync.now(self);
         self.update.check(self);

@@ -5,6 +5,7 @@
 ### Added
 
 - `POST /auth/register/confirm` creates the account with the code sent by `POST /auth/register` and signs it in
+- The Mac app asks for the code sent by email before it creates an account
 
 ### Changed
 

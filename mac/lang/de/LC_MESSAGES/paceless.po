@@ -81,6 +81,9 @@ msgstr "Farbe"
 msgid "Confirm"
 msgstr "Bestätigen"
 
+msgid "Confirm email address"
+msgstr "E-Mail-Adresse bestätigen"
+
 msgid "Connecting…"
 msgstr "Verbinde …"
 
@@ -134,6 +137,9 @@ msgstr "Gib eine gültige E-Mail-Adresse und ein Passwort mit mindestens 8 Zeich
 
 msgid "Enter the code sent to your email address and a new password."
 msgstr "Gib den Code aus der E-Mail und ein neues Passwort ein."
+
+msgid "Enter the code sent to your email address to create your account."
+msgstr "Gib den Code aus der E-Mail ein, um dein Konto zu erstellen."
 
 msgid "Every week on its day"
 msgstr "Jede Woche an ihrem Tag"

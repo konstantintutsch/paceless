@@ -338,14 +338,17 @@ component SignedOutPage inherits VerticalLayout {
     spacing: 12px;
 
     Text {
-        text: root.resetting ? @tr("Reset password") : @tr("Sync is optional");
+        text: root.resetting ? @tr("Reset password")
+            : Account.registration-sent ? @tr("Confirm email address")
+            : @tr("Sync is optional");
         font-size: 20px;
         font-weight: 600;
         color: Theme.text;
     }
 
     Text {
-        text: !root.resetting ? @tr("Paceless works fully offline. Sign in to sync between devices.")
+        text: Account.registration-sent ? @tr("Enter the code sent to your email address to create your account.")
+            : !root.resetting ? @tr("Paceless works fully offline. Sign in to sync between devices.")
             : Account.reset-sent ? @tr("Enter the code sent to your email address and a new password.")
             : @tr("You get a code by email to set a new password.");
         font-size: 16px;
@@ -367,7 +370,7 @@ component SignedOutPage inherits VerticalLayout {
         text <=> root.email;
     }
 
-    if !root.resetting || Account.reset-sent: Field {
+    if (!root.resetting && !Account.registration-sent) || Account.reset-sent: Field {
         placeholder: root.resetting ? @tr("New password") : @tr("Password");
         input-type: InputType.password;
         text <=> root.password;
@@ -378,12 +381,14 @@ component SignedOutPage inherits VerticalLayout {
         }
     }
 
-    if (root.resetting && Account.reset-sent) || Account.code-required: Field {
-        placeholder: root.resetting ? @tr("Code from the email") : @tr("Two-factor authentication code");
+    if (root.resetting && Account.reset-sent) || Account.registration-sent || Account.code-required: Field {
+        placeholder: root.resetting || Account.registration-sent ? @tr("Code from the email") : @tr("Two-factor authentication code");
         text <=> root.code;
         accepted => {
             if (root.resetting) {
                 Account.confirm-reset(root.server, root.email, root.code, root.password);
+            } else if (Account.registration-sent) {
+                Account.confirm-registration(root.server, root.email, root.code);
             } else {
                 root.sign-in();
             }
@@ -392,7 +397,7 @@ component SignedOutPage inherits VerticalLayout {
 
     if Account.error != 0: Problem { }
 
-    if !root.resetting: HorizontalLayout {
+    if !root.resetting && !Account.registration-sent: HorizontalLayout {
         alignment: start;
         spacing: 10px;
 
@@ -407,6 +412,7 @@ component SignedOutPage inherits VerticalLayout {
         Button {
             text: @tr("Create account");
             clicked => {
+                root.code = "";
                 Account.register(root.server, root.email, root.password);
             }
         }
@@ -427,6 +433,27 @@ component SignedOutPage inherits VerticalLayout {
                     root.resetting = true;
                     root.code = "";
                 }
+            }
+        }
+    }
+
+    if Account.registration-sent: HorizontalLayout {
+        alignment: start;
+        spacing: 10px;
+
+        Button {
+            text: @tr("Create account");
+            primary: true;
+            clicked => {
+                Account.confirm-registration(root.server, root.email, root.code);
+            }
+        }
+
+        Button {
+            text: @tr("Cancel");
+            clicked => {
+                Account.dismiss();
+                root.code = "";
             }
         }
     }

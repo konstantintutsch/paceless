@@ -274,6 +274,8 @@ export global Account {
     in property <bool> code-required;
     // The password reset code was sent
     in property <bool> reset-sent;
+    // The code to confirm the email address of a new account was sent
+    in property <bool> registration-sent;
     in property <bool> totp-enabled;
     // Secret and QR code while two-factor authentication is set up
     in property <string> totp-secret;
@@ -285,6 +287,8 @@ export global Account {
     callback sign-in(string, string, string, string);
     // (server, email, password)
     callback register(string, string, string);
+    // (server, email, code)
+    callback confirm-registration(string, string, string);
     callback sign-out();
     // (server, email)
     callback request-reset(string, string);
