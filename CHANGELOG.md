@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.9.0] - 2026-11-21
+
 ### Added
 
 - Paceless runs in the browser, built from `web/` and served by its own container with Caddy. It keeps its data in the browser's IndexedDB, works offline and syncs like the Mac app; it can only be open in one tab at a time, except over plain HTTP on another host than `localhost`, where browsers have no locks
