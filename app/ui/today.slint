@@ -142,14 +142,14 @@ export component TodayView inherits FocusScope {
 
                 Text {
                     text: @tr("{0}, {1} {2}", Names.weekdays[Store.today.weekday], Store.today.date, Names.months[Store.today.month]);
-                    font-size: 28px;
-                    font-weight: 600;
+                    font-size: Theme.display;
+                    font-weight: Theme.semibold;
                     color: Theme.text;
                 }
 
                 Text {
                     text: @tr("{} worked", Names.duration(Store.worked));
-                    font-size: 16px;
+                    font-size: Theme.body;
                     color: Theme.muted;
                     horizontal-alignment: right;
                     vertical-alignment: center;
@@ -227,7 +227,7 @@ export component TodayView inherits FocusScope {
 
             if root.placing: HorizontalLayout {
                 alignment: start;
-                spacing: 8px;
+                spacing: 4px;
 
                 Action {
                     key: "tab";
@@ -254,9 +254,9 @@ export component TodayView inherits FocusScope {
                 }
             }
 
-            if !root.placing: HorizontalLayout {
-                alignment: start;
-                spacing: 8px;
+            // Wraps in narrow windows instead of squeezing the shortcuts
+            if !root.placing: FlexboxLayout {
+                spacing: 4px;
 
                 Action {
                     key: @tr("Space");

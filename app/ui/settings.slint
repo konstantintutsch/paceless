@@ -4,13 +4,13 @@ import { Account, Preferences, About } from "store.slint";
 import { Tabs, Toggle, Field, Button, Row, Section, Stepper } from "components.slint";
 
 component Heading inherits Text {
-    font-size: 14px;
-    font-weight: 600;
+    font-size: Theme.small;
+    font-weight: Theme.semibold;
     color: Theme.muted;
 }
 
 component Hint inherits Text {
-    font-size: 14px;
+    font-size: Theme.small;
     color: Theme.muted;
     wrap: word-wrap;
 }
@@ -25,7 +25,7 @@ component Problem inherits Text {
         : Account.error == 6 ? @tr("You were signed out by the server. Sign in again to keep syncing.")
         : Account.error == 7 ? @tr("Wrong code.")
         : "";
-    font-size: 14px;
+    font-size: Theme.small;
     color: #b0614f;
     wrap: word-wrap;
 }
@@ -84,7 +84,7 @@ component SignedInPage inherits VerticalLayout {
                     : Account.synced-minutes < 1 ? @tr("Synced just now")
                     : Account.synced-minutes < 60 ? @tr("Synced {} min ago", Account.synced-minutes)
                     : @tr("Synced {} h ago", Math.floor(Account.synced-minutes / 60));
-                font-size: 14px;
+                font-size: Theme.small;
                 color: Theme.muted;
             }
         }
@@ -207,7 +207,7 @@ component SignedInPage inherits VerticalLayout {
 
                     Text {
                         text: Account.totp-secret;
-                        font-size: 14px;
+                        font-size: Theme.small;
                         color: Theme.text;
                         wrap: char-wrap;
                     }
@@ -344,8 +344,8 @@ component SignedOutPage inherits VerticalLayout {
         text: root.resetting ? @tr("Reset password")
             : Account.registration-sent ? @tr("Confirm email address")
             : @tr("Sync is optional");
-        font-size: 20px;
-        font-weight: 600;
+        font-size: Theme.title;
+        font-weight: Theme.semibold;
         color: Theme.text;
     }
 
@@ -354,7 +354,7 @@ component SignedOutPage inherits VerticalLayout {
             : !root.resetting ? @tr("Paceless works fully offline. Sign in to sync between devices.")
             : Account.reset-sent ? @tr("Enter the code sent to your email address and a new password.")
             : @tr("You get a code by email to set a new password.");
-        font-size: 16px;
+        font-size: Theme.compact;
         color: Theme.muted;
         wrap: word-wrap;
     }
@@ -425,7 +425,7 @@ component SignedOutPage inherits VerticalLayout {
 
         Text {
             text: @tr("Forgot password?");
-            font-size: 14px;
+            font-size: Theme.small;
             color: Theme.muted;
             vertical-alignment: center;
 
@@ -612,22 +612,22 @@ component AboutPage inherits VerticalLayout {
 
     Text {
         text: "Paceless";
-        font-size: 20px;
-        font-weight: 600;
+        font-size: Theme.title;
+        font-weight: Theme.semibold;
         color: Theme.text;
         horizontal-alignment: center;
     }
 
     Text {
         text: @tr("Version {}", About.version);
-        font-size: 14px;
+        font-size: Theme.small;
         color: Theme.muted;
         horizontal-alignment: center;
     }
 
     Text {
         text: "© 2026 Konstantin Tutsch";
-        font-size: 14px;
+        font-size: Theme.small;
         color: Theme.muted;
         horizontal-alignment: center;
     }

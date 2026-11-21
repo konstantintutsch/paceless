@@ -35,14 +35,14 @@ component GoalRow inherits Rectangle {
 
             Text {
                 text: root.goal.name;
-                font-size: 17px;
+                font-size: Theme.body;
                 color: Theme.text;
                 overflow: elide;
             }
 
             if root.goal.description != "": Text {
                 text: root.goal.description;
-                font-size: 14px;
+                font-size: Theme.small;
                 color: Theme.muted;
                 overflow: elide;
             }
@@ -50,14 +50,14 @@ component GoalRow inherits Rectangle {
 
         if root.goal.archived: Text {
             text: @tr("Archived");
-            font-size: 14px;
+            font-size: Theme.small;
             color: Theme.muted;
             vertical-alignment: center;
         }
 
         Text {
             text: Names.hours(root.goal.hours);
-            font-size: 16px;
+            font-size: Theme.compact;
             color: Theme.muted;
             vertical-alignment: center;
         }
@@ -170,14 +170,14 @@ export component GoalsView inherits FocusScope {
 
             Text {
                 text: @tr("Goals");
-                font-size: 28px;
-                font-weight: 600;
+                font-size: Theme.display;
+                font-weight: Theme.semibold;
                 color: Theme.text;
             }
 
             Text {
                 text: @tr("This week");
-                font-size: 14px;
+                font-size: Theme.small;
                 color: Theme.muted;
             }
 

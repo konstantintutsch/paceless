@@ -37,28 +37,29 @@ export component Action inherits Rectangle {
 
     HorizontalLayout {
         padding: 4px;
-        padding-right: root.label == "" ? 4px : 10px;
-        spacing: 8px;
+        padding-right: root.label == "" ? 4px : 8px;
+        spacing: 6px;
 
         Rectangle {
-            min-width: 28px;
-            min-height: 26px;
+            min-width: 24px;
+            min-height: 24px;
             border-radius: 5px;
             border-width: 1px;
             border-color: Theme.border;
             background: Theme.surface;
 
             HorizontalLayout {
-                padding-left: 9px;
-                padding-right: 9px;
-                padding-top: 3px;
-                padding-bottom: 3px;
+                padding-left: 7px;
+                padding-right: 7px;
+                padding-top: 2px;
+                padding-bottom: 2px;
                 spacing: 2px;
                 alignment: center;
 
                 if root.key != "": Text {
                     text: root.key;
-                    font-size: 15px;
+                    min-width: self.preferred-width;
+                    font-size: Theme.small;
                     color: Theme.muted;
                     horizontal-alignment: center;
                     vertical-alignment: center;
@@ -74,7 +75,8 @@ export component Action inherits Rectangle {
 
         if root.label != "": Text {
             text: root.label;
-            font-size: 16px;
+            min-width: self.preferred-width;
+            font-size: Theme.compact;
             color: Theme.muted;
             vertical-alignment: center;
         }
@@ -111,8 +113,8 @@ export component Tabs inherits Rectangle {
 
                     bold := Text {
                         text: item;
-                        font-size: 16px;
-                        font-weight: 600;
+                        font-size: Theme.compact;
+                        font-weight: Theme.semibold;
                         color: transparent;
                     }
 
@@ -120,8 +122,8 @@ export component Tabs inherits Rectangle {
                         width: parent.width;
                         height: parent.height;
                         text: item;
-                        font-size: 16px;
-                        font-weight: i == root.current ? 600 : 400;
+                        font-size: Theme.compact;
+                        font-weight: i == root.current ? Theme.semibold : Theme.regular;
                         color: i == root.current ? Theme.text : Theme.muted;
                         horizontal-alignment: center;
                         vertical-alignment: center;
@@ -304,7 +306,7 @@ export component TaskRow inherits Rectangle {
         Text {
             width: 24px;
             text: root.done ? "✓" : "" + (root.index + 1);
-            font-size: 16px;
+            font-size: Theme.compact;
             color: Theme.muted;
             vertical-alignment: center;
         }
@@ -316,8 +318,8 @@ export component TaskRow inherits Rectangle {
         Text {
             horizontal-stretch: 1;
             text: root.task.title;
-            font-size: 17px;
-            font-weight: root.current ? 600 : 400;
+            font-size: Theme.body;
+            font-weight: root.current ? Theme.semibold : Theme.regular;
             color: root.done ? Theme.muted : Theme.text;
             vertical-alignment: center;
             overflow: elide;
@@ -325,22 +327,22 @@ export component TaskRow inherits Rectangle {
 
         if root.task.recurring: Text {
             text: "↻ " + @tr("Weekly");
-            font-size: 14px;
+            font-size: Theme.small;
             color: Theme.muted;
             vertical-alignment: center;
         }
 
         if root.done: Text {
             text: Names.duration(root.task.minutes);
-            font-size: 16px;
+            font-size: Theme.compact;
             color: Theme.muted;
             vertical-alignment: center;
         }
 
         if root.current: Text {
             text: @tr("Next");
-            font-size: 14px;
-            font-weight: 600;
+            font-size: Theme.small;
+            font-weight: Theme.semibold;
             color: Theme.accent;
             vertical-alignment: center;
         }
@@ -397,7 +399,7 @@ export component Timeline inherits Rectangle {
         x: 12px;
         y: root.top + h * root.hour - 7px;
         text: (root.from + h < 10 ? "0" : "") + (root.from + h) + ":00";
-        font-size: 13px;
+        font-size: Theme.caption;
         color: Theme.muted;
     }
 
@@ -415,7 +417,7 @@ export component Timeline inherits Rectangle {
             width: parent.width - 12px;
             visible: parent.height > 18px;
             text: block.title;
-            font-size: 13px;
+            font-size: Theme.caption;
             color: #fffdf8;
             overflow: elide;
         }
@@ -490,7 +492,7 @@ export component Field inherits Rectangle {
                 edited => {
                     root.edited(self.text);
                 }
-                font-size: 16px;
+                font-size: Theme.compact;
                 color: Theme.text;
                 vertical-alignment: center;
             }
@@ -499,7 +501,7 @@ export component Field inherits Rectangle {
                 x: 0;
                 visible: input.text == "";
                 text: root.placeholder;
-                font-size: 16px;
+                font-size: Theme.compact;
                 color: Theme.muted;
                 vertical-alignment: center;
             }
@@ -525,8 +527,8 @@ export component Button inherits Rectangle {
 
         Text {
             text: root.text;
-            font-size: 16px;
-            font-weight: root.primary ? 600 : 400;
+            font-size: Theme.compact;
+            font-weight: root.primary ? Theme.semibold : Theme.regular;
             color: root.primary ? Theme.background : Theme.text;
             horizontal-alignment: center;
             vertical-alignment: center;
@@ -560,13 +562,13 @@ export component Row inherits Rectangle {
 
             Text {
                 text: root.label;
-                font-size: 16px;
+                font-size: Theme.compact;
                 color: Theme.text;
             }
 
             if root.detail != "": Text {
                 text: root.detail;
-                font-size: 14px;
+                font-size: Theme.small;
                 color: Theme.muted;
             }
         }
@@ -623,7 +625,7 @@ component GoalChoice inherits Rectangle {
 
         Text {
             text: Store.goals[root.goal].name;
-            font-size: 14px;
+            font-size: Theme.small;
             color: Theme.muted;
             vertical-alignment: center;
             overflow: elide;
@@ -695,7 +697,7 @@ export component InlineInput inherits FocusScope {
                     horizontal-stretch: 1;
 
                     input := TextInput {
-                        font-size: 16px;
+                        font-size: Theme.body;
                         color: Theme.text;
                         vertical-alignment: center;
                         accepted => {
@@ -712,7 +714,7 @@ export component InlineInput inherits FocusScope {
                         width: parent.width;
                         visible: input.text == "";
                         text: root.placeholder;
-                        font-size: 16px;
+                        font-size: Theme.body;
                         color: Theme.muted;
                         vertical-alignment: center;
                         overflow: elide;
@@ -760,7 +762,7 @@ component StepButton inherits Rectangle {
 
     Text {
         text: root.sign;
-        font-size: 16px;
+        font-size: Theme.body;
         color: Theme.muted;
     }
 
@@ -788,7 +790,7 @@ export component Stepper inherits HorizontalLayout {
 
     Text {
         text: root.text;
-        font-size: 16px;
+        font-size: Theme.compact;
         color: Theme.text;
         vertical-alignment: center;
     }

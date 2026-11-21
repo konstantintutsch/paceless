@@ -10,10 +10,14 @@
 - `just deploy` also builds the image `paceless/web:latest` and loads it into Docker on the host
 - CI checks the lints of the web app with `just check-web` and pushes the image `web` like the one of the sync server
 - `WEB_ORIGINS` sets the origins of web apps, comma-separated, that the sync server answers with CORS headers, e.g. `https://app.paceless.one`. The sync server does not start without it, an empty value allows none
+- The app brings its own fonts, Paceless Sans and Paceless Serif, built from Instrument Sans and Instrument Serif with digits of equal width by `app/fonts/build.py`, so it looks the same on the Mac and in every browser
 
 ### Changed
 
 - The source of the Mac app moved from `mac/` to `app/`, which will also build the web app
+- The focus clock uses Paceless Serif instead of Bodoni 72, which only exists on the Mac, and grows from 176 to 200 px
+- Text in the app follows one type scale and most of it is smaller: task titles in lists and goal names shrink from 17 to 16 px; the tabs, the shortcuts, the numbers and durations of tasks, recurring tasks in the plan, the hours of goals and the fields, buttons and rows of the settings and dialogs from 16 to 15 px; tasks in the calendar and the keys of shortcuts from 15 to 14 px; the titles of the views and the numbers of the statistics from 28 to 26 px and the titles of the settings from 20 to 18 px. The titles of the focus view grow from 24 to 26 px
+- The shortcuts below today's list wrap onto a second line in narrow windows instead of overlapping
 
 ## [0.8.0] - 2026-11-20
 

@@ -53,14 +53,14 @@ component Chip inherits Rectangle {
                 // Long words break too, so the chip always fits its column
                 min-width: 0;
                 text: root.task.title;
-                font-size: 15px;
+                font-size: Theme.small;
                 color: root.task.done ? Theme.muted : Theme.text;
                 wrap: word-wrap;
             }
 
             if root.task.recurring: Text {
                 text: "↻";
-                font-size: 14px;
+                font-size: Theme.small;
                 color: Theme.muted;
             }
         }
@@ -70,7 +70,7 @@ component Chip inherits Rectangle {
 
             Text {
                 text: "✓ " + Names.duration(root.task.minutes);
-                font-size: 13px;
+                font-size: Theme.caption;
                 color: Theme.muted;
             }
         }
@@ -121,15 +121,15 @@ component DayView inherits Rectangle {
 
                 Text {
                     text: @tr("{0}, {1} {2}", Names.weekdays[root.day.weekday], root.day.date, Names.months[root.day.month]);
-                    font-size: 28px;
-                    font-weight: 600;
+                    font-size: Theme.display;
+                    font-weight: Theme.semibold;
                     color: Theme.text;
                 }
 
                 Text {
                     horizontal-stretch: 1;
                     text: @tr("{} worked", Names.duration(root.day.minutes));
-                    font-size: 16px;
+                    font-size: Theme.body;
                     color: Theme.muted;
                     horizontal-alignment: right;
                     vertical-alignment: center;
@@ -171,7 +171,7 @@ component DayView inherits Rectangle {
 
                     if root.day.tasks.length == 0: Text {
                         text: @tr("Nothing planned");
-                        font-size: 16px;
+                        font-size: Theme.body;
                         color: Theme.muted;
                     }
                 }
@@ -415,15 +415,15 @@ export component CalendarView inherits FocusScope {
 
             Text {
                 text: @tr("Calendar");
-                font-size: 28px;
-                font-weight: 600;
+                font-size: Theme.display;
+                font-weight: Theme.semibold;
                 color: Theme.text;
             }
 
             Text {
                 horizontal-stretch: 1;
                 text: @tr("{0} {1} – {2} {3}", root.first.date, Names.months-short[root.first.month], root.last.date, Names.months-short[root.last.month]);
-                font-size: 16px;
+                font-size: Theme.body;
                 color: Theme.muted;
                 horizontal-alignment: right;
                 vertical-alignment: center;
@@ -506,8 +506,8 @@ export component CalendarView inherits FocusScope {
 
                             Text {
                                 text: day.offset == 0 ? @tr("Today") : day.offset == 1 ? @tr("Tomorrow") : day.offset == -1 ? @tr("Yesterday") : Names.weekdays-short[day.weekday];
-                                font-size: 16px;
-                                font-weight: 600;
+                                font-size: Theme.body;
+                                font-weight: Theme.semibold;
                                 color: day.offset < 0 ? Theme.muted : Theme.text;
                                 vertical-alignment: center;
                             }
@@ -515,7 +515,7 @@ export component CalendarView inherits FocusScope {
                             Text {
                                 horizontal-stretch: 1;
                                 text: day.date;
-                                font-size: 16px;
+                                font-size: Theme.body;
                                 color: Theme.muted;
                                 vertical-alignment: center;
                             }

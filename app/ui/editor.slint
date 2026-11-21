@@ -44,8 +44,8 @@ component Choice inherits Rectangle {
 
         Text {
             text: root.text;
-            font-size: 15px;
-            font-weight: root.chosen ? 600 : 400;
+            font-size: Theme.compact;
+            font-weight: root.chosen ? Theme.semibold : Theme.regular;
             color: root.chosen ? Theme.text : Theme.muted;
             vertical-alignment: center;
             overflow: elide;
@@ -67,14 +67,14 @@ export component Label inherits VerticalLayout {
 
     Text {
         text: root.text;
-        font-size: 15px;
-        font-weight: 600;
+        font-size: Theme.compact;
+        font-weight: Theme.semibold;
         color: Theme.text;
     }
 
     if root.detail != "": Text {
         text: root.detail;
-        font-size: 14px;
+        font-size: Theme.small;
         color: Theme.muted;
         wrap: word-wrap;
     }
@@ -169,8 +169,8 @@ export component TaskEditor inherits FocusScope {
             Text {
                 text: root.draft.id == "" ? (root.recurring ? @tr("New recurring task") : @tr("New task"))
                     : root.recurring ? @tr("Recurring task") : @tr("Task");
-                font-size: 22px;
-                font-weight: 600;
+                font-size: Theme.heading;
+                font-weight: Theme.semibold;
                 color: Theme.text;
             }
 
@@ -275,7 +275,7 @@ export component TaskEditor inherits FocusScope {
                         Text {
                             width: 20px;
                             text: i + 1;
-                            font-size: 15px;
+                            font-size: Theme.compact;
                             color: Theme.muted;
                             horizontal-alignment: right;
                             vertical-alignment: center;

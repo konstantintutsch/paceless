@@ -42,13 +42,13 @@ component RoutineChip inherits Rectangle {
 
         Text {
             text: root.routine.title;
-            font-size: 16px;
+            font-size: Theme.compact;
             color: Theme.text;
         }
 
         Text {
             text: root.routine.summary == "" ? @tr("Weekly") : @tr("{}, next: {}", root.routine.summary, root.routine.next);
-            font-size: 14px;
+            font-size: Theme.caption;
             color: Theme.muted;
         }
     }
@@ -209,14 +209,14 @@ export component PlanView inherits FocusScope {
 
         Text {
             text: @tr("Plan");
-            font-size: 28px;
-            font-weight: 600;
+            font-size: Theme.display;
+            font-weight: Theme.semibold;
             color: Theme.text;
         }
 
         Text {
             text: @tr("Recurring tasks, added to the top of their day's list");
-            font-size: 14px;
+            font-size: Theme.small;
             color: Theme.muted;
         }
 
@@ -284,8 +284,8 @@ export component PlanView inherits FocusScope {
                         Text {
                             width: 48px;
                             text: Names.weekdays-short[day.weekday];
-                            font-size: 16px;
-                            font-weight: day.today ? 600 : 400;
+                            font-size: Theme.compact;
+                            font-weight: day.today ? Theme.semibold : Theme.regular;
                             color: day.today ? Theme.text : Theme.muted;
                             vertical-alignment: center;
                         }
@@ -300,7 +300,7 @@ export component PlanView inherits FocusScope {
                             if day.routines.length == 0: Text {
                                 height: 30px;
                                 text: @tr("Nothing");
-                                font-size: 16px;
+                                font-size: Theme.compact;
                                 color: Theme.border;
                                 vertical-alignment: center;
                             }

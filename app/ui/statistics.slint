@@ -66,14 +66,14 @@ export component StatisticsView inherits FocusScope {
 
                 Text {
                     text: @tr("Time worked");
-                    font-size: 28px;
-                    font-weight: 600;
+                    font-size: Theme.display;
+                    font-weight: Theme.semibold;
                     color: Theme.text;
                 }
 
                 Text {
                     text: @tr("{} total", root.hours(root.data.total));
-                    font-size: 16px;
+                    font-size: Theme.body;
                     color: Theme.muted;
                 }
             }
@@ -90,7 +90,7 @@ export component StatisticsView inherits FocusScope {
 
                     Text {
                         text: root.range();
-                        font-size: 16px;
+                        font-size: Theme.body;
                         color: Theme.muted;
                         vertical-alignment: center;
                     }
@@ -151,7 +151,7 @@ export component StatisticsView inherits FocusScope {
                 y: chart.bottom - t * chart.plot-height / root.ticks - self.height / 2;
                 width: chart.gutter - 12px;
                 text: root.hours(t * root.step);
-                font-size: 14px;
+                font-size: Theme.small;
                 color: Theme.muted;
                 horizontal-alignment: right;
             }
@@ -177,7 +177,7 @@ export component StatisticsView inherits FocusScope {
 
                     if root.period != 1: Text {
                         text: root.hours(stat.total);
-                        font-size: 14px;
+                        font-size: Theme.small;
                         color: Theme.muted;
                         horizontal-alignment: center;
                     }
@@ -198,7 +198,7 @@ export component StatisticsView inherits FocusScope {
                 y: chart.bottom + 12px;
                 width: chart.column + 20px;
                 text: root.label(stat.label);
-                font-size: 14px;
+                font-size: Theme.small;
                 color: Theme.muted;
                 horizontal-alignment: center;
             }
@@ -221,13 +221,13 @@ export component StatisticsView inherits FocusScope {
 
                     Text {
                         text: goal.name;
-                        font-size: 16px;
+                        font-size: Theme.body;
                         color: Theme.text;
                     }
 
                     Text {
                         text: root.hours(root.data.totals[i]);
-                        font-size: 16px;
+                        font-size: Theme.body;
                         color: Theme.muted;
                     }
                 }

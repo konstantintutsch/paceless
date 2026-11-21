@@ -42,8 +42,8 @@ export component FocusView inherits FocusScope {
 
         Text {
             text: @tr("Nothing left for today");
-            font-size: 24px;
-            font-weight: 500;
+            font-size: Theme.display;
+            font-weight: Theme.medium;
             color: Theme.muted;
             horizontal-alignment: center;
         }
@@ -68,8 +68,8 @@ export component FocusView inherits FocusScope {
         y: (root.height - self.height) / 2;
         text: root.clock;
         // A serif with digits of equal width, so the clock doesn't shift while it runs
-        font-family: "Bodoni 72";
-        font-size: 176px;
+        font-family: "Paceless Serif";
+        font-size: Theme.clock;
         color: Store.working ? Theme.text : Theme.muted;
     }
 
@@ -90,15 +90,15 @@ export component FocusView inherits FocusScope {
 
             Text {
                 text: Store.focus.goal;
-                font-size: 16px;
+                font-size: Theme.body;
                 color: Theme.muted;
             }
         }
 
         Text {
             text: Store.focus.title;
-            font-size: 24px;
-            font-weight: 500;
+            font-size: Theme.display;
+            font-weight: Theme.medium;
             color: Theme.text;
             horizontal-alignment: center;
             wrap: word-wrap;

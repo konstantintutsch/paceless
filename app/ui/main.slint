@@ -15,6 +15,10 @@ import { Store, Preferences, Account, Names, About, Updater, Task, Goal } from "
 export { Store, Preferences, Account, Names, About, Updater }
 import { QuickAdd } from "quickadd.slint";
 import { UpdateDialog } from "update.slint";
+import "../fonts/PacelessSans-Regular.ttf";
+import "../fonts/PacelessSans-Medium.ttf";
+import "../fonts/PacelessSans-SemiBold.ttf";
+import "../fonts/PacelessSerif-Regular.ttf";
 
 component ToolbarButton inherits Rectangle {
     callback clicked;
@@ -45,6 +49,7 @@ export component AppWindow inherits Window {
     min-width: 860px;
     min-height: 600px;
     background: Theme.background;
+    default-font-family: "Paceless Sans";
 
     // Opens with today's list
     property <int> tab: 0;
@@ -230,7 +235,7 @@ export component AppWindow inherits Window {
 
                             Text {
                                 text: Account.state == 0 ? @tr("Local") : Account.state == 1 ? @tr("Syncing") : Account.state == 3 ? @tr("Sync failed") : @tr("Synced");
-                                font-size: 14px;
+                                font-size: Theme.small;
                                 color: Account.state == 3 ? #b0614f : Theme.muted;
                                 vertical-alignment: center;
                             }

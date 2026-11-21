@@ -50,7 +50,7 @@ export component QuickAdd inherits FocusScope {
 
             Text {
                 text: "+";
-                font-size: 22px;
+                font-size: Theme.heading;
                 color: Theme.muted;
                 vertical-alignment: center;
             }
@@ -59,7 +59,7 @@ export component QuickAdd inherits FocusScope {
                 horizontal-stretch: 1;
 
                 input := TextInput {
-                    font-size: 18px;
+                    font-size: Theme.title;
                     color: Theme.text;
                     vertical-alignment: center;
                     accepted => {
@@ -81,7 +81,7 @@ export component QuickAdd inherits FocusScope {
                     x: 0;
                     visible: input.text == "";
                     text: @tr("New task");
-                    font-size: 18px;
+                    font-size: Theme.title;
                     color: Theme.muted;
                     vertical-alignment: center;
                 }
@@ -109,7 +109,7 @@ export component QuickAdd inherits FocusScope {
 
                         Text {
                             text: Store.goals[root.goal].name;
-                            font-size: 16px;
+                            font-size: Theme.body;
                             color: Theme.text;
                         }
                     }

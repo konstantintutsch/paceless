@@ -46,8 +46,8 @@ export component UpdateDialog inherits FocusScope {
 
                 Text {
                     text: Updater.state == 4 ? @tr("Update failed") : @tr("Update available");
-                    font-size: 22px;
-                    font-weight: 600;
+                    font-size: Theme.heading;
+                    font-weight: Theme.semibold;
                     color: Theme.text;
                 }
 
@@ -56,14 +56,14 @@ export component UpdateDialog inherits FocusScope {
                         : Updater.state == 2 ? @tr("Downloading Paceless {}…", Updater.version)
                         : Updater.state == 3 ? @tr("Installing Paceless {}…", Updater.version)
                         : @tr("Paceless {} could not be installed and is offered again later.", Updater.version);
-                    font-size: 15px;
+                    font-size: Theme.compact;
                     color: Theme.muted;
                     wrap: word-wrap;
                 }
 
                 if Updater.state == 4: Text {
                     text: Updater.error;
-                    font-size: 13px;
+                    font-size: Theme.caption;
                     color: Theme.muted;
                     wrap: word-wrap;
                 }
@@ -96,7 +96,7 @@ export component UpdateDialog inherits FocusScope {
                     min-width: 40px;
                     text: @tr("{}%", Math.round(Updater.progress * 100));
                     opacity: Updater.state == 2 ? 1 : 0;
-                    font-size: 14px;
+                    font-size: Theme.small;
                     color: Theme.muted;
                     horizontal-alignment: right;
                     vertical-alignment: center;
