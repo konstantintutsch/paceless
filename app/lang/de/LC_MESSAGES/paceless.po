@@ -54,6 +54,9 @@ msgstr "August"
 msgid "Authenticator app"
 msgstr "Authenticator-App"
 
+msgid "Calendar…"
+msgstr "Kalender…"
+
 msgid "Cancel"
 msgstr "Abbrechen"
 
@@ -165,6 +168,9 @@ msgstr "Fr"
 msgid "Friday"
 msgstr "Freitag"
 
+msgid "Go"
+msgstr "Gehe zu"
+
 msgid "Goal"
 msgstr "Ziel"
 
@@ -252,6 +258,12 @@ msgstr "Neue Aufgabe"
 msgid "Next"
 msgstr "Als Nächstes"
 
+msgid "Next Day"
+msgstr "Nächster Tag"
+
+msgid "Next Task"
+msgstr "Nächste Aufgabe"
+
 msgid "Not synced yet"
 msgstr "Noch nicht synchronisiert"
 
@@ -293,6 +305,12 @@ msgstr "Pause"
 
 msgid "Plan"
 msgstr "Planen"
+
+msgid "Previous Day"
+msgstr "Vorheriger Tag"
+
+msgid "Previous Task"
+msgstr "Vorherige Aufgabe"
 
 msgid "Range shown next to today's list"
 msgstr "Zeitraum neben der Tagesliste"

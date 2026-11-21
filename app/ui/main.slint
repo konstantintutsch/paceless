@@ -120,6 +120,76 @@ export component AppWindow inherits Window {
         root.focus-tab();
     }
 
+    // The day shortcuts of today's list, taken by the menu only while the list has the keys, so
+    // they type in fields and select elsewhere. The list handles the same keys itself without a menu bar.
+    property <bool> days: root.tab == 0 && !root.working && !root.adding && !root.drafting && !root.goal-editing
+        && !root.settings && Updater.state == 0 && !today-view.picking && !today-view.placing;
+
+    // Native on the Mac, hidden in the browser
+    MenuBar {
+        visible: false;
+
+        Menu {
+            title: @tr("Go");
+
+            MenuItem {
+                title: @tr("Previous Task");
+                shortcut: @keys(UpArrow);
+                enabled: root.days;
+                activated => {
+                    today-view.step(-1);
+                }
+            }
+
+            MenuItem {
+                title: @tr("Next Task");
+                shortcut: @keys(DownArrow);
+                enabled: root.days;
+                activated => {
+                    today-view.step(1);
+                }
+            }
+
+            MenuSeparator { }
+
+            MenuItem {
+                title: @tr("Previous Day");
+                shortcut: @keys(LeftArrow);
+                enabled: root.days;
+                activated => {
+                    today-view.turn(-1);
+                }
+            }
+
+            MenuItem {
+                title: @tr("Next Day");
+                shortcut: @keys(RightArrow);
+                enabled: root.days;
+                activated => {
+                    today-view.turn(1);
+                }
+            }
+
+            MenuItem {
+                title: @tr("Today");
+                shortcut: @keys("t");
+                enabled: root.days;
+                activated => {
+                    today-view.show(0);
+                }
+            }
+
+            MenuItem {
+                title: @tr("Calendar…");
+                shortcut: @keys("c");
+                enabled: root.days;
+                activated => {
+                    today-view.open-calendar();
+                }
+            }
+        }
+    }
+
     // ⌘1 to ⌘5 switch tabs, ⌘, opens settings, ⌘N adds a task from anywhere.
     FocusScope {
         key-pressed(event) => {
