@@ -63,6 +63,14 @@ impl App {
             store.set_statistics_shift((store.get_statistics_shift() + by).min(0));
             app.refresh();
         });
+        on!(on_statistics_filter, |app, id| {
+            let mut hidden = app.hidden.borrow_mut();
+            if !hidden.remove(id.as_str()) {
+                hidden.insert(id.into());
+            }
+            drop(hidden);
+            app.refresh();
+        });
         on!(on_goal_add, |app, name| app.goal_add(&name));
         on!(on_goal_save, |app, id, name, description, color| app
             .goal_save(&id, &name, &description, color));

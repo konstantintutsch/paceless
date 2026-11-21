@@ -2,7 +2,7 @@ use chrono::{DateTime, Datelike, Duration, Local, NaiveDate, NaiveDateTime, Time
 use diesel::prelude::*;
 use slint::{ComponentHandle, ModelRc, SharedString, VecModel};
 use std::cell::{OnceCell, RefCell};
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
 
 use crate::database::manager::{self, entries, goals, preferences, routines, tasks};
@@ -29,6 +29,8 @@ pub struct App {
     #[cfg(not(target_arch = "wasm32"))]
     pub update: Update,
     timer: slint::Timer,
+    /// IDs of the goals left out of the statistics
+    pub hidden: RefCell<HashSet<String>>,
 }
 
 /// What the ticking clock needs between refreshes
@@ -106,6 +108,7 @@ impl App {
             #[cfg(not(target_arch = "wasm32"))]
             update: Update::default(),
             timer: slint::Timer::default(),
+            hidden: RefCell::default(),
         });
         APP.with(|cell| {
             if cell.set(app.clone()).is_err() {
@@ -262,10 +265,18 @@ impl App {
             }
         };
 
+        let shown: Vec<bool> = {
+            let hidden = self.hidden.borrow();
+            goal_rows
+                .iter()
+                .map(|goal| !hidden.contains(&goal.id))
+                .collect()
+        };
         let statistics = statistics::compute(
             &goal_rows
                 .iter()
-                .map(|goal| (goal.id.as_str(), color(&goal.color)))
+                .zip(&shown)
+                .map(|(goal, shown)| (goal.id.as_str(), color(&goal.color), *shown))
                 .collect::<Vec<_>>(),
             &entry_rows,
             &task_goals,
@@ -496,6 +507,7 @@ impl App {
         ));
 
         // Statistics
+        store.set_statistics_shown(model(shown));
         store.set_week(statistics.week);
         store.set_month(statistics.month);
         store.set_year(statistics.year);

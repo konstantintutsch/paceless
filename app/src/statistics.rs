@@ -47,13 +47,29 @@ impl Buckets {
             .collect()
     }
 
-    /// Bars from `first` to `last`
-    fn period(&self, colors: &[slint::Color], first: NaiveDate, last: NaiveDate) -> Period {
+    /// Hours of the shown goals in `hours`
+    fn shown(hours: &[f32], shown: &[bool]) -> f32 {
+        hours
+            .iter()
+            .zip(shown)
+            .filter(|(_, shown)| **shown)
+            .map(|(hours, _)| hours)
+            .sum()
+    }
+
+    /// Bars of the shown goals from `first` to `last`, the totals of all goals
+    fn period(
+        &self,
+        colors: &[slint::Color],
+        shown: &[bool],
+        first: NaiveDate,
+        last: NaiveDate,
+    ) -> Period {
         let totals = self.totals(colors.len());
         let max = self
             .hours
             .iter()
-            .map(|hours| hours.iter().sum::<f32>())
+            .map(|hours| Self::shown(hours, shown))
             .fold(0., f32::max);
         let step = STEPS
             .into_iter()
@@ -67,13 +83,14 @@ impl Buckets {
                     .zip(&self.hours)
                     .map(|(label, hours)| Stat {
                         label: *label,
-                        total: hours.iter().sum(),
+                        total: Self::shown(hours, shown),
                         segments: model(
                             hours
                                 .iter()
                                 .zip(colors)
-                                .filter(|(hours, _)| **hours > 0.)
-                                .map(|(hours, color)| Segment {
+                                .zip(shown)
+                                .filter(|((hours, _), shown)| **shown && **hours > 0.)
+                                .map(|((hours, color), _)| Segment {
                                     hours: *hours,
                                     color: *color,
                                 })
@@ -82,7 +99,7 @@ impl Buckets {
                     })
                     .collect(),
             ),
-            total: totals.iter().sum(),
+            total: Self::shown(&totals, shown),
             totals: model(totals),
             step,
             ticks: ((max / step).ceil() as i32).max(1),
@@ -133,10 +150,11 @@ pub fn first_day(today: NaiveDate, sunday: bool, shift: i32) -> NaiveDate {
     .expect("Days are given")
 }
 
-/// `goals` are the IDs and colors in the order of the views, `task_goals` the goal of each task,
-/// the periods are shifted by `shift` weeks, months and years from the current ones
+/// `goals` are the IDs, colors and whether they are shown in the order of the views, `task_goals`
+/// the goal of each task, the periods are shifted by `shift` weeks, months and years from the
+/// current ones
 pub fn compute(
-    goals: &[(&str, slint::Color)],
+    goals: &[(&str, slint::Color, bool)],
     entries: &[Entry],
     task_goals: &HashMap<&str, &str>,
     today: NaiveDate,
@@ -149,7 +167,8 @@ pub fn compute(
     let month_first = month_start(today, shift);
     let month_last = month_start(today, shift + 1) - Duration::days(1);
     let year_first = year_start(today, shift);
-    let colors: Vec<slint::Color> = goals.iter().map(|(_, color)| *color).collect();
+    let colors: Vec<slint::Color> = goals.iter().map(|(_, color, _)| *color).collect();
+    let shown: Vec<bool> = goals.iter().map(|(_, _, shown)| *shown).collect();
 
     let weekdays: Vec<i32> = (0..7)
         .map(|day| {
@@ -166,7 +185,7 @@ pub fn compute(
     for entry in entries {
         let Some(goal) = task_goals
             .get(entry.task_id.as_str())
-            .and_then(|goal_id| goals.iter().position(|(id, _)| id == goal_id))
+            .and_then(|goal_id| goals.iter().position(|(id, _, _)| id == goal_id))
         else {
             continue;
         };
@@ -187,21 +206,20 @@ pub fn compute(
         }
     }
 
+    let year_last = year_start(today, shift + 1) - Duration::days(1);
+
     Statistics {
         week_totals: this_week.totals(goals.len()),
-        week: week.period(&colors, first, first + Duration::days(6)),
-        month: month.period(&colors, month_first, month_last),
-        year: year.period(
-            &colors,
-            year_first,
-            year_start(today, shift + 1) - Duration::days(1),
-        ),
+        week: week.period(&colors, &shown, first, first + Duration::days(6)),
+        month: month.period(&colors, &shown, month_first, month_last),
+        year: year.period(&colors, &shown, year_first, year_last),
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use slint::Model;
 
     #[test]
     fn weeks_start_on_monday_or_sunday() {
@@ -248,16 +266,31 @@ mod tests {
         let colors = [slint::Color::default(); 2];
 
         let day = NaiveDate::from_ymd_opt(2026, 11, 18).unwrap();
-        let period = buckets.period(&colors, day, day);
+        let period = buckets.period(&colors, &[true; 2], day, day);
 
         assert_eq!((period.step, period.ticks), (1., 6));
         assert_eq!(period.total, 6.75);
     }
 
     #[test]
+    fn hidden_goals_leave_the_bars_but_keep_their_totals() {
+        let mut buckets = Buckets::new(vec![0], 2);
+        buckets.add(Some(0), 0, 3.);
+        buckets.add(Some(0), 1, 2.);
+        let colors = [slint::Color::default(); 2];
+
+        let day = NaiveDate::from_ymd_opt(2026, 11, 18).unwrap();
+        let period = buckets.period(&colors, &[true, false], day, day);
+
+        assert_eq!(period.total, 3.);
+        assert_eq!(period.stats.row_data(0).unwrap().segments.row_count(), 1);
+        assert_eq!(period.totals.iter().collect::<Vec<_>>(), [3., 2.]);
+    }
+
+    #[test]
     fn empty_periods_have_one_tick() {
         let day = NaiveDate::from_ymd_opt(2026, 11, 18).unwrap();
-        let period = Buckets::new(vec![0], 1).period(&[slint::Color::default()], day, day);
+        let period = Buckets::new(vec![0], 1).period(&[slint::Color::default()], &[true], day, day);
 
         assert_eq!((period.step, period.ticks), (0.5, 1));
     }

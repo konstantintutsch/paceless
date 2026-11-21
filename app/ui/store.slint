@@ -70,8 +70,9 @@ export struct Stat {
 // Bars of a period, the axis ends at `ticks * step`
 export struct Period {
     stats: [Stat],
-    // Hours per goal, in the order of the goals
+    // Hours per goal, in the order of the goals, also of goals left out
     totals: [float],
+    // Hours of the goals shown, like the bars
     total: float,
     step: float,
     ticks: int,
@@ -141,6 +142,8 @@ export global Store {
 
     // Periods back from the current ones
     in property <int> statistics-shift;
+    // Whether each goal is shown in the statistics, in the order of the goals
+    in property <[bool]> statistics-shown;
     in property <Period> week;
     in property <Period> month;
     in property <Period> year;
@@ -167,6 +170,8 @@ export global Store {
     callback calendar-turn(int);
     // Shows the periods before or after, up to the current ones
     callback statistics-turn(int);
+    // Shows or leaves out a goal in the statistics
+    callback statistics-filter(string);
 
     // Index of an active goal, -1 for others
     pure callback goal-index(string) -> int;

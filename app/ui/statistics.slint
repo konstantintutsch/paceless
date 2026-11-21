@@ -2,7 +2,7 @@ import { Theme } from "theme.slint";
 import { Store, Period, Names } from "store.slint";
 import { Action, GoalDot, Tabs } from "components.slint";
 
-// Time worked per day, goals stacked in each bar.
+// Time worked per day, goals stacked in each bar, for the goals let through the filter.
 export component StatisticsView inherits FocusScope {
     property <int> period: 0;
     property <Period> data: period == 0 ? Store.week : period == 1 ? Store.month : Store.year;
@@ -60,68 +60,124 @@ export component StatisticsView inherits FocusScope {
         padding: 36px;
         spacing: 32px;
 
-        HorizontalLayout {
-            VerticalLayout {
-                spacing: 4px;
+        VerticalLayout {
+            spacing: 16px;
 
-                Text {
-                    text: @tr("Time worked");
-                    font-size: Theme.display;
-                    font-weight: Theme.semibold;
-                    color: Theme.text;
-                }
-
-                Text {
-                    text: @tr("{} total", root.hours(root.data.total));
-                    font-size: Theme.body;
-                    color: Theme.muted;
-                }
-            }
-
-            Rectangle {
-                horizontal-stretch: 1;
-            }
-
-            VerticalLayout {
-                alignment: start;
-
-                HorizontalLayout {
-                    spacing: 8px;
+            HorizontalLayout {
+                VerticalLayout {
+                    spacing: 4px;
 
                     Text {
-                        text: root.range();
+                        text: @tr("Time worked");
+                        font-size: Theme.display;
+                        font-weight: Theme.semibold;
+                        color: Theme.text;
+                    }
+
+                    Text {
+                        text: @tr("{} total", root.hours(root.data.total));
                         font-size: Theme.body;
                         color: Theme.muted;
-                        vertical-alignment: center;
                     }
+                }
 
-                    VerticalLayout {
-                        alignment: center;
+                Rectangle {
+                    horizontal-stretch: 1;
+                }
 
-                        Action {
-                            key: "‹";
+                VerticalLayout {
+                    alignment: start;
+
+                    HorizontalLayout {
+                        spacing: 8px;
+
+                        Text {
+                            text: root.range();
+                            font-size: Theme.body;
+                            color: Theme.muted;
+                            vertical-alignment: center;
+                        }
+
+                        VerticalLayout {
+                            alignment: center;
+
+                            Action {
+                                key: "‹";
+                                clicked => {
+                                    Store.statistics-turn(-1);
+                                    root.focus();
+                                }
+                            }
+                        }
+
+                        VerticalLayout {
+                            alignment: center;
+
+                            Action {
+                                key: "›";
+                                clicked => {
+                                    Store.statistics-turn(1);
+                                    root.focus();
+                                }
+                            }
+                        }
+
+                        Tabs {
+                            items: [@tr("Week"), @tr("Month"), @tr("Year")];
+                            current <=> root.period;
+                        }
+                    }
+                }
+            }
+
+            // Every goal shown at first, a click leaves one out or brings it back.
+            HorizontalLayout {
+                alignment: start;
+                spacing: 4px;
+
+                // The same goals as the legend, also the ones left out
+                for goal[i] in Store.goals: HorizontalLayout {
+                    if !goal.archived || root.data.totals[i] > 0: chip := Rectangle {
+                        property <bool> shown: Store.statistics-shown[i];
+
+                        border-radius: Theme.radius;
+                        background: touch.has-hover ? Theme.hover : Theme.clear;
+                        animate background { duration: Theme.fast; }
+
+                        HorizontalLayout {
+                            padding-left: 10px;
+                            padding-right: 12px;
+                            padding-top: 6px;
+                            padding-bottom: 6px;
+                            spacing: 8px;
+
+                            VerticalLayout {
+                                alignment: center;
+
+                                Rectangle {
+                                    width: 10px;
+                                    height: 10px;
+                                    border-radius: 5px;
+                                    border-width: 1.5px;
+                                    border-color: goal.color;
+                                    background: chip.shown ? goal.color : goal.color.with-alpha(0);
+                                }
+                            }
+
+                            Text {
+                                text: goal.name;
+                                font-size: Theme.compact;
+                                color: chip.shown ? Theme.text : Theme.muted;
+                                vertical-alignment: center;
+                            }
+                        }
+
+                        touch := TouchArea {
                             clicked => {
-                                Store.statistics-turn(-1);
+                                Store.statistics-filter(goal.id);
                                 root.focus();
                             }
                         }
-                    }
-
-                    VerticalLayout {
-                        alignment: center;
-
-                        Action {
-                            key: "›";
-                            clicked => {
-                                Store.statistics-turn(1);
-                                root.focus();
-                            }
-                        }
-                    }
-
-                    Tabs {
-                        items: [@tr("Week"), @tr("Month"), @tr("Year")];
-                        current <=> root.period;
                     }
                 }
             }
@@ -210,9 +266,9 @@ export component StatisticsView inherits FocusScope {
             alignment: center;
             spacing: 28px;
 
-            // Archived goals only while they have time in the period
+            // Archived goals only while they have time in the period, no goals left out
             for goal[i] in Store.goals: HorizontalLayout {
-                if !goal.archived || root.data.totals[i] > 0: HorizontalLayout {
+                if Store.statistics-shown[i] && (!goal.archived || root.data.totals[i] > 0): HorizontalLayout {
                     spacing: 8px;
 
                     GoalDot {

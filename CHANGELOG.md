@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Added
+
+- Goals at the top of the statistics filter what they count: a click leaves a goal out of the bars, the total and the legend or brings it back. Every goal is shown at first, and the filter lasts until the app closes
+
 ## [0.9.0] - 2026-11-21
 
 ### Added
