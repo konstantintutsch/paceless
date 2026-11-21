@@ -120,17 +120,6 @@ impl App {
         #[cfg(not(target_arch = "wasm32"))]
         app.update.start(&app);
 
-        let weak = Rc::downgrade(&app);
-        app.timer.start(
-            slint::TimerMode::Repeated,
-            std::time::Duration::from_secs(1),
-            move || {
-                if let Some(app) = weak.upgrade() {
-                    app.tick();
-                }
-            },
-        );
-
         app
     }
 
@@ -547,6 +536,19 @@ impl App {
             block.end = hour;
         }
         store.set_blocks(model(blocks));
+
+        // Ticks just after the clock's next second, so no second is skipped or shown twice
+        let millis = clock
+            .running
+            .map_or(now.and_utc().timestamp_subsec_millis(), |start| {
+                (now - start).subsec_nanos().max(0) as u32 / 1_000_000
+            });
+        let delay = 1_010 - millis.min(999) as u64;
+        self.timer.start(
+            slint::TimerMode::SingleShot,
+            std::time::Duration::from_millis(delay),
+            || with(|app| app.tick()),
+        );
 
         self.sync.tick(self);
     }

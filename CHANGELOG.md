@@ -19,6 +19,10 @@
 - Text in the app follows one type scale and most of it is smaller: task titles in lists and goal names shrink from 17 to 16 px; the tabs, the shortcuts, the numbers and durations of tasks, recurring tasks in the plan, the hours of goals and the fields, buttons and rows of the settings and dialogs from 16 to 15 px; tasks in the calendar and the keys of shortcuts from 15 to 14 px; the titles of the views and the numbers of the statistics from 28 to 26 px and the titles of the settings from 20 to 18 px. The titles of the focus view grow from 24 to 26 px
 - The shortcuts below today's list wrap onto a second line in narrow windows instead of overlapping
 
+### Fixed
+
+- The focus clock moves on every second on the spot instead of sometimes skipping one or showing it late
+
 ## [0.8.0] - 2026-11-20
 
 ### Added
