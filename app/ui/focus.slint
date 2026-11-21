@@ -75,7 +75,8 @@ export component FocusView inherits FocusScope {
 
     if Store.has-focus: VerticalLayout {
         x: 48px;
-        y: clock.y - self.height;
+        // Into the empty space the serif keeps above its digits
+        y: clock.y + Theme.clock * 0.125 - self.height;
         width: root.width - 96px;
         height: self.preferred-height;
         spacing: 10px;
@@ -107,7 +108,8 @@ export component FocusView inherits FocusScope {
 
     if Store.has-focus: HorizontalLayout {
         x: 0;
-        y: clock.y + clock.height + 16px;
+        // Into the empty space the serif keeps below its digits
+        y: clock.y + clock.height - Theme.clock * 0.15 + 16px;
         width: root.width;
         height: self.preferred-height;
         alignment: center;
