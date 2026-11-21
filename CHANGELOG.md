@@ -4,7 +4,8 @@
 
 ### Added
 
-- Goals at the top of the statistics filter what they count: a click leaves a goal out of the bars, the total and the legend or brings it back. Every goal is shown at first, and the filter lasts until the app closes
+- The statistics of a year show a heatmap above the bars with a square for every day, in columns of weeks and darker for more time worked. Hovering a square shows its date and time worked
+- Goals at the top of the statistics filter what they count: a click leaves a goal out of the heatmap, the bars, the total and the legend or brings it back. Every goal is shown at first, and the filter lasts until the app closes
 
 ## [0.9.0] - 2026-11-21
 

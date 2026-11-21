@@ -1,8 +1,8 @@
 import { Theme } from "theme.slint";
-import { Store, Period, Names } from "store.slint";
+import { Store, Period, Square, Names, Preferences } from "store.slint";
 import { Action, GoalDot, Tabs } from "components.slint";
 
-// Time worked per day, goals stacked in each bar, for the goals let through the filter.
+// Time worked per day as bars with the goals stacked, and as a heatmap for a year, for the goals let through the filter.
 export component StatisticsView inherits FocusScope {
     property <int> period: 0;
     property <Period> data: period == 0 ? Store.week : period == 1 ? Store.month : Store.year;
@@ -178,6 +178,88 @@ export component StatisticsView inherits FocusScope {
                                 root.focus();
                             }
                         }
+                    }
+                }
+            }
+        }
+
+        // Darker for more time, in columns of weeks, only for a year
+        if root.period == 2: heatmap := Rectangle {
+            vertical-stretch: 0;
+
+            property <length> gutter: 52px;
+            property <length> gap: 3px;
+            // The width comes from the view, since the height follows the squares.
+            property <length> cell: Math.min(18px, (root.width - 72px - self.gutter) / Math.max(root.data.columns, 1));
+            property <length> left: self.gutter + (self.width - self.gutter - root.data.columns * self.cell + self.gap) / 2;
+            property <bool> sunday: Preferences.week-start == 1;
+            // Index of the square under the pointer, -1 for none
+            property <int> hovered: -1;
+
+            height: 7 * self.cell - self.gap;
+
+            for row in [0, 2, 4, 6]: Text {
+                x: heatmap.left - heatmap.gutter;
+                y: row * heatmap.cell + (heatmap.cell - heatmap.gap - self.height) / 2;
+                width: heatmap.gutter - 12px;
+                text: Names.weekdays-short[heatmap.sunday ? Math.mod(row + 6, 7) : row];
+                font-size: Theme.small;
+                color: Theme.muted;
+                horizontal-alignment: right;
+            }
+
+            for square[i] in root.data.squares: Rectangle {
+                x: heatmap.left + square.column * heatmap.cell;
+                y: square.row * heatmap.cell;
+                width: heatmap.cell - heatmap.gap;
+                height: self.width;
+                border-radius: 3px;
+                background: square.level == 0 ? Theme.border : Theme.accent.with-alpha(square.level * 0.25);
+
+                TouchArea {
+                    changed has-hover => {
+                        if (self.has-hover) {
+                            heatmap.hovered = i;
+                        } else if (heatmap.hovered == i) {
+                            heatmap.hovered = -1;
+                        }
+                    }
+                }
+            }
+
+            // Date and time worked of the hovered day, above its square and within the view
+            if heatmap.hovered >= 0 && heatmap.hovered < root.data.squares.length: tooltip := Rectangle {
+                property <Square> square: root.data.squares[heatmap.hovered];
+
+                x: Math.clamp(heatmap.left + self.square.column * heatmap.cell + (heatmap.cell - heatmap.gap - self.width) / 2, 0, heatmap.width - self.width);
+                y: self.square.row * heatmap.cell - self.height - 6px;
+                width: self.preferred-width;
+                height: self.preferred-height;
+                border-radius: Theme.radius;
+                border-width: 1px;
+                border-color: Theme.border;
+                background: Theme.surface;
+                drop-shadow-blur: 18px;
+                drop-shadow-offset-y: 6px;
+                drop-shadow-color: #0000002a;
+
+                HorizontalLayout {
+                    padding-left: 10px;
+                    padding-right: 10px;
+                    padding-top: 6px;
+                    padding-bottom: 6px;
+                    spacing: 8px;
+
+                    Text {
+                        text: @tr("{0}, {1} {2}", Names.weekdays-short[tooltip.square.weekday], tooltip.square.date, Names.months-short[tooltip.square.month]);
+                        font-size: Theme.small;
+                        color: Theme.text;
+                    }
+
+                    Text {
+                        text: root.hours(tooltip.square.hours);
+                        font-size: Theme.small;
+                        color: Theme.muted;
                     }
                 }
             }

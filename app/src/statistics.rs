@@ -1,17 +1,19 @@
-//! Time worked per goal, bucketed by day or month
+//! Time worked per goal, bucketed by day or month, and per day for the heatmap
 
 use chrono::{Datelike, Duration, NaiveDate, NaiveDateTime};
 use std::collections::HashMap;
 
 use crate::app::{local, model};
 use crate::models::entries::Entry;
-use crate::{Period, Segment, Stat};
+use crate::{Period, Segment, Square, Stat};
 
 /// Axis steps in hours, the smallest one that needs at most `MAX_TICKS` ticks is used
 const STEPS: [f32; 14] = [
     0.5, 1., 2., 4., 5., 10., 20., 25., 40., 50., 100., 200., 250., 500.,
 ];
 const MAX_TICKS: f32 = 6.;
+/// Shades of the heatmap for days with time
+const LEVELS: f32 = 4.;
 
 /// Periods shifted back by the statistics view, goal totals of the current week
 pub struct Statistics {
@@ -101,6 +103,8 @@ impl Buckets {
             ),
             total: Self::shown(&totals, shown),
             totals: model(totals),
+            squares: model(Vec::new()),
+            columns: 0,
             step,
             ticks: ((max / step).ceil() as i32).max(1),
             date: first.day() as i32,
@@ -120,6 +124,44 @@ pub fn week_start(day: NaiveDate, sunday: bool) -> NaiveDate {
     };
 
     day - Duration::days(offset as i64)
+}
+
+/// Squares of the days from `first` to `last` in columns of weeks, shaded by the hours in `days`
+fn heatmap(
+    days: &HashMap<NaiveDate, f32>,
+    first: NaiveDate,
+    last: NaiveDate,
+    sunday: bool,
+) -> (Vec<Square>, i32) {
+    let start = week_start(first, sunday);
+    let range: Vec<NaiveDate> = first.iter_days().take_while(|day| *day <= last).collect();
+    let hours = |day: &NaiveDate| days.get(day).copied().unwrap_or_default();
+    let max = range.iter().map(hours).fold(0., f32::max);
+
+    let squares = range
+        .iter()
+        .map(|day| {
+            let offset = (*day - start).num_days() as i32;
+
+            Square {
+                column: offset / 7,
+                row: offset % 7,
+                level: match max > 0. {
+                    true => (hours(day) / max * LEVELS).ceil() as i32,
+                    false => 0,
+                },
+                hours: hours(day),
+                weekday: day.weekday().num_days_from_monday() as i32,
+                date: day.day() as i32,
+                month: day.month0() as i32,
+            }
+        })
+        .collect();
+
+    (
+        squares,
+        (week_start(last, sunday) - start).num_days() as i32 / 7 + 1,
+    )
 }
 
 /// First day of the month `shift` months from the one of `day`
@@ -181,6 +223,7 @@ pub fn compute(
     let mut week = Buckets::new(weekdays, goals.len());
     let mut month = Buckets::new((1..=month_last.day() as i32).collect(), goals.len());
     let mut year = Buckets::new((0..12).collect(), goals.len());
+    let mut days: HashMap<NaiveDate, f32> = HashMap::new();
 
     for entry in entries {
         let Some(goal) = task_goals
@@ -191,6 +234,9 @@ pub fn compute(
         };
         let day = local(entry.started_at).date();
         let hours = entry.seconds(now) as f32 / 3600.;
+        if shown[goal] {
+            *days.entry(day).or_default() += hours;
+        }
 
         this_week.add(
             usize::try_from((day - current).num_days()).ok(),
@@ -206,13 +252,19 @@ pub fn compute(
         }
     }
 
+    // Only a year has a heatmap
     let year_last = year_start(today, shift + 1) - Duration::days(1);
+    let (squares, columns) = heatmap(&days, year_first, year_last, sunday);
 
     Statistics {
         week_totals: this_week.totals(goals.len()),
         week: week.period(&colors, &shown, first, first + Duration::days(6)),
         month: month.period(&colors, &shown, month_first, month_last),
-        year: year.period(&colors, &shown, year_first, year_last),
+        year: Period {
+            squares: model(squares),
+            columns,
+            ..year.period(&colors, &shown, year_first, year_last)
+        },
     }
 }
 
@@ -285,6 +337,33 @@ mod tests {
         assert_eq!(period.total, 3.);
         assert_eq!(period.stats.row_data(0).unwrap().segments.row_count(), 1);
         assert_eq!(period.totals.iter().collect::<Vec<_>>(), [3., 2.]);
+    }
+
+    #[test]
+    fn heatmap_shades_days_in_columns_of_weeks() {
+        let wednesday = NaiveDate::from_ymd_opt(2026, 11, 18).unwrap();
+        let days = HashMap::from([(wednesday, 4.), (wednesday + Duration::days(5), 1.)]);
+
+        let (squares, columns) = heatmap(&days, wednesday, wednesday + Duration::days(5), false);
+
+        assert_eq!(columns, 2);
+        assert_eq!(
+            (squares[0].column, squares[0].row, squares[0].level),
+            (0, 2, 4)
+        );
+        assert_eq!(
+            (squares[1].column, squares[1].row, squares[1].level),
+            (0, 3, 0)
+        );
+        assert_eq!(
+            (squares[5].column, squares[5].row, squares[5].level),
+            (1, 0, 1)
+        );
+        assert_eq!(
+            (squares[5].weekday, squares[5].date, squares[5].month),
+            (0, 23, 10)
+        );
+        assert_eq!(squares[5].hours, 1.);
     }
 
     #[test]

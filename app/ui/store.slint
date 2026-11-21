@@ -67,11 +67,30 @@ export struct Stat {
     segments: [Segment],
 }
 
+// Day in the heatmap
+export struct Square {
+    // Weeks from the one of the first day
+    column: int,
+    // Days from the start of the week
+    row: int,
+    // Shade from 0 for no time to 4 for the most time of a day in the period
+    level: int,
+    hours: float,
+    // Days from Monday
+    weekday: int,
+    date: int,
+    // From January
+    month: int,
+}
+
 // Bars of a period, the axis ends at `ticks * step`
 export struct Period {
     stats: [Stat],
     // Hours per goal, in the order of the goals, also of goals left out
     totals: [float],
+    // Days of a year, none for a week or month, of the goals shown
+    squares: [Square],
+    columns: int,
     // Hours of the goals shown, like the bars
     total: float,
     step: float,
