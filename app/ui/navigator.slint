@@ -1,0 +1,207 @@
+import { Theme } from "theme.slint";
+import { Store, Names } from "store.slint";
+import { Action } from "components.slint";
+
+component DayCell inherits Rectangle {
+    in property <int> date;
+    in property <bool> chosen;
+    in property <bool> today;
+    in property <bool> planned;
+    in property <bool> enabled;
+    callback clicked;
+
+    border-radius: Theme.radius;
+    border-width: root.today && !root.chosen ? 1px : 0;
+    border-color: Theme.muted;
+    background: root.chosen ? Theme.accent : touch.has-hover && root.enabled ? Theme.hover : Theme.clear;
+    animate background { duration: Theme.fast; }
+
+    Text {
+        y: (parent.height - self.height) / 2 - 2px;
+        text: root.date;
+        font-size: Theme.compact;
+        font-weight: root.today || root.chosen ? Theme.semibold : Theme.regular;
+        color: root.chosen ? Theme.background : root.enabled ? Theme.text : Theme.border;
+    }
+
+    if root.planned: Rectangle {
+        y: parent.height - 9px;
+        width: 4px;
+        height: 4px;
+        border-radius: 2px;
+        background: root.chosen ? Theme.background : Theme.muted;
+    }
+
+    touch := TouchArea {
+        enabled: root.enabled;
+        clicked => {
+            root.clicked();
+        }
+    }
+}
+
+// Month to choose a day from, days with tasks are dotted. The arrows move the chosen day, return takes it.
+// Embedded in a form, it neither takes the focus nor floats, and a click chooses a day on the spot.
+export component Navigator inherits FocusScope {
+    // Days from today of the chosen day
+    in-out property <int> offset;
+    // Earliest day that can be chosen
+    in property <int> earliest: -100000;
+    in property <bool> embedded;
+    callback chosen(int);
+    callback close;
+
+    property <length> cell: 40px;
+
+    function choose(offset: int) {
+        self.offset = Math.max(self.earliest, offset);
+        Store.navigator-show(self.offset);
+    }
+
+    init => {
+        Store.navigator-show(self.offset);
+        if (!self.embedded) {
+            self.focus();
+        }
+    }
+
+    key-pressed(event) => {
+        // A form closes and saves with these keys
+        if (self.embedded && (event.text == Key.Escape || event.text == Key.Return)) {
+            return reject;
+        }
+        if (event.text == Key.Escape) {
+            self.close();
+            return accept;
+        }
+        if (event.text == Key.Return) {
+            self.chosen(self.offset);
+            return accept;
+        }
+        if (event.text == "t" && !event.modifiers.control) {
+            self.choose(0);
+            return accept;
+        }
+        if (event.text == Key.LeftArrow) {
+            self.choose(self.offset - 1);
+            return accept;
+        }
+        if (event.text == Key.RightArrow) {
+            self.choose(self.offset + 1);
+            return accept;
+        }
+        if (event.text == Key.UpArrow) {
+            self.choose(self.offset - 7);
+            return accept;
+        }
+        if (event.text == Key.DownArrow) {
+            self.choose(self.offset + 7);
+            return accept;
+        }
+        reject
+    }
+
+    width: self.preferred-width;
+    height: self.preferred-height;
+
+    Rectangle {
+        border-radius: 12px;
+        border-width: 1px;
+        border-color: Theme.border;
+        background: root.embedded ? Theme.background : Theme.surface;
+        drop-shadow-blur: root.embedded ? 0 : 32px;
+        drop-shadow-offset-y: 10px;
+        drop-shadow-color: #00000028;
+
+        // Clicks between the days stay in the navigator.
+        TouchArea { }
+
+        VerticalLayout {
+            padding: 16px;
+            spacing: 8px;
+
+            HorizontalLayout {
+                spacing: 4px;
+
+                Text {
+                    horizontal-stretch: 1;
+                    text: Names.months[Store.navigator.month] + " " + Store.navigator.year;
+                    font-size: Theme.body;
+                    font-weight: Theme.semibold;
+                    color: Theme.text;
+                    vertical-alignment: center;
+                }
+
+                Action {
+                    key: "‹";
+                    clicked => {
+                        Store.navigator-turn(-1);
+                        root.focus();
+                    }
+                }
+
+                Action {
+                    key: "›";
+                    clicked => {
+                        Store.navigator-turn(1);
+                        root.focus();
+                    }
+                }
+            }
+
+            HorizontalLayout {
+                for day in Store.routine-week: Text {
+                    width: root.cell;
+                    text: Names.weekdays-short[day.weekday];
+                    font-size: Theme.caption;
+                    color: Theme.muted;
+                    horizontal-alignment: center;
+                }
+            }
+
+            Rectangle {
+                width: 7 * root.cell;
+                height: Store.navigator.days.length / 7 * root.cell;
+
+                for day[i] in Store.navigator.days: DayCell {
+                    x: Math.mod(i, 7) * root.cell + 2px;
+                    y: Math.floor(i / 7) * root.cell + 2px;
+                    width: root.cell - 4px;
+                    height: root.cell - 4px;
+                    visible: day.date > 0;
+                    date: day.date;
+                    chosen: day.offset == root.offset;
+                    today: day.offset == 0;
+                    planned: day.planned;
+                    enabled: day.date > 0 && day.offset >= root.earliest;
+                    clicked => {
+                        root.offset = day.offset;
+                        root.chosen(day.offset);
+                    }
+                }
+            }
+
+            HorizontalLayout {
+                alignment: start;
+                spacing: 4px;
+
+                Action {
+                    key: "t";
+                    label: @tr("Today");
+                    clicked => {
+                        root.choose(0);
+                        root.focus();
+                    }
+                }
+
+                if !root.embedded: Action {
+                    return-key: true;
+                    label: @tr("Choose");
+                    clicked => {
+                        root.chosen(root.offset);
+                    }
+                }
+            }
+        }
+    }
+}

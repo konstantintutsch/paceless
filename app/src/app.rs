@@ -1,8 +1,8 @@
 use chrono::{DateTime, Datelike, Duration, Local, NaiveDate, NaiveDateTime, Timelike, Utc};
 use diesel::prelude::*;
 use slint::{ComponentHandle, ModelRc, SharedString, VecModel};
-use std::cell::{OnceCell, RefCell};
-use std::collections::{HashMap, HashSet};
+use std::cell::{Cell, OnceCell, RefCell};
+use std::collections::{BTreeMap, HashMap, HashSet};
 use std::rc::Rc;
 
 use crate::database::manager::{self, entries, goals, preferences, routines, tasks};
@@ -12,14 +12,17 @@ use crate::statistics::{self, week_start};
 use crate::sync::Sync;
 #[cfg(not(target_arch = "wasm32"))]
 use crate::update::Update;
-use crate::{AppWindow, Block, CalendarDay, Day, Goal, Preferences, Routine, Store, Today, today};
+use crate::{
+    AppWindow, Block, Date, Day, Goal, Month, MonthDay, PlannedDay, Preferences, Routine, Store,
+    today,
+};
 
 /// Colors of new goals, in turn
 pub const PALETTE: [&str; 6] = [
     "#8c9a7c", "#7d8b9c", "#b8876c", "#b9a27a", "#9a8a9c", "#7f9a96",
 ];
-/// Days shown in the calendar
-pub const CALENDAR_DAYS: i64 = 7;
+/// Days after today whose recurring tasks are listed among the coming ones
+pub const PREVIEW_DAYS: i64 = 7;
 
 pub struct App {
     pub window: slint::Weak<AppWindow>,
@@ -31,6 +34,10 @@ pub struct App {
     timer: slint::Timer,
     /// IDs of the goals left out of the statistics
     pub hidden: RefCell<HashSet<String>>,
+    /// Days from today to the day shown in the today view
+    pub day: Cell<i32>,
+    /// Months from the current one to the one shown in the calendar navigator
+    pub month: Cell<i32>,
 }
 
 /// What the ticking clock needs between refreshes
@@ -40,11 +47,13 @@ struct Clock {
     focus: Option<String>,
     /// Seconds worked on the focus task without the running entry
     focus_seconds: i64,
-    /// Seconds worked today without the running entry
+    /// Seconds worked on the shown day without the running entry
     worked_seconds: i64,
     /// Start of the running entry of the focus task
     running: Option<NaiveDateTime>,
-    /// Today's time blocks, the running one last
+    /// Whether the today view shows today, the running entry only counts then
+    today: bool,
+    /// Time blocks of the shown day, the running one last
     blocks: Vec<Block>,
 }
 
@@ -109,6 +118,8 @@ impl App {
             update: Update::default(),
             timer: slint::Timer::default(),
             hidden: RefCell::default(),
+            day: Cell::default(),
+            month: Cell::default(),
         });
         APP.with(|cell| {
             if cell.set(app.clone()).is_err() {
@@ -211,12 +222,12 @@ impl App {
         let store = window.global::<Store>();
         let sunday = window.global::<Preferences>().get_week_start() == 1;
         let first = week_start(today, sunday);
-        let calendar_first = calendar_day(today, store.get_calendar_start(), 0);
+        let chosen = today + Duration::days(self.day.get() as i64);
         let shift = store.get_statistics_shift();
 
         let (goal_rows, all_tasks, routine_rows, entry_rows, running) = self.db(|conn| {
             today::prepare(conn, today)?;
-            let from = midnight(statistics::first_day(today, sunday, shift).min(calendar_first));
+            let from = midnight(statistics::first_day(today, sunday, shift).min(chosen));
 
             Ok((
                 goals::list(conn)?,
@@ -311,29 +322,113 @@ impl App {
         store.set_active_goals(goal_rows.iter().filter(|goal| !goal.archived).count() as i32);
         store.set_palette(model(PALETTE.iter().map(|hex| color(hex)).collect()));
 
-        // Today
-        let mut today_tasks: Vec<&Task> = all_tasks
-            .iter()
-            .filter(|task| !task.deleted && task.day == today)
-            .collect();
-        today_tasks.sort_by_key(|task| {
-            (
-                task.completed_at.is_none(),
-                task.completed_at,
-                task.position,
-            )
-        });
+        // Tasks of a day as listed: done ones first, then the open ones from the most important
+        let listed = |day: NaiveDate| {
+            let mut listed: Vec<&Task> = all_tasks
+                .iter()
+                .filter(|task| !task.deleted && task.day == day)
+                .collect();
+            listed.sort_by_key(|task| {
+                (
+                    task.completed_at.is_none(),
+                    task.completed_at,
+                    task.position,
+                )
+            });
+            listed
+        };
+        // Tasks the routines will add on a coming day
+        let previews = |day: NaiveDate| -> Vec<crate::Task> {
+            if day <= today {
+                return Vec::new();
+            }
+            routine_rows
+                .iter()
+                .filter(|routine| routine.weekday == today::weekday(day))
+                .filter(|routine| {
+                    goals
+                        .get(routine.goal_id.as_str())
+                        .is_some_and(|goal| !goal.archived)
+                })
+                .filter(|routine| !task_goals.contains_key(routine.task_id(day).as_str()))
+                .map(|routine| {
+                    let goal = goals[routine.goal_id.as_str()];
+                    crate::Task {
+                        id: routine.task_id(day).into(),
+                        // its earlier days come first
+                        title: routine
+                            .task_title(
+                                open_of_routine(&routine.id)
+                                    + ((day - today).num_days() as i32 - 1) / 7,
+                            )
+                            .into(),
+                        goal_id: goal.id.as_str().into(),
+                        goal: goal.name.as_str().into(),
+                        color: color(&goal.color),
+                        minutes: 0,
+                        recurring: true,
+                        routine_id: routine.id.as_str().into(),
+                        preview: true,
+                        done: false,
+                    }
+                })
+                .collect()
+        };
+
+        // Shown day, today unless another one was chosen
+        let today_tasks = listed(today);
         let current = today_tasks
             .iter()
             .filter(|task| task.completed_at.is_some())
             .count();
-        store.set_tasks(model(today_tasks.iter().map(|task| view(task)).collect()));
-        store.set_current(current as i32);
-        store.set_today(Today {
-            weekday: today::weekday(today) as i32,
-            date: today.day() as i32,
-            month: today.month0() as i32,
-        });
+        let shown_tasks = listed(chosen);
+        let count = shown_tasks.len();
+        let mut tasks: Vec<crate::Task> = shown_tasks.iter().map(|task| view(task)).collect();
+        tasks.extend(previews(chosen));
+        store.set_tasks(model(tasks));
+        store.set_count(count as i32);
+        // past days can't be changed, as if all their tasks were done
+        store.set_current(match chosen.cmp(&today) {
+            std::cmp::Ordering::Less => count,
+            std::cmp::Ordering::Equal => current,
+            std::cmp::Ordering::Greater => shown_tasks
+                .iter()
+                .filter(|task| task.completed_at.is_some())
+                .count(),
+        } as i32);
+        store.set_day(date(today, chosen));
+
+        // Coming days while today is shown, with the recurring tasks of the week ahead
+        let mut coming: BTreeMap<NaiveDate, Vec<&Task>> = BTreeMap::new();
+        for task in all_tasks
+            .iter()
+            .filter(|task| chosen == today && !task.deleted && task.day > today)
+        {
+            coming.entry(task.day).or_default().push(task);
+        }
+        let mut coming: BTreeMap<NaiveDate, Vec<crate::Task>> = coming
+            .into_iter()
+            .map(|(day, mut rows)| {
+                rows.sort_by_key(|task| (task.position, task.id.clone()));
+                (day, rows.iter().map(|task| view(task)).collect())
+            })
+            .collect();
+        for offset in (1..=PREVIEW_DAYS).filter(|_| chosen == today) {
+            let day = today + Duration::days(offset);
+            let previews = previews(day);
+            if !previews.is_empty() {
+                coming.entry(day).or_default().extend(previews);
+            }
+        }
+        store.set_upcoming(model(
+            coming
+                .into_iter()
+                .map(|(day, tasks)| PlannedDay {
+                    day: date(today, day),
+                    tasks: model(tasks),
+                })
+                .collect(),
+        ));
 
         // Focus: the task worked on, or the next one
         let running_task = running.as_ref().and_then(|entry| {
@@ -374,94 +469,52 @@ impl App {
                 color: goal.map(|goal| color(&goal.color)).unwrap_or_default(),
             }
         };
-        let midnight = midnight(today);
-        let todays: Vec<_> = entry_rows
+        // from the shown day's midnight until the next
+        let shown_entries: Vec<_> = entry_rows
             .iter()
-            .filter(|entry| entry.started_at >= midnight)
+            .filter(|entry| {
+                entry.started_at >= midnight(chosen)
+                    && entry.started_at < midnight(chosen + Duration::days(1))
+            })
             .collect();
-        let blocks = todays.iter().map(|entry| block(entry)).collect();
-        let worked_seconds = todays
+        let blocks = shown_entries.iter().map(|entry| block(entry)).collect();
+        // the running entry counts on its own while today is shown
+        let worked_seconds = shown_entries
             .iter()
-            .filter(|entry| entry.ended_at.is_some())
+            .filter(|entry| chosen != today || entry.ended_at.is_some())
             .map(|entry| entry.seconds(now))
             .sum();
 
-        // Calendar: when was worked on past days, what is planned from today on
-        let calendar = (0..CALENDAR_DAYS)
-            .map(|index| {
-                let day = calendar_first + Duration::days(index);
-                let mut day_rows: Vec<Task> = all_tasks
-                    .iter()
-                    .filter(|task| !task.deleted && task.day == day)
-                    .cloned()
-                    .collect();
-                match day > today {
-                    true => day_rows.sort_by_key(|task| (task.position, task.id.clone())),
-                    false => today::sort(&mut day_rows),
-                }
-                let mut day_tasks: Vec<crate::Task> = day_rows.iter().map(view).collect();
-                let count = day_tasks.len() as i32;
-                // routines only add tasks to coming days
-                let upcoming = match day > today {
-                    true => routine_rows.as_slice(),
-                    false => &[],
-                };
-                day_tasks.extend(
-                    upcoming
-                        .iter()
-                        .filter(|routine| routine.weekday == today::weekday(day))
-                        .filter(|routine| {
-                            goals
-                                .get(routine.goal_id.as_str())
-                                .is_some_and(|goal| !goal.archived)
-                        })
-                        .filter(|routine| !task_goals.contains_key(routine.task_id(day).as_str()))
-                        .map(|routine| {
-                            let goal = goals[routine.goal_id.as_str()];
-                            crate::Task {
-                                id: routine.task_id(day).into(),
-                                // its earlier days in the calendar come first
-                                title: routine
-                                    .task_title(
-                                        open_of_routine(&routine.id)
-                                            + ((day - today).num_days() as i32 - 1) / 7,
-                                    )
-                                    .into(),
-                                goal_id: goal.id.as_str().into(),
-                                goal: goal.name.as_str().into(),
-                                color: color(&goal.color),
-                                minutes: 0,
-                                recurring: true,
-                                routine_id: routine.id.as_str().into(),
-                                preview: true,
-                                done: false,
-                            }
-                        }),
-                );
-
-                // from the day's midnight until the next
-                let day_entries: Vec<&Entry> = entry_rows
-                    .iter()
-                    .filter(|entry| {
-                        entry.started_at >= self::midnight(day)
-                            && entry.started_at < self::midnight(day + Duration::days(1))
-                    })
-                    .collect();
-                let day_seconds: i64 = day_entries.iter().map(|entry| entry.seconds(now)).sum();
-
-                CalendarDay {
-                    weekday: today::weekday(day) as i32,
+        // Calendar navigator: the days of a month, in rows of weeks
+        let month = {
+            let months = today.year() * 12 + today.month0() as i32 + self.month.get();
+            NaiveDate::from_ymd_opt(months.div_euclid(12), months.rem_euclid(12) as u32 + 1, 1)
+                .expect("First day of a month exists")
+        };
+        let next_month = month + chrono::Months::new(1);
+        let lead = match sunday {
+            true => month.weekday().num_days_from_sunday(),
+            false => month.weekday().num_days_from_monday(),
+        } as usize;
+        let mut cells = vec![MonthDay::default(); lead];
+        cells.extend(
+            month
+                .iter_days()
+                .take_while(|day| *day < next_month)
+                .map(|day| MonthDay {
                     date: day.day() as i32,
-                    month: day.month0() as i32,
                     offset: (day - today).num_days() as i32,
-                    tasks: model(day_tasks),
-                    count,
-                    blocks: model(day_entries.into_iter().map(block).collect()),
-                    minutes: (day_seconds / 60) as i32,
-                }
-            })
-            .collect();
-        store.set_calendar(model(calendar));
+                    planned: all_tasks
+                        .iter()
+                        .any(|task| !task.deleted && task.day == day),
+                }),
+        );
+        cells.resize(cells.len().div_ceil(7) * 7, MonthDay::default());
+        store.set_navigator(Month {
+            year: month.year(),
+            month: month.month0() as i32,
+            days: model(cells),
+        });
 
         // Recurring tasks
         store.set_routine_week(model(
@@ -518,6 +571,7 @@ impl App {
             focus_seconds,
             worked_seconds,
             running: running_task.and(running.map(|entry| entry.started_at)),
+            today: chosen == today,
             blocks,
         };
         self.tick();
@@ -540,11 +594,15 @@ impl App {
         let hour = hour(local(now));
 
         store.set_elapsed((clock.focus_seconds + running) as i32);
-        store.set_worked(((clock.worked_seconds + running) / 60) as i32);
-        store.set_now(hour);
+        let shown_running = if clock.today { running } else { 0 };
+        store.set_worked(((clock.worked_seconds + shown_running) / 60) as i32);
+        store.set_now(if clock.today { hour } else { -1. });
 
         let mut blocks = clock.blocks.clone();
-        if let Some(block) = blocks.last_mut().filter(|_| clock.running.is_some()) {
+        if let Some(block) = blocks
+            .last_mut()
+            .filter(|_| clock.today && clock.running.is_some())
+        {
             block.end = hour;
         }
         store.set_blocks(model(blocks));
@@ -571,9 +629,14 @@ impl App {
     }
 }
 
-/// Day at `index` of the calendar starting `start` days from today
-pub fn calendar_day(today: NaiveDate, start: i32, index: i64) -> NaiveDate {
-    today + Duration::days(start as i64 + index)
+/// Date of a day as the views show it
+pub fn date(today: NaiveDate, day: NaiveDate) -> Date {
+    Date {
+        weekday: today::weekday(day) as i32,
+        date: day.day() as i32,
+        month: day.month0() as i32,
+        offset: (day - today).num_days() as i32,
+    }
 }
 
 /// Bundled translation of the language preference: 0 system, 1 English, 2 German

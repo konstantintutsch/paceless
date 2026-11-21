@@ -285,6 +285,7 @@ export component TaskRow inherits Rectangle {
     in property <bool> lifted;
     in property <int> drop-side;
     callback clicked;
+    callback double-clicked;
     // Pointer position in the row, and its distance from where the press started
     callback drag-moved(y: length, dy: length);
     callback dropped;
@@ -352,6 +353,9 @@ export component TaskRow inherits Rectangle {
         draggable: root.draggable;
         tapped => {
             root.clicked();
+        }
+        double-clicked => {
+            root.double-clicked();
         }
         drag-moved(x, y, dx, dy) => {
             root.drag-moved(y, dy);

@@ -1,11 +1,11 @@
 //! Changes made in the views
 
-use chrono::{Local, NaiveDate, Utc};
+use chrono::{Datelike, Duration, Local, NaiveDate, Utc};
 use diesel::prelude::*;
 use slint::{ComponentHandle, Model, SharedString, VecModel};
 use std::rc::Rc;
 
-use crate::app::{App, PALETTE, calendar_day, hex};
+use crate::app::{App, PALETTE, date, hex};
 use crate::database::manager::{entries, goals, routines, tasks};
 use crate::models::entries::Entry;
 use crate::models::goals::Goal;
@@ -29,33 +29,33 @@ impl App {
             }};
         }
 
-        on!(on_add, |app, task, top| app
-            .add(&task.title, &task.goal_id, top)
+        on!(on_add, |app, task, offset, top| app
+            .add(&task.title, &task.goal_id, offset, top)
             .into());
-        on!(on_edit, |app, id, title, goal_id| app
-            .edit(&id, &title, &goal_id));
+        on!(on_edit, |app, id, title, goal_id, offset| app
+            .edit(&id, &title, &goal_id, offset));
         on!(on_remove, |app, id| app.remove(&id));
         on!(on_move, |app, from, to| app
             .move_task(from as usize, to as usize));
         on!(on_toggle, |app| app.toggle());
         on!(on_done, |app| app.done());
-        on!(on_calendar_add, |app, day, task| app.calendar_add(
-            day as i64,
-            &task.title,
-            &task.goal_id
-        ));
-        on!(on_calendar_move, |app, from_day, from, to_day, to| app
-            .calendar_move(
-                from_day as i64,
-                from as usize,
-                to_day as i64,
-                to as usize
-            ));
-        on!(on_calendar_turn, |app, by| {
-            let window = app.window();
-            let store = window.global::<Store>();
-            store.set_calendar_start(store.get_calendar_start() + by);
+        on!(on_show_day, |app, offset| {
+            app.day.set(offset);
             app.refresh();
+        });
+        on!(on_navigator_turn, |app, by| {
+            app.month.set(app.month.get() + by);
+            app.refresh();
+        });
+        on!(on_navigator_show, |app, offset| {
+            let today = app.today();
+            let day = today + Duration::days(offset as i64);
+            app.month.set(months(day) - months(today));
+            app.refresh();
+        });
+        on!(on_date, |app, offset| {
+            let today = app.today();
+            date(today, today + Duration::days(offset as i64))
         });
         on!(on_statistics_turn, |app, by| {
             let window = app.window();
@@ -162,14 +162,21 @@ impl App {
         Local::now().date_naive()
     }
 
-    /// Returns the ID of the new task
-    fn add(self: &Rc<Self>, title: &str, goal_id: &str, top: bool) -> String {
+    /// Day `offset` days from today, earlier days can't be changed
+    fn coming(&self, offset: i32) -> Option<NaiveDate> {
         let today = self.today();
-        let task = Task::new(goal_id.to_string(), title.trim().to_string(), today);
+
+        Some(today + Duration::days(offset as i64)).filter(|day| *day >= today)
+    }
+
+    /// Returns the ID of the new task, which goes to today for a past day
+    fn add(self: &Rc<Self>, title: &str, goal_id: &str, offset: i32, top: bool) -> String {
+        let day = self.coming(offset).unwrap_or_else(|| self.today());
+        let task = Task::new(goal_id.to_string(), title.trim().to_string(), day);
         let id = task.id.clone();
 
         self.change(|conn| {
-            let mut open = today::open(conn, today)?;
+            let mut open = today::open(conn, day)?;
             open.insert(if top { 0 } else { open.len() }, task.clone());
             tasks::save(conn, task)?;
             today::renumber(conn, open)
@@ -178,12 +185,24 @@ impl App {
         id
     }
 
-    fn edit(self: &Rc<Self>, id: &str, title: &str, goal_id: &str) {
+    /// An open task moved to another coming day goes to its end
+    fn edit(self: &Rc<Self>, id: &str, title: &str, goal_id: &str, offset: i32) {
+        let day = self.coming(offset);
+
         self.change(|conn| {
             let mut task = tasks::get(conn, id)?;
             task.title = title.trim().to_string();
             task.goal_id = goal_id.to_string();
-            tasks::save(conn, task)
+            let Some(day) = day.filter(|day| *day != task.day && task.completed_at.is_none())
+            else {
+                return tasks::save(conn, task);
+            };
+            let from = task.day;
+            task.day = day;
+            task.position = today::open(conn, day)?.len() as i32;
+            tasks::save(conn, task)?;
+            let left = today::open(conn, from)?;
+            today::renumber(conn, left)
         });
     }
 
@@ -196,12 +215,14 @@ impl App {
         });
     }
 
-    /// Moves a task of today's list, done ones first, so it ends up at `to`
+    /// Moves a task of the shown day's list, done ones first, so it ends up at `to`
     fn move_task(self: &Rc<Self>, from: usize, to: usize) {
-        let today = self.today();
+        let Some(day) = self.coming(self.day.get()) else {
+            return;
+        };
 
         self.change(|conn| {
-            let mut listed = tasks::between(conn, today, today)?;
+            let mut listed = tasks::between(conn, day, day)?;
             today::sort(&mut listed);
             let done = listed
                 .iter()
@@ -251,57 +272,6 @@ impl App {
                 routines::save(conn, routine)?;
             }
             tasks::save(conn, task)
-        });
-    }
-
-    /// Day at `index` of the shown calendar days, only coming days can be changed
-    fn calendar_day(&self, index: i64) -> Option<NaiveDate> {
-        let today = self.today();
-        let start = self.window().global::<Store>().get_calendar_start();
-
-        Some(calendar_day(today, start, index)).filter(|day| *day > today)
-    }
-
-    fn calendar_add(self: &Rc<Self>, day: i64, title: &str, goal_id: &str) {
-        let Some(day) = self.calendar_day(day) else {
-            return;
-        };
-
-        self.change(|conn| {
-            let mut task = Task::new(goal_id.to_string(), title.trim().to_string(), day);
-            task.position = tasks::between(conn, day, day)?.len() as i32;
-            tasks::save(conn, task)
-        });
-    }
-
-    /// Moves a planned task from (day, index) to before (day, index)
-    fn calendar_move(self: &Rc<Self>, from_day: i64, from: usize, to_day: i64, to: usize) {
-        let (Some(from_day), Some(to_day)) =
-            (self.calendar_day(from_day), self.calendar_day(to_day))
-        else {
-            return;
-        };
-
-        self.change(|conn| {
-            let mut source = tasks::between(conn, from_day, from_day)?;
-            if from >= source.len() {
-                return Ok(());
-            }
-            let mut task = source.remove(from);
-            task.day = to_day;
-
-            if from_day == to_day {
-                // the target index counts the moved task when it stays in its day
-                let to = if to > from { to - 1 } else { to };
-                source.insert(to.min(source.len()), task);
-                return today::renumber(conn, source);
-            }
-
-            let mut target = tasks::between(conn, to_day, to_day)?;
-            target.insert(to.min(target.len()), task.clone());
-            tasks::save(conn, task)?;
-            today::renumber(conn, source)?;
-            today::renumber(conn, target)
         });
     }
 
@@ -441,6 +411,11 @@ impl App {
             renumber(conn, target)
         });
     }
+}
+
+/// Months since the start of the era, to count months between days
+fn months(day: NaiveDate) -> i32 {
+    day.year() * 12 + day.month0() as i32
 }
 
 /// Numbers the recurring tasks of a day in their order

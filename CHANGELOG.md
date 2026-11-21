@@ -6,6 +6,20 @@
 
 - The statistics of a year show a heatmap above the bars with a square for every day, in columns of weeks and darker for more time worked. Hovering a square shows its date and time worked
 - Goals at the top of the statistics filter what they count: a click leaves a goal out of the heatmap, the bars, the total and the legend or brings it back. Every goal is shown at first, and the filter lasts until the app closes
+- The today view shows other days: ‹ and › or ← and → go a day back or ahead, T goes back to today, and a click on the date with its calendar icon or C opens a calendar navigator to choose any day of any month, with dots on days that have tasks. Past days show their tasks and time worked and can't be changed; coming days can be reordered, edited and emptied like today
+- Below today's tasks, the tasks of all coming days are listed greyed out by day, with the recurring tasks of the week ahead
+- A double click on a task opens the editor, also on a greyed out task of a coming day
+- New tasks get a day: the quick add bar shows it next to the goal, ↑ and ↓ change it, and a click on it opens the calendar navigator. It starts on the day shown, today for a past one
+- The task editor sets the day of an open task in a calendar next to its fields, moving it to the end of that day's list
+
+### Changed
+
+- Tasks are edited in the same editor as recurring tasks instead of the quick add bar, which only adds tasks now. A preview of a recurring task opens its recurring task
+- The tabs are Today, Focus, Statistics, Plan and Goals, switched with ⌘1 to ⌘5
+
+### Removed
+
+- The calendar view, replaced by the days of the today view
 
 ## [0.9.0] - 2026-11-21
 

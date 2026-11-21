@@ -54,9 +54,6 @@ msgstr "August"
 msgid "Authenticator app"
 msgstr "Authenticator-App"
 
-msgid "Calendar"
-msgstr "Kalender"
-
 msgid "Cancel"
 msgstr "Abbrechen"
 
@@ -65,6 +62,9 @@ msgstr "Passwort ändern"
 
 msgid "Change…"
 msgstr "Ändern…"
+
+msgid "Choose"
+msgstr "Auswählen"
 
 msgid "Close"
 msgstr "Schließen"
@@ -273,14 +273,8 @@ msgstr "Okt"
 msgid "October"
 msgstr "Oktober"
 
-msgid "Open"
-msgstr "Öffnen"
-
 msgid "Nothing planned"
 msgstr "Nichts geplant"
-
-msgid "Back"
-msgstr "Zurück"
 
 msgid "Paceless works fully offline. Sign in to sync between devices."
 msgstr "Paceless funktioniert vollständig offline. Melde dich an, um zwischen Geräten zu synchronisieren."

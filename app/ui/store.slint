@@ -103,28 +103,38 @@ export struct Period {
     year: int,
 }
 
-export struct CalendarDay {
+export struct Date {
+    // Days from Monday
     weekday: int,
     date: int,
     // From January
     month: int,
-    // Days from today, past days and today can't be changed
+    // Days from today, past days can't be changed
     offset: int,
-    // Tasks first, previews of routines after them
-    tasks: [Task],
-    // Tasks without the previews
-    count: int,
-    // When was worked, until today; past days show it instead of their tasks
-    blocks: [Block],
-    // Minutes worked
-    minutes: int,
 }
 
-export struct Today {
-    weekday: int,
+// Coming day with planned tasks
+export struct PlannedDay {
+    day: Date,
+    // Tasks first, previews of routines after them
+    tasks: [Task],
+}
+
+// Day in the calendar navigator, without a date to fill a week
+export struct MonthDay {
     date: int,
+    // Days from today
+    offset: int,
+    // Has tasks
+    planned: bool,
+}
+
+export struct Month {
+    year: int,
     // From January
     month: int,
+    // In rows of weeks from the first day of the week
+    days: [MonthDay],
 }
 
 export global Store {
@@ -133,13 +143,19 @@ export global Store {
     in property <int> active-goals;
     in property <[color]> palette;
 
-    // Today's tasks: done ones first, then the open ones from the most important
+    // Day of the today view, today unless another one was chosen
+    in property <Date> day;
+    // Tasks of the day: done ones first, then the open ones from the most important, on coming days
+    // previews of routines after them
     in property <[Task]> tasks;
-    // Index of the next open task
+    // Tasks without the previews
+    in property <int> count;
+    // Index of the next open task, all tasks of past days count as done
     in property <int> current;
-    in property <Today> today;
-    // Minutes worked today
+    // Minutes worked on the day
     in property <int> worked;
+    // Coming days and their tasks while today is shown, none for other days
+    in property <[PlannedDay]> upcoming;
 
     // The task worked on, or the next one
     in property <Task> focus;
@@ -148,14 +164,13 @@ export global Store {
     // Seconds worked on the focus task
     in property <int> elapsed;
 
+    // Time blocks of the day
     in property <[Block]> blocks;
-    // Hour of the day
+    // Hour of the day, -1 on other days than today
     in property <float> now;
 
-    // Seven days from today, turned a day at a time
-    in property <[CalendarDay]> calendar;
-    // Days from today to the first day shown
-    in property <int> calendar-start;
+    // Month of the calendar navigator
+    in property <Month> navigator;
     // Recurring tasks from the first day of the week
     in property <[Day]> routine-week;
 
@@ -167,26 +182,30 @@ export global Store {
     in property <Period> month;
     in property <Period> year;
 
-    // Inserts a task before the next one or at the end of today's list, returns its ID
-    callback add(Task, bool) -> string;
-    // Index of a task in today's list, -1 for others
+    // Inserts a task before the next one or at the end of the list of the day so many days from
+    // today, today for a past one, returns its ID
+    callback add(Task, int, bool) -> string;
+    // Index of a task in the day's list, -1 for others
     pure callback index-of(string) -> int;
-    callback edit(string, string, string);
+    // (ID; title; goal ID; days from today), an open task moved to another coming day goes to its end
+    callback edit(string, string, string, int);
     callback remove(string);
-    // Moves a task of today's list so it ends up at the second index
+    // Moves a task of the day's list so it ends up at the second index
     callback move(int, int);
+    // Shows the day so many days from today
+    callback show-day(int);
+    // Date of the day so many days from today
+    pure callback date(int) -> Date;
 
     // Starts or pauses working on the focus task
     callback toggle();
     // Completes the focus task
     callback done();
 
-    // Appends a task to a coming day of the calendar
-    callback calendar-add(int, Task);
-    // Moves a planned task from (day, index) to before (day, index)
-    callback calendar-move(int, int, int, int);
-    // Shows the days before or after
-    callback calendar-turn(int);
+    // Shows the months before or after in the calendar navigator
+    callback navigator-turn(int);
+    // Shows the month of the day so many days from today in the calendar navigator
+    callback navigator-show(int);
     // Shows the periods before or after, up to the current ones
     callback statistics-turn(int);
     // Shows or leaves out a goal in the statistics
@@ -228,6 +247,12 @@ export global Names {
 
     public pure function hours(h: float) -> string {
         return @tr("{}h", Math.round(h * 10) / 10);
+    }
+
+    // Today, tomorrow and yesterday by name, other days by their date
+    public pure function day(day: Date) -> string {
+        return day.offset == 0 ? @tr("Today") : day.offset == 1 ? @tr("Tomorrow") : day.offset == -1 ? @tr("Yesterday")
+            : @tr("{0}, {1} {2}", self.weekdays-short[day.weekday], day.date, self.months-short[day.month]);
     }
 
     public pure function duration(minutes: int) -> string {

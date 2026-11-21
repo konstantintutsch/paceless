@@ -1,13 +1,21 @@
 import { Theme } from "theme.slint";
-import { Store, Task, Names, Preferences } from "store.slint";
+import { Store, Task, Date, Names, Preferences } from "store.slint";
 import { Action, TaskRow, Timeline, Scroller } from "components.slint";
+import { Draft } from "editor.slint";
+import { Navigator } from "navigator.slint";
 
-// Ordered task list next to today's timeline.
+// Ordered task list of a day next to its timeline, the tasks of the coming days below it. Today
+// unless another day is chosen.
 export component TodayView inherits FocusScope {
     property <int> selected: Store.current;
+    property <int> offset: Store.day.offset;
+    // Past days can't be changed
+    property <bool> changeable: self.offset >= 0;
+    // The calendar navigator is open to choose a day
+    out property <bool> picking;
 
     // A new task is stored at the bottom and stays highlighted, so it can still go to the top.
-    property <bool> placing;
+    out property <bool> placing;
     property <bool> top;
     property <string> pending;
 
@@ -21,11 +29,38 @@ export component TodayView inherits FocusScope {
     property <length> ghost-x;
     property <length> ghost-y: self.pointer-y - self.absolute-position.y - self.grab-y;
     property <length> ghost-width;
-    property <int> drag-to: Math.max(Store.current, Math.min(Store.tasks.length - 1, self.drag-from + Math.round(self.drag-dy / 60px)));
+    property <int> drag-to: Math.max(Store.current, Math.min(Store.count - 1, self.drag-from + Math.round(self.drag-dy / 60px)));
 
     // Space starts the top task and switches to the focus view.
     callback start-task;
-    callback edit-task(Task);
+    // Opens the editor
+    callback edit-task(Draft);
+
+    changed offset => {
+        self.selected = Store.current;
+    }
+
+    // Shows the day so many days from today
+    public function show(offset: int) {
+        self.placing = false;
+        self.picking = false;
+        Store.show-day(offset);
+        self.focus();
+    }
+
+    // Shows the day before or after
+    public function turn(by: int) {
+        self.show(self.offset + by);
+    }
+
+    public function open-calendar() {
+        self.picking = true;
+    }
+
+    // Selects the task above or below
+    public function step(by: int) {
+        self.selected = Math.max(0, Math.min(Store.tasks.length - 1, self.selected + by));
+    }
 
     public function place(id: string) {
         self.pending = id;
@@ -37,21 +72,47 @@ export component TodayView inherits FocusScope {
     function move-pending(top: bool) {
         let index = Store.index-of(self.pending);
         if (index >= 0) {
-            Store.move(index, top ? Store.current : Store.tasks.length - 1);
+            Store.move(index, top ? Store.current : Store.count - 1);
         }
         self.top = top;
     }
 
+    // Edits the selected task
     function edit() {
-        if (self.selected < Store.tasks.length) {
-            self.edit-task(Store.tasks[self.selected]);
+        if (self.changeable && self.selected < Store.tasks.length) {
+            self.edit-on(Store.tasks[self.selected], Store.day);
+        }
+    }
+
+    // Edits a task of a day, or the recurring task of a preview
+    function edit-on(task: Task, day: Date) {
+        if (task.preview) {
+            let routine = Store.routine(task.routine-id);
+            self.edit-task({
+                id: routine.id,
+                title: routine.title,
+                goal-id: routine.goal-id,
+                recurring: true,
+                weekday: routine.weekday,
+                variants: routine.variants,
+            });
+        } else {
+            self.edit-task({
+                id: task.id,
+                title: task.title,
+                goal-id: task.goal-id,
+                switchable: !task.recurring,
+                offset: day.offset,
+                dated: !task.done,
+                weekday: day.weekday,
+            });
         }
     }
 
     function remove() {
-        if (self.selected < Store.tasks.length) {
+        if (self.changeable && self.selected < Store.count) {
             Store.remove(Store.tasks[self.selected].id);
-            self.selected = Math.max(0, Math.min(self.selected, Store.tasks.length - 1));
+            self.selected = Math.max(0, Math.min(self.selected, Store.count - 2));
         }
     }
 
@@ -91,9 +152,25 @@ export component TodayView inherits FocusScope {
             }
         }
         if (event.text == " ") {
-            if (Store.has-focus) {
+            if (self.offset == 0 && Store.has-focus) {
                 self.start-task();
             }
+            return accept;
+        }
+        if (event.text == Key.LeftArrow) {
+            self.turn(-1);
+            return accept;
+        }
+        if (event.text == Key.RightArrow) {
+            self.turn(1);
+            return accept;
+        }
+        if (event.text == "t" && !event.modifiers.control) {
+            self.show(0);
+            return accept;
+        }
+        if (event.text == "c" && !event.modifiers.control) {
+            self.open-calendar();
             return accept;
         }
         if (event.text == Key.Return) {
@@ -112,18 +189,18 @@ export component TodayView inherits FocusScope {
             return accept;
         }
         if (event.modifiers.alt && event.text == Key.DownArrow) {
-            if (self.selected >= Store.current && self.selected < Store.tasks.length - 1) {
+            if (self.selected >= Store.current && self.selected < Store.count - 1) {
                 Store.move(self.selected, self.selected + 1);
                 self.selected += 1;
             }
             return accept;
         }
         if (event.text == Key.UpArrow) {
-            self.selected = Math.max(0, self.selected - 1);
+            self.step(-1);
             return accept;
         }
         if (event.text == Key.DownArrow) {
-            self.selected = Math.min(Store.tasks.length - 1, self.selected + 1);
+            self.step(1);
             return accept;
         }
         reject
@@ -139,20 +216,78 @@ export component TodayView inherits FocusScope {
 
             HorizontalLayout {
                 padding-bottom: 10px;
+                spacing: 8px;
 
-                Text {
-                    text: @tr("{0}, {1} {2}", Names.weekdays[Store.today.weekday], Store.today.date, Names.months[Store.today.month]);
-                    font-size: Theme.display;
-                    font-weight: Theme.semibold;
-                    color: Theme.text;
+                // Opens the calendar navigator
+                Rectangle {
+                    horizontal-stretch: 0;
+                    border-radius: Theme.radius;
+                    background: date.has-hover || root.picking ? Theme.hover : Theme.clear;
+                    animate background { duration: Theme.fast; }
+
+                    HorizontalLayout {
+                        padding-left: 6px;
+                        padding-right: 8px;
+                        spacing: 8px;
+
+                        Text {
+                            text: @tr("{0}, {1} {2}", Names.weekdays[Store.day.weekday], Store.day.date, Names.months[Store.day.month]);
+                            font-size: Theme.display;
+                            font-weight: Theme.semibold;
+                            color: root.changeable ? Theme.text : Theme.muted;
+                        }
+
+                        VerticalLayout {
+                            alignment: center;
+
+                            Path {
+                                width: 16px;
+                                height: 16px;
+                                viewbox-width: 14;
+                                viewbox-height: 14;
+                                commands: "M 2 3 L 12 3 L 12 13 L 2 13 Z M 2 6 L 12 6 M 4.5 1 L 4.5 4 M 9.5 1 L 9.5 4";
+                                stroke: Theme.muted;
+                                stroke-width: 1.5px;
+                            }
+                        }
+                    }
+
+                    date := TouchArea {
+                        clicked => {
+                            root.open-calendar();
+                        }
+                    }
                 }
 
                 Text {
-                    text: @tr("{} worked", Names.duration(Store.worked));
+                    horizontal-stretch: 1;
+                    text: root.offset > 0 ? Names.day(Store.day) : @tr("{} worked", Names.duration(Store.worked));
                     font-size: Theme.body;
                     color: Theme.muted;
                     horizontal-alignment: right;
                     vertical-alignment: center;
+                }
+
+                VerticalLayout {
+                    alignment: center;
+
+                    Action {
+                        key: "‹";
+                        clicked => {
+                            root.turn(-1);
+                        }
+                    }
+                }
+
+                VerticalLayout {
+                    alignment: center;
+
+                    Action {
+                        key: "›";
+                        clicked => {
+                            root.turn(1);
+                        }
+                    }
                 }
             }
 
@@ -192,15 +327,22 @@ export component TodayView inherits FocusScope {
                             task: task;
                             placing: root.placing && task.id == root.pending;
                             done: i < Store.current;
-                            current: i == Store.current;
+                            current: root.offset == 0 && i == Store.current;
                             selected: i == root.selected && !root.placing && root.drag-from < 0;
-                            draggable: i >= Store.current && !root.placing;
+                            draggable: i >= Store.current && i < Store.count && !root.placing;
+                            // Previews of routines only become tasks on their day
+                            opacity: task.preview ? 0.6 : 1;
                             lifted: i == root.drag-from;
                             drop-side: root.drag-from < 0 || i != root.drag-to || i == root.drag-from ? 0 : i < root.drag-from ? 1 : 2;
                             clicked => {
                                 root.placing = false;
                                 root.selected = i;
                                 root.focus();
+                            }
+                            double-clicked => {
+                                root.placing = false;
+                                root.selected = i;
+                                root.edit();
                             }
                             drag-moved(y, dy) => {
                                 root.pointer-y = row.absolute-position.y + y;
@@ -219,6 +361,36 @@ export component TodayView inherits FocusScope {
                                 root.selected = root.drag-to;
                                 root.drag-from = -1;
                                 root.focus();
+                            }
+                        }
+                    }
+
+                    if Store.tasks.length == 0: Text {
+                        height: 54px;
+                        text: @tr("Nothing planned");
+                        font-size: Theme.body;
+                        color: Theme.muted;
+                        vertical-alignment: center;
+                    }
+
+                    // The coming days, greyed out; a double click edits one of their tasks.
+                    for day in Store.upcoming: VerticalLayout {
+                        padding-top: 18px;
+                        spacing: 6px;
+                        opacity: 0.45;
+
+                        Text {
+                            text: Names.day(day.day);
+                            font-size: Theme.compact;
+                            font-weight: Theme.semibold;
+                            color: Theme.muted;
+                        }
+
+                        for task[j] in day.tasks: TaskRow {
+                            index: j;
+                            task: task;
+                            double-clicked => {
+                                root.edit-on(task, day.day);
                             }
                         }
                     }
@@ -258,7 +430,7 @@ export component TodayView inherits FocusScope {
             if !root.placing: FlexboxLayout {
                 spacing: 4px;
 
-                Action {
+                if root.offset == 0: Action {
                     key: @tr("Space");
                     label: @tr("Start");
                     clicked => {
@@ -268,17 +440,20 @@ export component TodayView inherits FocusScope {
                     }
                 }
 
-                Action {
-                    key: "↑↓";
-                    label: @tr("Select");
+                if root.offset != 0: Action {
+                    key: "t";
+                    label: @tr("Today");
+                    clicked => {
+                        root.show(0);
+                    }
                 }
 
-                Action {
+                if root.changeable: Action {
                     key: "⌥↑↓";
                     label: @tr("Reorder");
                 }
 
-                Action {
+                if root.changeable: Action {
                     return-key: true;
                     label: @tr("Edit");
                     clicked => {
@@ -286,7 +461,7 @@ export component TodayView inherits FocusScope {
                     }
                 }
 
-                Action {
+                if root.changeable: Action {
                     key: "⌘⌫";
                     label: @tr("Delete");
                     clicked => {
@@ -302,6 +477,28 @@ export component TodayView inherits FocusScope {
             to: Preferences.timeline-to;
             blocks: Store.blocks;
             now: Store.now;
+        }
+    }
+
+    if root.picking: Rectangle {
+        TouchArea {
+            clicked => {
+                root.picking = false;
+                root.focus();
+            }
+        }
+
+        Navigator {
+            x: 24px;
+            y: 72px;
+            offset: root.offset;
+            chosen(offset) => {
+                root.show(offset);
+            }
+            close => {
+                root.picking = false;
+                root.focus();
+            }
         }
     }
 

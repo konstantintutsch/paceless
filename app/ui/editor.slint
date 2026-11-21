@@ -1,8 +1,9 @@
 import { Theme } from "theme.slint";
 import { Store, Names } from "store.slint";
 import { GoalDot, Action, Field, Button, Toggle } from "components.slint";
+import { Navigator } from "navigator.slint";
 
-// What the editor edits: a task of a calendar day or a recurring task
+// What the editor edits: a task or a recurring task
 export struct Draft {
     // ID of the task or the recurring task, empty for a new one
     id: string,
@@ -11,8 +12,10 @@ export struct Draft {
     recurring: bool,
     // Whether recurring can be switched on and off
     switchable: bool,
-    // Calendar day of a task
-    day: int,
+    // Day of a task, days from today
+    offset: int,
+    // Whether the task can move to another day
+    dated: bool,
     // Day of a recurring task, from Monday
     weekday: int,
     variants: [string],
@@ -80,16 +83,20 @@ export component Label inherits VerticalLayout {
     }
 }
 
-// Form of a task of the calendar or of a recurring task: its title and goal, and once recurring
-// its day and the variants used in turn.
+// Form of a task or of a recurring task: its title and goal, the day of a task, and once recurring
+// its weekday and the variants used in turn.
 export component TaskEditor inherits FocusScope {
     in property <Draft> draft;
+    // Shows the calendar for the day of a task next to the fields
+    out property <bool> wide: self.draft.dated && !self.recurring;
     callback close;
 
     property <string> title;
     property <int> goal;
     property <bool> recurring;
     property <int> weekday;
+    // Days from today of a task
+    property <int> offset;
     // A variant was added, its field takes the focus
     property <bool> adding;
     property <bool> valid: self.title != "" && Store.active-goals > 0;
@@ -108,14 +115,14 @@ export component TaskEditor inherits FocusScope {
                 Store.remove(self.draft.id);
             }
         } else if (self.draft.id == "") {
-            Store.calendar-add(self.draft.day, {
+            Store.add({
                 title: self.title,
                 goal-id: goal.id,
                 goal: goal.name,
                 color: goal.color,
-            });
+            }, self.offset, false);
         } else {
-            Store.edit(self.draft.id, self.title, goal.id);
+            Store.edit(self.draft.id, self.title, goal.id, self.offset);
         }
         self.close();
     }
@@ -134,6 +141,7 @@ export component TaskEditor inherits FocusScope {
         self.goal = Math.max(0, Store.goal-index(self.draft.goal-id));
         self.recurring = self.draft.recurring;
         self.weekday = self.draft.weekday;
+        self.offset = self.draft.offset;
         Store.routine-draft(self.draft.variants);
         title-field.focus-text();
     }
@@ -174,73 +182,170 @@ export component TaskEditor inherits FocusScope {
                 color: Theme.text;
             }
 
-            VerticalLayout {
-                spacing: 10px;
+            // The day of a task in its own column, next to the fields
+            HorizontalLayout {
+                spacing: 28px;
 
-                Label {
-                    text: @tr("Title");
-                }
-
-                title-field := Field {
-                    text <=> root.title;
-                    placeholder: @tr("e.g. Quality");
-                    accepted => {
-                        root.save();
-                    }
-                }
-            }
-
-            VerticalLayout {
-                spacing: 10px;
-
-                Label {
-                    text: @tr("Goal");
-                }
-
-                HorizontalLayout {
+                VerticalLayout {
+                    horizontal-stretch: 1;
                     alignment: start;
+                    spacing: 22px;
 
-                    // Archived goals come last and are left out.
-                    for goal[i] in Store.goals: HorizontalLayout {
-                        padding-right: i < Store.active-goals - 1 ? 6px : 0;
+                    VerticalLayout {
+                        spacing: 10px;
 
-                        if i < Store.active-goals: Choice {
-                            text: goal.name;
-                            dot: goal.color;
-                            chosen: i == root.goal;
-                            clicked => {
-                                root.goal = i;
+                        Label {
+                            text: @tr("Title");
+                        }
+
+                        title-field := Field {
+                            text <=> root.title;
+                            placeholder: @tr("e.g. Quality");
+                            accepted => {
+                                root.save();
+                            }
+                        }
+                    }
+
+                    VerticalLayout {
+                        spacing: 10px;
+
+                        Label {
+                            text: @tr("Goal");
+                        }
+
+                        HorizontalLayout {
+                            alignment: start;
+
+                            // Archived goals come last and are left out.
+                            for goal[i] in Store.goals: HorizontalLayout {
+                                padding-right: i < Store.active-goals - 1 ? 6px : 0;
+
+                                if i < Store.active-goals: Choice {
+                                    text: goal.name;
+                                    dot: goal.color;
+                                    chosen: i == root.goal;
+                                    clicked => {
+                                        root.goal = i;
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    if root.draft.switchable: HorizontalLayout {
+                        spacing: 16px;
+
+                        Label {
+                            horizontal-stretch: 1;
+                            text: @tr("Recurring");
+                            detail: @tr("Every week on its day");
+                        }
+
+                        VerticalLayout {
+                            alignment: center;
+
+                            Toggle {
+                                on: root.recurring;
+                                toggled => {
+                                    root.recurring = !root.recurring;
+                                }
+                            }
+                        }
+                    }
+
+                    if root.recurring: VerticalLayout {
+                        spacing: 22px;
+
+                        VerticalLayout {
+                            spacing: 10px;
+
+                            Label {
+                                text: @tr("Day");
+                            }
+
+                            HorizontalLayout {
+                                spacing: 6px;
+
+                                for day in Store.routine-week: Choice {
+                                    horizontal-stretch: 1;
+                                    text: Names.weekdays-short[day.weekday];
+                                    chosen: day.weekday == root.weekday;
+                                    clicked => {
+                                        root.weekday = day.weekday;
+                                    }
+                                }
+                            }
+                        }
+
+                        VerticalLayout {
+                            spacing: 10px;
+
+                            Label {
+                                text: @tr("Variants");
+                                detail: @tr("Used in turn, one each week, e.g. LT2 and VO2max. Without variants, the task stays the same.");
+                            }
+
+                            for variant[i] in Store.routine-variants: HorizontalLayout {
+                                spacing: 10px;
+
+                                Text {
+                                    width: 20px;
+                                    text: i + 1;
+                                    font-size: Theme.compact;
+                                    color: Theme.muted;
+                                    horizontal-alignment: right;
+                                    vertical-alignment: center;
+                                }
+
+                                Field {
+                                    horizontal-stretch: 1;
+                                    text: variant;
+                                    placeholder: @tr("Variant");
+                                    init => {
+                                        if (root.adding) {
+                                            root.adding = false;
+                                            self.focus-text();
+                                        }
+                                    }
+                                    changed text => {
+                                        Store.routine-variant-set(i, self.text);
+                                    }
+                                    accepted => {
+                                        root.save();
+                                    }
+                                }
+
+                                VerticalLayout {
+                                    alignment: center;
+
+                                    Action {
+                                        key: "×";
+                                        clicked => {
+                                            Store.routine-variant-remove(i);
+                                        }
+                                    }
+                                }
+                            }
+
+                            HorizontalLayout {
+                                alignment: start;
+
+                                Action {
+                                    key: "+";
+                                    label: @tr("Add variant");
+                                    clicked => {
+                                        root.adding = true;
+                                        Store.routine-variant-add();
+                                    }
+                                }
                             }
                         }
                     }
                 }
-            }
 
-            if root.draft.switchable: HorizontalLayout {
-                spacing: 16px;
-
-                Label {
-                    horizontal-stretch: 1;
-                    text: @tr("Recurring");
-                    detail: @tr("Every week on its day");
-                }
-
-                VerticalLayout {
-                    alignment: center;
-
-                    Toggle {
-                        on: root.recurring;
-                        toggled => {
-                            root.recurring = !root.recurring;
-                        }
-                    }
-                }
-            }
-
-            if root.recurring: VerticalLayout {
-                spacing: 22px;
-
-                VerticalLayout {
+                if root.wide: VerticalLayout {
+                    alignment: start;
                     spacing: 10px;
 
                     Label {
@@ -248,79 +353,12 @@ export component TaskEditor inherits FocusScope {
                     }
 
                     HorizontalLayout {
-                        spacing: 6px;
-
-                        for day in Store.routine-week: Choice {
-                            horizontal-stretch: 1;
-                            text: Names.weekdays-short[day.weekday];
-                            chosen: day.weekday == root.weekday;
-                            clicked => {
-                                root.weekday = day.weekday;
-                            }
-                        }
-                    }
-                }
-
-                VerticalLayout {
-                    spacing: 10px;
-
-                    Label {
-                        text: @tr("Variants");
-                        detail: @tr("Used in turn, one each week, e.g. LT2 and VO2max. Without variants, the task stays the same.");
-                    }
-
-                    for variant[i] in Store.routine-variants: HorizontalLayout {
-                        spacing: 10px;
-
-                        Text {
-                            width: 20px;
-                            text: i + 1;
-                            font-size: Theme.compact;
-                            color: Theme.muted;
-                            horizontal-alignment: right;
-                            vertical-alignment: center;
-                        }
-
-                        Field {
-                            horizontal-stretch: 1;
-                            text: variant;
-                            placeholder: @tr("Variant");
-                            init => {
-                                if (root.adding) {
-                                    root.adding = false;
-                                    self.focus-text();
-                                }
-                            }
-                            changed text => {
-                                Store.routine-variant-set(i, self.text);
-                            }
-                            accepted => {
-                                root.save();
-                            }
-                        }
-
-                        VerticalLayout {
-                            alignment: center;
-
-                            Action {
-                                key: "×";
-                                clicked => {
-                                    Store.routine-variant-remove(i);
-                                }
-                            }
-                        }
-                    }
-
-                    HorizontalLayout {
                         alignment: start;
 
-                        Action {
-                            key: "+";
-                            label: @tr("Add variant");
-                            clicked => {
-                                root.adding = true;
-                                Store.routine-variant-add();
-                            }
+                        Navigator {
+                            offset <=> root.offset;
+                            earliest: 0;
+                            embedded: true;
                         }
                     }
                 }

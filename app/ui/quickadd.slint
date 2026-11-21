@@ -1,22 +1,50 @@
 import { Theme } from "theme.slint";
-import { Store, Task } from "store.slint";
+import { Store, Task, Names } from "store.slint";
 import { GoalDot } from "components.slint";
+import { Navigator } from "navigator.slint";
 
-// Floating bar to add a task from anywhere, or to edit one. Tab cycles the active goals.
+// Pill in the bar that changes what it shows when clicked
+component Pill inherits Rectangle {
+    callback clicked;
+
+    border-radius: Theme.radius;
+    background: touch.has-hover ? Theme.hover : Theme.background;
+    animate background { duration: Theme.fast; }
+
+    HorizontalLayout {
+        padding-left: 12px;
+        padding-right: 12px;
+        padding-top: 8px;
+        padding-bottom: 8px;
+        spacing: 8px;
+
+        @children
+    }
+
+    touch := TouchArea {
+        clicked => {
+            root.clicked();
+        }
+    }
+}
+
+// Floating bar to add a task from anywhere. Tab cycles the active goals, the up and down arrows
+// change the day.
 export component QuickAdd inherits FocusScope {
-    // Task to edit, a new one without ID
-    in property <Task> task;
+    // Day of the new task, days from today
+    in-out property <int> offset;
     callback close;
-    callback submit(Task);
+    // The task and its day
+    callback submit(Task, int);
     property <int> goal: 0;
+    // The calendar navigator is open to choose the day
+    property <bool> picking;
 
     function next-goal() {
         self.goal = Math.mod(self.goal + 1, Store.active-goals);
     }
 
     init => {
-        input.text = self.task.title;
-        self.goal = Math.max(0, Store.goal-index(self.task.goal-id));
         input.focus();
     }
 
@@ -32,76 +60,106 @@ export component QuickAdd inherits FocusScope {
         reject
     }
 
-    height: 60px;
+    // The field would move its cursor with the arrows, the navigator chooses the day with them.
+    capture-key-pressed(event) => {
+        if (self.picking) {
+            return reject;
+        }
+        if (event.text == Key.UpArrow) {
+            self.offset = Math.max(0, self.offset - 1);
+            return accept;
+        }
+        if (event.text == Key.DownArrow) {
+            self.offset += 1;
+            return accept;
+        }
+        reject
+    }
 
-    Rectangle {
-        border-radius: 12px;
-        border-width: 1px;
-        border-color: Theme.border;
-        background: Theme.surface;
-        drop-shadow-blur: 32px;
-        drop-shadow-offset-y: 10px;
-        drop-shadow-color: #00000028;
+    VerticalLayout {
+        spacing: 8px;
 
-        HorizontalLayout {
-            padding-left: 20px;
-            padding-right: 10px;
-            spacing: 14px;
+        Rectangle {
+            height: 60px;
+            border-radius: 12px;
+            border-width: 1px;
+            border-color: Theme.border;
+            background: Theme.surface;
+            drop-shadow-blur: 32px;
+            drop-shadow-offset-y: 10px;
+            drop-shadow-color: #00000028;
 
-            Text {
-                text: "+";
-                font-size: Theme.heading;
-                color: Theme.muted;
-                vertical-alignment: center;
-            }
+            HorizontalLayout {
+                padding-left: 20px;
+                padding-right: 10px;
+                spacing: 14px;
 
-            Rectangle {
-                horizontal-stretch: 1;
-
-                input := TextInput {
-                    font-size: Theme.title;
-                    color: Theme.text;
+                Text {
+                    text: "+";
+                    font-size: Theme.heading;
+                    color: Theme.muted;
                     vertical-alignment: center;
-                    accepted => {
-                        if (self.text == "") {
-                            root.close();
-                        } else {
-                            root.submit({
-                                id: root.task.id,
-                                title: self.text,
-                                goal-id: Store.goals[root.goal].id,
-                                goal: Store.goals[root.goal].name,
-                                color: Store.goals[root.goal].color,
-                            });
+                }
+
+                Rectangle {
+                    horizontal-stretch: 1;
+
+                    input := TextInput {
+                        font-size: Theme.title;
+                        color: Theme.text;
+                        vertical-alignment: center;
+                        accepted => {
+                            if (self.text == "") {
+                                root.close();
+                            } else {
+                                root.submit({
+                                    title: self.text,
+                                    goal-id: Store.goals[root.goal].id,
+                                    goal: Store.goals[root.goal].name,
+                                    color: Store.goals[root.goal].color,
+                                }, root.offset);
+                            }
+                        }
+                    }
+
+                    Text {
+                        x: 0;
+                        visible: input.text == "";
+                        text: @tr("New task");
+                        font-size: Theme.title;
+                        color: Theme.muted;
+                        vertical-alignment: center;
+                    }
+                }
+
+                VerticalLayout {
+                    horizontal-stretch: 0;
+                    alignment: center;
+
+                    Pill {
+                        clicked => {
+                            root.picking = !root.picking;
+                            if (!root.picking) {
+                                input.focus();
+                            }
+                        }
+
+                        Text {
+                            text: Names.day(Store.date(root.offset));
+                            font-size: Theme.body;
+                            color: root.offset == 0 ? Theme.muted : Theme.text;
                         }
                     }
                 }
 
-                Text {
-                    x: 0;
-                    visible: input.text == "";
-                    text: @tr("New task");
-                    font-size: Theme.title;
-                    color: Theme.muted;
-                    vertical-alignment: center;
-                }
-            }
+                VerticalLayout {
+                    horizontal-stretch: 0;
+                    alignment: center;
 
-            VerticalLayout {
-                horizontal-stretch: 0;
-                alignment: center;
-
-                Rectangle {
-                    border-radius: Theme.radius;
-                    background: touch.has-hover ? Theme.hover : Theme.background;
-                    animate background { duration: Theme.fast; }
-
-                    HorizontalLayout {
-                        padding-left: 12px;
-                        padding-right: 12px;
-                        padding-top: 8px;
-                        padding-bottom: 8px;
-                        spacing: 8px;
+                    Pill {
+                        clicked => {
+                            root.next-goal();
+                        }
 
                         GoalDot {
                             color: Store.goals[root.goal].color;
@@ -113,12 +171,24 @@ export component QuickAdd inherits FocusScope {
                             color: Theme.text;
                         }
                     }
+                }
+            }
+        }
 
-                    touch := TouchArea {
-                        clicked => {
-                            root.next-goal();
-                        }
-                    }
+        if root.picking: HorizontalLayout {
+            alignment: end;
+
+            Navigator {
+                offset: root.offset;
+                earliest: 0;
+                chosen(offset) => {
+                    root.offset = offset;
+                    root.picking = false;
+                    input.focus();
+                }
+                close => {
+                    root.picking = false;
+                    input.focus();
                 }
             }
         }

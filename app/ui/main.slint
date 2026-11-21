@@ -3,14 +3,13 @@ import { Theme } from "theme.slint";
 import { Tabs } from "components.slint";
 import { FocusView } from "focus.slint";
 import { TodayView } from "today.slint";
-import { CalendarView } from "calendar.slint";
 import { PlanView } from "plan.slint";
 import { TaskEditor, Draft } from "editor.slint";
 import { StatisticsView } from "statistics.slint";
 import { GoalsView } from "goals.slint";
 import { GoalEditor } from "goal.slint";
 import { SettingsPopup } from "settings.slint";
-import { Store, Preferences, Account, Names, About, Updater, Task, Goal } from "store.slint";
+import { Store, Preferences, Account, Names, About, Updater, Goal } from "store.slint";
 
 export { Store, Preferences, Account, Names, About, Updater }
 import { QuickAdd } from "quickadd.slint";
@@ -57,8 +56,6 @@ export component AppWindow inherits Window {
     property <bool> settings: false;
     property <int> settings-page: 0;
     property <bool> adding: false;
-    // Task edited in the quick add bar, a new one without ID
-    property <Task> editing;
     // Task or recurring task in the editor
     property <bool> drafting: false;
     property <Draft> draft;
@@ -80,12 +77,10 @@ export component AppWindow inherits Window {
         if (root.tab == 0) {
             today-view.focus();
         } else if (root.tab == 1) {
-            calendar-view.focus();
-        } else if (root.tab == 2) {
             focus-view.focus();
-        } else if (root.tab == 3) {
+        } else if (root.tab == 2) {
             statistics-view.focus();
-        } else if (root.tab == 4) {
+        } else if (root.tab == 3) {
             plan-view.focus();
         } else {
             goals-view.focus();
@@ -94,7 +89,7 @@ export component AppWindow inherits Window {
 
     // A task needs a goal, without one the goals tab asks for it first.
     function need-goal() {
-        root.tab = 5;
+        root.tab = 4;
         goals-view.new-goal();
     }
 
@@ -103,7 +98,6 @@ export component AppWindow inherits Window {
             root.need-goal();
             return;
         }
-        root.editing = { };
         root.adding = true;
     }
 
@@ -114,19 +108,19 @@ export component AppWindow inherits Window {
     // The tabs are hidden while working, so a running entry, e.g. one left from the last launch, opens the focus view.
     changed working => {
         if (root.working) {
-            root.tab = 2;
+            root.tab = 1;
         }
     }
 
     init => {
         root.apply-theme();
         if (root.working) {
-            root.tab = 2;
+            root.tab = 1;
         }
         root.focus-tab();
     }
 
-    // ⌘1 to ⌘6 switch tabs, ⌘, opens settings, ⌘N adds a task from anywhere.
+    // ⌘1 to ⌘5 switch tabs, ⌘, opens settings, ⌘N adds a task from anywhere.
     FocusScope {
         key-pressed(event) => {
             if (!event.modifiers.control) {
@@ -163,10 +157,6 @@ export component AppWindow inherits Window {
                 root.tab = 4;
                 return accept;
             }
-            if (event.text == "6") {
-                root.tab = 5;
-                return accept;
-            }
             reject
         }
 
@@ -182,7 +172,7 @@ export component AppWindow inherits Window {
                     x: (parent.width - self.width) / 2;
                     width: self.preferred-width;
                     y: (parent.height - self.height) / 2;
-                    items: [@tr("Today"), @tr("Calendar"), @tr("Focus"), @tr("Statistics"), @tr("Plan"), @tr("Goals")];
+                    items: [@tr("Today"), @tr("Focus"), @tr("Statistics"), @tr("Plan"), @tr("Goals")];
                     current <=> root.tab;
                 }
 
@@ -248,14 +238,15 @@ export component AppWindow inherits Window {
                 vertical-stretch: 1;
 
                 focus-view := FocusView {
-                    visible: root.tab == 2;
-                    opacity: root.tab == 2 ? 1 : 0;
+                    visible: root.tab == 1;
+                    opacity: root.tab == 1 ? 1 : 0;
                     animate opacity { duration: Theme.slow; easing: ease-out; }
                     add-task => {
                         root.add-task();
                     }
-                    // Back to the list, to see what is next
+                    // Back to today's list, to see what is next
                     finished => {
+                        Store.show-day(0);
                         root.tab = 0;
                     }
                 }
@@ -266,20 +257,7 @@ export component AppWindow inherits Window {
                     animate opacity { duration: Theme.slow; easing: ease-out; }
                     start-task => {
                         Store.toggle();
-                        root.tab = 2;
-                    }
-                    edit-task(task) => {
-                        root.editing = task;
-                        root.adding = true;
-                    }
-                }
-
-                calendar-view := CalendarView {
-                    visible: root.tab == 1;
-                    opacity: root.tab == 1 ? 1 : 0;
-                    animate opacity { duration: Theme.slow; easing: ease-out; }
-                    need-goal => {
-                        root.need-goal();
+                        root.tab = 1;
                     }
                     edit-task(draft) => {
                         root.draft = draft;
@@ -288,14 +266,14 @@ export component AppWindow inherits Window {
                 }
 
                 statistics-view := StatisticsView {
-                    visible: root.tab == 3;
-                    opacity: root.tab == 3 ? 1 : 0;
+                    visible: root.tab == 2;
+                    opacity: root.tab == 2 ? 1 : 0;
                     animate opacity { duration: Theme.slow; easing: ease-out; }
                 }
 
                 plan-view := PlanView {
-                    visible: root.tab == 4;
-                    opacity: root.tab == 4 ? 1 : 0;
+                    visible: root.tab == 3;
+                    opacity: root.tab == 3 ? 1 : 0;
                     animate opacity { duration: Theme.slow; easing: ease-out; }
                     need-goal => {
                         root.need-goal();
@@ -307,8 +285,8 @@ export component AppWindow inherits Window {
                 }
 
                 goals-view := GoalsView {
-                    visible: root.tab == 5;
-                    opacity: root.tab == 5 ? 1 : 0;
+                    visible: root.tab == 4;
+                    opacity: root.tab == 4 ? 1 : 0;
                     animate opacity { duration: Theme.slow; easing: ease-out; }
                     edit-goal(goal) => {
                         root.goal = goal;
@@ -340,23 +318,22 @@ export component AppWindow inherits Window {
             width: Math.min(parent.width - 64px, 600px);
             opacity: adding-layer.shown ? 1 : 0;
             animate y, opacity { duration: Theme.slow; easing: ease-out; }
-            task: root.editing;
+            // The day shown, unless it has passed
+            offset: Math.max(0, Store.day.offset);
             close => {
                 root.adding = false;
                 root.focus-tab();
             }
-            // While working, the task goes to the bottom without leaving the focus view.
-            submit(task) => {
+            // While working, the task goes to the bottom of its day without leaving the focus view.
+            submit(task, offset) => {
                 root.adding = false;
-                if (task.id != "") {
-                    Store.edit(task.id, task.title, task.goal-id);
-                    root.focus-tab();
-                } else if (root.working) {
-                    Store.add(task, false);
+                if (root.working) {
+                    Store.add(task, offset, false);
                     root.focus-tab();
                 } else {
                     root.tab = 0;
-                    today-view.place(Store.add(task, false));
+                    Store.show-day(offset);
+                    today-view.place(Store.add(task, offset, false));
                 }
             }
         }
@@ -385,7 +362,7 @@ export component AppWindow inherits Window {
             y: (parent.height - self.height) / 2 + (drafting-layer.shown ? 0 : 8px);
             opacity: drafting-layer.shown ? 1 : 0;
             animate y, opacity { duration: Theme.slow; easing: ease-out; }
-            width: Math.min(parent.width - 64px, 560px);
+            width: Math.min(parent.width - 64px, self.wide ? 880px : 560px);
             height: self.preferred-height;
             draft: root.draft;
             close => {
