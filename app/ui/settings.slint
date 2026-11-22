@@ -755,6 +755,39 @@ component AboutInfo inherits VerticalLayout {
 
     Section {
         Row {
+            label: @tr("Website");
+            detail: @tr("Features and downloads");
+
+            Button {
+                text: "paceless.one";
+                external: true;
+                clicked => {
+                    Platform.open-url("https://paceless.one");
+                }
+            }
+        }
+
+        Row {
+            label: @tr("Privacy policy");
+            detail: @tr("Which data Paceless processes");
+            last: true;
+
+            Button {
+                text: "paceless.one/privacy";
+                external: true;
+                clicked => {
+                    Platform.open-url("https://paceless.one/privacy/");
+                }
+            }
+        }
+    }
+
+    Rectangle {
+        height: 14px;
+    }
+
+    Section {
+        Row {
             label: @tr("Feedback");
             detail: root.thanked ? @tr("Thank you for your feedback!") : @tr("Ideas, problems or praise");
             last: true;

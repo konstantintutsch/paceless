@@ -630,6 +630,8 @@ export component Field inherits Rectangle {
 export component Button inherits Rectangle {
     in property <string> text;
     in property <bool> primary;
+    // Opens a page outside the app, marked by an arrow after the text
+    in property <bool> external;
     callback clicked;
 
     height: 40px;
@@ -642,6 +644,7 @@ export component Button inherits Rectangle {
     HorizontalLayout {
         padding-left: 18px;
         padding-right: 18px;
+        spacing: 6px;
 
         Text {
             text: root.text;
@@ -650,6 +653,20 @@ export component Button inherits Rectangle {
             color: root.primary ? Theme.background : Theme.text;
             horizontal-alignment: center;
             vertical-alignment: center;
+        }
+
+        if root.external: VerticalLayout {
+            alignment: center;
+
+            Path {
+                width: 10px;
+                height: 10px;
+                viewbox-width: 14;
+                viewbox-height: 14;
+                commands: "M 2 12 L 12 2 M 4 2 L 12 2 L 12 10";
+                stroke: root.primary ? Theme.background : Theme.muted;
+                stroke-width: 1.5px;
+            }
         }
     }
 

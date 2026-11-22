@@ -156,6 +156,9 @@ msgstr "Gib den Code aus der E-Mail ein, um dein Konto zu erstellen."
 msgid "Every week on its day"
 msgstr "Jede Woche an ihrem Tag"
 
+msgid "Features and downloads"
+msgstr "Funktionen und Downloads"
+
 msgid "Feb"
 msgstr "Feb"
 
@@ -372,6 +375,9 @@ msgstr "Vorherige wiederkehrende Aufgabe"
 msgid "Previous Task"
 msgstr "Vorherige Aufgabe"
 
+msgid "Privacy policy"
+msgstr "Datenschutzerklärung"
+
 msgid "Range shown next to today's list"
 msgstr "Zeitraum neben der Tagesliste"
 
@@ -564,6 +570,9 @@ msgstr "Darstellung"
 msgid "What the task involves or what to keep in mind"
 msgstr "Worum es bei der Aufgabe geht oder woran du denken willst"
 
+msgid "Which data Paceless processes"
+msgstr "Welche Daten Paceless verarbeitet"
+
 msgid "Why the goal matters or what it aims for"
 msgstr "Warum das Ziel wichtig ist oder worauf es hinarbeitet"
 
@@ -611,6 +620,9 @@ msgstr "Woche beginnt am"
 
 msgid "Weekly"
 msgstr "Wöchentlich"
+
+msgid "Website"
+msgstr "Website"
 
 msgid "Wrong code."
 msgstr "Falscher Code."
