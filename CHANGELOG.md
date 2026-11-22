@@ -20,6 +20,10 @@
 - The tabs are Today, Focus, Statistics, Plan and Goals, switched with ⌘1 to ⌘5
 - The shortcuts below today's list leave out selecting, which the Go menu shows, and show T to go back to today on other days
 
+### Fixed
+
+- A device signed in to an account moves unfinished tasks of earlier days to today only after it has synced on that day, so tasks completed on another device since its last sync are no longer opened again and added to today
+
 ### Removed
 
 - The calendar view, replaced by the days of the today view

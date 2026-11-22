@@ -1,7 +1,7 @@
 //! Client of the sync server. Requests run one after another on a worker, so a rotated refresh
 //! token is never used twice.
 
-use chrono::{DateTime, Utc};
+use chrono::{DateTime, Local, NaiveDate, Utc};
 use serde::Serialize;
 use serde::de::DeserializeOwned;
 use shared::auth::{RefreshRequest, Tokens};
@@ -243,6 +243,8 @@ pub struct Sync {
     running: Cell<bool>,
     /// Another sync was asked for while one was running
     again: Cell<bool>,
+    /// Day the last finished sync started on
+    day: Cell<Option<NaiveDate>>,
     soon: slint::Timer,
     interval: slint::Timer,
 }
@@ -326,6 +328,7 @@ impl Sync {
         }
         app.window().global::<Account>().set_state(1);
 
+        let day = Local::now().date_naive();
         let cursor = app.preference(CURSOR_KEY).map_or(0, |cursor| {
             cursor.parse().expect("Stored cursor is a number")
         });
@@ -353,6 +356,7 @@ impl Sync {
 
             move |app: &Rc<App>| {
                 app.sync.running.set(false);
+                let settled = app.sync.day.replace(Some(day)) < Some(day);
                 let window = app.window();
                 let account = window.global::<Account>();
 
@@ -384,6 +388,10 @@ impl Sync {
                     Err(error) => {
                         eprintln!("Sync failed: {error:?}");
                         account.set_state(3);
+                        // offline, the day is prepared with what this device has
+                        if settled {
+                            app.refresh();
+                        }
                     }
                 }
 
@@ -392,6 +400,12 @@ impl Sync {
                 }
             }
         });
+    }
+
+    /// Whether today's tasks may be prepared. A signed-in device first pulls the changes of
+    /// other devices, or it moves tasks completed elsewhere to today and its newer rows win.
+    pub fn pulled(&self, app: &App, today: NaiveDate) -> bool {
+        app.preference(REFRESH_TOKEN_KEY).is_none() || self.day.get() >= Some(today)
     }
 
     /// Updates the time since the last sync

@@ -224,9 +224,12 @@ impl App {
         let first = week_start(today, sunday);
         let chosen = today + Duration::days(self.day.get() as i64);
         let shift = store.get_statistics_shift();
+        let pulled = self.sync.pulled(self, today);
 
         let (goal_rows, all_tasks, routine_rows, entry_rows, running) = self.db(|conn| {
-            today::prepare(conn, today)?;
+            if pulled {
+                today::prepare(conn, today)?;
+            }
             let from = midnight(statistics::first_day(today, sunday, shift).min(chosen));
 
             Ok((
