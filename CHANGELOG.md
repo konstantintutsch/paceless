@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.11.0] - 2026-11-22
+
 ### Added
 
 - Option + Return in the bar for a new task goes to a line below the title for its description, where Option + Return starts a new line and Return adds the task. The bar grows with the description, which shows "Description" until something is entered. Backspace in an empty description goes back to the title
