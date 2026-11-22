@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <!-- The icon of the Mac app without its margin and shadow, the device rounds or masks the square.
+       The steps stay within the circle of 80 % in the middle that a maskable icon keeps. -->
+  <defs>
+    <linearGradient id="background" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#f9f8f5"/>
+      <stop offset="1" stop-color="#e7e4de"/>
+    </linearGradient>
+    <linearGradient id="steps" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3d3b38"/>
+      <stop offset="1" stop-color="#292826"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="1024" height="1024" fill="url(#background)"/>
+
+  <!-- Three small steps towards a large goal -->
+  <path fill="url(#steps)" d="
+    M 290 734
+    L 290 590 Q 290 574 306 574
+    L 418 574 Q 434 574 434 558
+    L 434 446 Q 434 430 450 430
+    L 562 430 Q 578 430 578 414
+    L 578 302 Q 578 286 594 286
+    L 718 286 Q 734 286 734 302
+    L 734 718 Q 734 734 718 734
+    Z"/>
+
+  <!-- The next step -->
+  <circle cx="362" cy="510" r="40" fill="#292826"/>
+</svg>

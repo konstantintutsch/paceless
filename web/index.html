@@ -6,6 +6,14 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1" />
     <title>Paceless</title>
     <link data-trunk rel="icon" href="../app/bundle/icon.svg" />
+    <!-- Installs the page as an app, Trunk.toml renders the icons it names -->
+    <link rel="manifest" href="manifest.webmanifest" />
+    <link data-trunk rel="copy-file" href="manifest.webmanifest" />
+    <link data-trunk rel="copy-file" href="service-worker.js" />
+    <!-- iOS rounds the corners itself and takes neither the manifest's icons nor transparency -->
+    <link rel="apple-touch-icon" href="apple-touch-icon.png" />
+    <meta name="theme-color" content="#f4f3f0" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#1c1b1a" media="(prefers-color-scheme: dark)" />
     <link data-trunk rel="rust" href="../app/Cargo.toml" data-bin="paceless" data-wasm-opt="z" />
     <style>
       /* The colors of `Theme.background`, shown until the app draws */
@@ -179,6 +187,11 @@
         viewport.addEventListener("resize", fit);
         viewport.addEventListener("scroll", fit);
         fit();
+      }
+
+      // Browsers offer service workers only in secure contexts
+      if ("serviceWorker" in navigator) {
+        navigator.serviceWorker.register("service-worker.js");
       }
     </script>
   </body>

@@ -3,9 +3,9 @@
 # WebAssembly runs on every platform, so it is built on the builder's own, without emulation
 FROM --platform=$BUILDPLATFORM rust:1 AS builder
 
-# clang builds SQLite for WebAssembly
+# clang builds SQLite for WebAssembly, rsvg-convert renders the icons
 RUN apt-get update \
-    && apt-get install --yes --no-install-recommends clang \
+    && apt-get install --yes --no-install-recommends clang librsvg2-bin \
     && rm -rf /var/lib/apt/lists/* \
     && rustup target add wasm32-unknown-unknown
 RUN curl --proto '=https' --tlsv1.2 -sSfL "https://github.com/trunk-rs/trunk/releases/download/v0.22.1/trunk-$(uname -m)-unknown-linux-gnu.tar.gz" \

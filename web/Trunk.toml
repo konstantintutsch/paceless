@@ -2,3 +2,17 @@
 [build]
 target = "index.html"
 dist = "dist"
+
+# Renders the icons of the installed app, needs rsvg-convert. The manifest uses the icon of the Mac
+# app, with its margin, and the square one to mask, iOS the square one.
+[[hooks]]
+stage = "post_build"
+command = "sh"
+command_arguments = ["-c", """
+set -e
+for size in 192 512; do
+    rsvg-convert --width $size --height $size ../app/bundle/icon.svg --output "$TRUNK_STAGING_DIR/icon-$size.png"
+    rsvg-convert --width $size --height $size icon.svg --output "$TRUNK_STAGING_DIR/icon-maskable-$size.png"
+done
+rsvg-convert --width 180 --height 180 icon.svg --output "$TRUNK_STAGING_DIR/apple-touch-icon.png"
+"""]
