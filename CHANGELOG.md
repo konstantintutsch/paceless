@@ -5,6 +5,7 @@
 ### Fixed
 
 - The installed web app on iOS leaves only half as much space below the navigation bar for the home indicator, in the navigation bar's color
+- The installed web app on iOS no longer blurs the top edge of the screen below the status bar
 
 ## [0.12.1] - 2026-11-22
 
