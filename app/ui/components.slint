@@ -575,6 +575,8 @@ export component Toggle inherits Rectangle {
 export component Field inherits Rectangle {
     in property <string> placeholder;
     in property <InputType> input-type: InputType.text;
+    // Return starts a new line and the field grows with the text, so it doesn't call accepted
+    in property <bool> multiline;
     in-out property <string> text;
     callback accepted;
     callback edited(string);
@@ -583,7 +585,7 @@ export component Field inherits Rectangle {
         input.focus();
     }
 
-    height: 44px;
+    height: root.multiline ? Math.max(44px, input.preferred-height + 24px) : 44px;
     border-radius: Theme.radius;
     border-width: 1px;
     border-color: input.has-focus ? Theme.muted : Theme.border;
@@ -593,11 +595,15 @@ export component Field inherits Rectangle {
     HorizontalLayout {
         padding-left: 14px;
         padding-right: 14px;
+        padding-top: root.multiline ? 12px : 0;
+        padding-bottom: root.multiline ? 12px : 0;
 
         Rectangle {
             input := TextInput {
                 text <=> root.text;
                 input-type: root.input-type;
+                single-line: !root.multiline;
+                wrap: root.multiline ? TextWrap.word-wrap : TextWrap.no-wrap;
                 accepted => {
                     root.accepted();
                 }
@@ -606,7 +612,7 @@ export component Field inherits Rectangle {
                 }
                 font-size: Theme.compact;
                 color: Theme.text;
-                vertical-alignment: center;
+                vertical-alignment: root.multiline ? TextVerticalAlignment.top : TextVerticalAlignment.center;
             }
 
             Text {
@@ -615,7 +621,7 @@ export component Field inherits Rectangle {
                 text: root.placeholder;
                 font-size: Theme.compact;
                 color: Theme.muted;
-                vertical-alignment: center;
+                vertical-alignment: root.multiline ? TextVerticalAlignment.top : TextVerticalAlignment.center;
             }
         }
     }

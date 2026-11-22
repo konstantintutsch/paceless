@@ -4,6 +4,7 @@
 
 ### Changed
 
+- Task descriptions span several lines: Return starts a new line in the editor's description, which grows with its text
 - Tasks with a description have a bit more space below it in the list
 - In the task list, the number, the goal color and the labels Weekly and Next stay in line with the title
 

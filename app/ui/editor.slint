@@ -250,9 +250,7 @@ export component TaskEditor inherits FocusScope {
 
                                 Field {
                                     text <=> root.description;
-                                    accepted => {
-                                        root.save();
-                                    }
+                                    multiline: true;
                                 }
                             }
 
