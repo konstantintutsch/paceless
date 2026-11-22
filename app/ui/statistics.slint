@@ -2,6 +2,35 @@ import { Theme } from "theme.slint";
 import { Store, Period, Square, Names, Preferences } from "store.slint";
 import { Action, GoalDot, Tabs } from "components.slint";
 
+// Goes a period back or ahead
+component Turn inherits HorizontalLayout {
+    callback turned(int);
+
+    spacing: 8px;
+
+    VerticalLayout {
+        alignment: center;
+
+        Action {
+            key: "‹";
+            clicked => {
+                root.turned(-1);
+            }
+        }
+    }
+
+    VerticalLayout {
+        alignment: center;
+
+        Action {
+            key: "›";
+            clicked => {
+                root.turned(1);
+            }
+        }
+    }
+}
+
 // Time worked per day as bars with the goals stacked, and as a heatmap for a year, for the goals let through the filter.
 export component StatisticsView inherits FocusScope {
     property <int> period: 0;
@@ -56,9 +85,10 @@ export component StatisticsView inherits FocusScope {
         reject
     }
 
+    // The mobile layout shows the range next to the total and the periods below, to fit the width.
     VerticalLayout {
-        padding: 36px;
-        spacing: 32px;
+        padding: Theme.mobile ? 16px : 36px;
+        spacing: Theme.mobile ? 24px : 32px;
 
         VerticalLayout {
             spacing: 16px;
@@ -69,13 +99,13 @@ export component StatisticsView inherits FocusScope {
 
                     Text {
                         text: @tr("Time worked");
-                        font-size: Theme.display;
+                        font-size: Theme.mobile ? Theme.heading : Theme.display;
                         font-weight: Theme.semibold;
                         color: Theme.text;
                     }
 
                     Text {
-                        text: @tr("{} total", root.hours(root.data.total));
+                        text: Theme.mobile ? root.range() + " · " + @tr("{} total", root.hours(root.data.total)) : @tr("{} total", root.hours(root.data.total));
                         font-size: Theme.body;
                         color: Theme.muted;
                     }
@@ -85,7 +115,7 @@ export component StatisticsView inherits FocusScope {
                     horizontal-stretch: 1;
                 }
 
-                VerticalLayout {
+                if !Theme.mobile: VerticalLayout {
                     alignment: start;
 
                     HorizontalLayout {
@@ -98,27 +128,10 @@ export component StatisticsView inherits FocusScope {
                             vertical-alignment: center;
                         }
 
-                        VerticalLayout {
-                            alignment: center;
-
-                            Action {
-                                key: "‹";
-                                clicked => {
-                                    Store.statistics-turn(-1);
-                                    root.focus();
-                                }
-                            }
-                        }
-
-                        VerticalLayout {
-                            alignment: center;
-
-                            Action {
-                                key: "›";
-                                clicked => {
-                                    Store.statistics-turn(1);
-                                    root.focus();
-                                }
+                        Turn {
+                            turned(by) => {
+                                Store.statistics-turn(by);
+                                root.focus();
                             }
                         }
 
@@ -130,9 +143,26 @@ export component StatisticsView inherits FocusScope {
                 }
             }
 
-            // Every goal shown at first, a click leaves one out or brings it back.
-            HorizontalLayout {
-                alignment: start;
+            if Theme.mobile: HorizontalLayout {
+                Tabs {
+                    items: [@tr("Week"), @tr("Month"), @tr("Year")];
+                    current <=> root.period;
+                }
+
+                Rectangle {
+                    horizontal-stretch: 1;
+                }
+
+                Turn {
+                    turned(by) => {
+                        Store.statistics-turn(by);
+                        root.focus();
+                    }
+                }
+            }
+
+            // Every goal shown at first, a click leaves one out or brings it back. Wraps on narrow screens.
+            FlexboxLayout {
                 spacing: 4px;
 
                 // The same goals as the legend, also the ones left out
@@ -190,7 +220,7 @@ export component StatisticsView inherits FocusScope {
             property <length> gutter: 52px;
             property <length> gap: 3px;
             // The width comes from the view, since the height follows the squares.
-            property <length> cell: Math.min(18px, (root.width - 72px - self.gutter) / Math.max(root.data.columns, 1));
+            property <length> cell: Math.min(18px, (root.width - (Theme.mobile ? 32px : 72px) - self.gutter) / Math.max(root.data.columns, 1));
             property <length> left: self.gutter + (self.width - self.gutter - root.data.columns * self.cell + self.gap) / 2;
             property <bool> sunday: Preferences.week-start == 1;
             // Index of the square under the pointer, -1 for none
@@ -313,14 +343,15 @@ export component StatisticsView inherits FocusScope {
                     width: Math.min(column.width, 72px);
                     alignment: end;
 
-                    if root.period != 1: Text {
+                    // Too narrow for the totals of the month, and of the year on mobile
+                    if root.period == 0 || (root.period == 2 && !Theme.mobile): Text {
                         text: root.hours(stat.total);
                         font-size: Theme.small;
                         color: Theme.muted;
                         horizontal-alignment: center;
                     }
 
-                    if root.period != 1: Rectangle {
+                    if root.period == 0 || (root.period == 2 && !Theme.mobile): Rectangle {
                         height: 6px;
                     }
 
@@ -342,11 +373,12 @@ export component StatisticsView inherits FocusScope {
             }
         }
 
-        // Without goals the legend is empty, and an empty layout would take all the height.
-        HorizontalLayout {
+        // Without goals the legend is empty, and an empty layout would take all the height. Wraps on narrow screens.
+        FlexboxLayout {
             vertical-stretch: 0;
             alignment: center;
-            spacing: 28px;
+            spacing-horizontal: 28px;
+            spacing-vertical: 8px;
 
             // Archived goals only while they have time in the period, no goals left out
             for goal[i] in Store.goals: HorizontalLayout {

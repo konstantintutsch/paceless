@@ -1,7 +1,7 @@
 import { ScrollView } from "std-widgets.slint";
 import { Theme } from "theme.slint";
 import { Account, Preferences, About } from "store.slint";
-import { Tabs, Toggle, Field, Button, Row, Section, Stepper } from "components.slint";
+import { Tabs, Toggle, Field, Button, Row, Section, Stepper, Action } from "components.slint";
 
 component Heading inherits Text {
     font-size: Theme.small;
@@ -327,6 +327,21 @@ component SignedInPage inherits VerticalLayout {
     }
 }
 
+component ForgotPassword inherits Text {
+    callback clicked;
+
+    text: @tr("Forgot password?");
+    font-size: Theme.small;
+    color: Theme.muted;
+    vertical-alignment: center;
+
+    TouchArea {
+        clicked => {
+            root.clicked();
+        }
+    }
+}
+
 component SignedOutPage inherits VerticalLayout {
     property <string> email;
     property <string> password;
@@ -335,6 +350,12 @@ component SignedOutPage inherits VerticalLayout {
 
     function sign-in() {
         Account.sign-in(root.email, root.password, root.code);
+    }
+
+    function reset() {
+        Account.dismiss();
+        root.resetting = true;
+        root.code = "";
     }
 
     alignment: start;
@@ -423,19 +444,17 @@ component SignedOutPage inherits VerticalLayout {
             horizontal-stretch: 1;
         }
 
-        Text {
-            text: @tr("Forgot password?");
-            font-size: Theme.small;
-            color: Theme.muted;
-            vertical-alignment: center;
-
-            TouchArea {
-                clicked => {
-                    Account.dismiss();
-                    root.resetting = true;
-                    root.code = "";
-                }
+        if !Theme.mobile: ForgotPassword {
+            clicked => {
+                root.reset();
             }
+        }
+    }
+
+    // Below the buttons on mobile, which leave it no room
+    if Theme.mobile && !root.resetting && !Account.registration-sent: ForgotPassword {
+        clicked => {
+            root.reset();
         }
     }
 
@@ -522,6 +541,7 @@ component AppearancePage inherits VerticalLayout {
     Section {
         Row {
             label: @tr("Theme");
+            wide: true;
 
             Tabs {
                 items: [@tr("System"), @tr("Light"), @tr("Dark")];
@@ -531,6 +551,7 @@ component AppearancePage inherits VerticalLayout {
 
         Row {
             label: @tr("Language");
+            wide: true;
 
             Tabs {
                 items: [@tr("System"), "English", "Deutsch"];
@@ -540,6 +561,7 @@ component AppearancePage inherits VerticalLayout {
 
         Row {
             label: @tr("Week starts on");
+            wide: true;
 
             Tabs {
                 items: [@tr("Monday"), @tr("Sunday")];
@@ -549,6 +571,7 @@ component AppearancePage inherits VerticalLayout {
 
         Row {
             label: @tr("Timeline hours");
+            wide: true;
             detail: @tr("Range shown next to today's list");
 
             HorizontalLayout {
@@ -649,9 +672,10 @@ export component SettingsPopup inherits FocusScope {
         reject
     }
 
+    // Fills the screen on mobile, with a button to close it instead of the backdrop around it
     Rectangle {
-        border-radius: 12px;
-        border-width: 1px;
+        border-radius: Theme.mobile ? 0 : 12px;
+        border-width: Theme.mobile ? 0 : 1px;
         border-color: Theme.border;
         background: Theme.background;
         drop-shadow-blur: 40px;
@@ -673,11 +697,26 @@ export component SettingsPopup inherits FocusScope {
                 }
             }
 
+            if Theme.mobile: Rectangle {
+                height: 0;
+
+                Action {
+                    x: parent.width - self.width - 12px;
+                    y: -self.height - 19px;
+                    width: self.preferred-width;
+                    height: self.preferred-height;
+                    key: "×";
+                    clicked => {
+                        root.close();
+                    }
+                }
+            }
+
             ScrollView {
                 VerticalLayout {
                     alignment: start;
-                    padding-left: 32px;
-                    padding-right: 32px;
+                    padding-left: Theme.mobile ? 16px : 32px;
+                    padding-right: Theme.mobile ? 16px : 32px;
                     padding-top: 8px;
                     padding-bottom: 32px;
 

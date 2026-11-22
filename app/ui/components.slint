@@ -611,46 +611,52 @@ export component Button inherits Rectangle {
     }
 }
 
-// Settings row: label on the left, control on the right, divider below.
+// Settings row: label on the left, control on the right, divider below. On mobile a wide control
+// goes below the label.
 export component Row inherits Rectangle {
     in property <string> label;
     in property <string> detail;
     in property <bool> last;
+    // The control is too wide to share a phone's width with the label
+    in property <bool> wide;
+    property <bool> stacked: Theme.mobile && root.wide;
 
-    min-height: 60px;
+    min-height: root.stacked ? text.height + controls.height + 34px : Math.max(60px, text.height + 24px);
 
-    HorizontalLayout {
-        padding-left: 18px;
-        padding-right: 18px;
-        spacing: 16px;
+    // Placed by hand, since the label wraps to the width the control leaves it
+    text := VerticalLayout {
+        x: 18px;
+        y: root.stacked ? 12px : (root.height - self.height) / 2;
+        width: root.width - 36px - (root.stacked ? 0 : controls.width + 16px);
+        height: self.preferred-height;
+        spacing: 2px;
 
-        VerticalLayout {
-            horizontal-stretch: 1;
-            alignment: center;
-            spacing: 2px;
-
-            Text {
-                text: root.label;
-                font-size: Theme.compact;
-                color: Theme.text;
-            }
-
-            if root.detail != "": Text {
-                text: root.detail;
-                font-size: Theme.small;
-                color: Theme.muted;
-            }
+        Text {
+            text: root.label;
+            font-size: Theme.compact;
+            color: Theme.text;
+            overflow: elide;
         }
 
-        HorizontalLayout {
-            alignment: end;
-            spacing: 8px;
+        if root.detail != "": Text {
+            text: root.detail;
+            font-size: Theme.small;
+            color: Theme.muted;
+            wrap: word-wrap;
+        }
+    }
 
-            VerticalLayout {
-                alignment: center;
+    controls := HorizontalLayout {
+        x: root.stacked ? 18px : root.width - 18px - self.width;
+        y: root.stacked ? text.y + text.height + 10px : (root.height - self.height) / 2;
+        width: self.preferred-width;
+        height: self.preferred-height;
+        spacing: 8px;
 
-                @children
-            }
+        VerticalLayout {
+            alignment: center;
+
+            @children
         }
     }
 

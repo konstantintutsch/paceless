@@ -42,7 +42,7 @@ export component FocusView inherits FocusScope {
 
         Text {
             text: @tr("Nothing left for today");
-            font-size: Theme.display;
+            font-size: Theme.mobile ? Theme.heading : Theme.display;
             font-weight: Theme.medium;
             color: Theme.muted;
             horizontal-alignment: center;
@@ -74,10 +74,10 @@ export component FocusView inherits FocusScope {
     }
 
     if Store.has-focus: VerticalLayout {
-        x: 48px;
+        x: Theme.mobile ? 16px : 48px;
         // Into the empty space the serif keeps above its digits
         y: clock.y + Theme.clock * 0.125 - self.height;
-        width: root.width - 96px;
+        width: root.width - 2 * self.x;
         height: self.preferred-height;
         spacing: 10px;
 
@@ -98,7 +98,7 @@ export component FocusView inherits FocusScope {
 
         Text {
             text: Store.focus.title;
-            font-size: Theme.display;
+            font-size: Theme.mobile ? Theme.heading : Theme.display;
             font-weight: Theme.medium;
             color: Theme.text;
             horizontal-alignment: center;
