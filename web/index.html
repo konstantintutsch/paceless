@@ -24,12 +24,18 @@
         }
       }
 
-      /* Slint sizes the canvas to the preferred size of the window, the page decides instead */
+      /* Slint sizes the canvas to the preferred size of the window and limits it to the minimum and
+         maximum size of its layout, the page decides instead. Otherwise the narrower maximum of the
+         mobile layout keeps the canvas, and with it the app, in the mobile layout. */
       canvas {
         display: block;
         width: 100vw !important;
+        min-width: 0 !important;
+        max-width: none !important;
         /* Safari on iOS counts the area behind its bars and the keyboard into 100vh, the script sets what stays visible */
         height: var(--height, 100dvh) !important;
+        min-height: 0 !important;
+        max-height: none !important;
         outline: none;
         /* Touches go to the app instead of scrolling, zooming or selecting the page */
         touch-action: none;

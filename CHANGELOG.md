@@ -15,6 +15,7 @@
 ### Fixed
 
 - Tasks with a description grow with it in the list instead of overflowing onto the next tasks
+- The web app no longer stays in the mobile layout in a wide window: the narrower maximum width of the mobile layout no longer keeps the page narrow
 
 ## [0.10.0] - 2026-11-22
 
