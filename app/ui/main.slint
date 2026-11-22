@@ -1,6 +1,6 @@
 import { Palette } from "std-widgets.slint";
 import { Theme } from "theme.slint";
-import { Tabs } from "components.slint";
+import { Tabs, TabBar } from "components.slint";
 import { FocusView } from "focus.slint";
 import { TodayView } from "today.slint";
 import { PlanView } from "plan.slint";
@@ -42,11 +42,14 @@ component ToolbarButton inherits Rectangle {
 }
 
 export component AppWindow inherits Window {
+    // Set when the app runs in the browser, where the page decides the size of the window
+    in property <bool> browser;
+
     title: "Paceless";
     preferred-width: 1120px;
     preferred-height: 760px;
-    min-width: 860px;
-    min-height: 600px;
+    min-width: root.browser ? 0 : 860px;
+    min-height: root.browser ? 0 : 600px;
     background: Theme.background;
     default-font-family: "Paceless Sans";
 
@@ -63,6 +66,9 @@ export component AppWindow inherits Window {
     property <bool> goal-editing: false;
     property <Goal> goal;
     property <int> theme: Preferences.theme;
+    // Phones get the mobile layout, for now only in the browser. Set on changes instead of bound to
+    // the width, which the layout depends on.
+    property <bool> mobile;
 
     function apply-theme() {
         Palette.color-scheme = self.theme == 1 ? ColorScheme.light : self.theme == 2 ? ColorScheme.dark : ColorScheme.unknown;
@@ -70,6 +76,19 @@ export component AppWindow inherits Window {
 
     changed theme => {
         self.apply-theme();
+    }
+
+    function fit() {
+        root.mobile = root.browser && root.width < 640px;
+        Theme.mobile = root.mobile;
+    }
+
+    changed browser => {
+        root.fit();
+    }
+
+    changed width => {
+        root.fit();
     }
 
     // Views stay alive while hidden, so focus can be handed back after a popup closes.
@@ -238,7 +257,7 @@ export component AppWindow inherits Window {
                 WindowMoveArea { }
 
                 // Centered on the window itself, independent of the controls on either side.
-                if !root.working: Tabs {
+                if !root.working && !root.mobile: Tabs {
                     x: (parent.width - self.width) / 2;
                     width: self.preferred-width;
                     y: (parent.height - self.height) / 2;
@@ -364,6 +383,19 @@ export component AppWindow inherits Window {
                     }
                 }
             }
+
+            if !root.working && root.mobile: TabBar {
+                items: [@tr("Today"), @tr("Focus"), @tr("Statistics"), @tr("Plan"), @tr("Goals")];
+                // A checklist, a stopwatch, bars, a week and a target
+                icons: [
+                    "M 10 6 L 20 6 M 10 12 L 20 12 M 10 18 L 20 18 M 4 6 L 5.5 7.5 L 8 5 M 4 12 L 5.5 13.5 L 8 11 M 4 18 L 5.5 19.5 L 8 17",
+                    "M 4 14 A 8 8 0 1 0 20 14 A 8 8 0 1 0 4 14 M 12 10 L 12 14 L 14.5 16.5 M 9.5 2.5 L 14.5 2.5",
+                    "M 5 20 L 5 13 M 12 20 L 12 5 M 19 20 L 19 10 M 3 20 L 21 20",
+                    "M 3 4 L 21 4 L 21 20 L 3 20 Z M 3 9 L 21 9 M 9 9 L 9 20 M 15 9 L 15 20",
+                    "M 3 12 A 9 9 0 1 0 21 12 A 9 9 0 1 0 3 12 M 7 12 A 5 5 0 1 0 17 12 A 5 5 0 1 0 7 12 M 11 12 A 1 1 0 1 0 13 12 A 1 1 0 1 0 11 12",
+                ];
+                current <=> root.tab;
+            }
         }
     }
 
@@ -385,7 +417,7 @@ export component AppWindow inherits Window {
         QuickAdd {
             x: (parent.width - self.width) / 2;
             y: adding-layer.shown ? 96px : 88px;
-            width: Math.min(parent.width - 64px, 600px);
+            width: Math.min(parent.width - (root.mobile ? 32px : 64px), 600px);
             opacity: adding-layer.shown ? 1 : 0;
             animate y, opacity { duration: Theme.slow; easing: ease-out; }
             // The day shown, unless it has passed
@@ -432,7 +464,7 @@ export component AppWindow inherits Window {
             y: (parent.height - self.height) / 2 + (drafting-layer.shown ? 0 : 8px);
             opacity: drafting-layer.shown ? 1 : 0;
             animate y, opacity { duration: Theme.slow; easing: ease-out; }
-            width: Math.min(parent.width - 64px, self.wide ? 880px : 560px);
+            width: Math.min(parent.width - (root.mobile ? 32px : 64px), self.wide ? 880px : 560px);
             height: self.preferred-height;
             draft: root.draft;
             close => {
@@ -465,7 +497,7 @@ export component AppWindow inherits Window {
             y: (parent.height - self.height) / 2 + (goal-layer.shown ? 0 : 8px);
             opacity: goal-layer.shown ? 1 : 0;
             animate y, opacity { duration: Theme.slow; easing: ease-out; }
-            width: Math.min(parent.width - 64px, 560px);
+            width: Math.min(parent.width - (root.mobile ? 32px : 64px), 560px);
             height: self.preferred-height;
             goal: root.goal;
             close => {
@@ -498,7 +530,7 @@ export component AppWindow inherits Window {
             y: (parent.height - self.height) / 2 + (settings-layer.shown ? 0 : 8px);
             opacity: settings-layer.shown ? 1 : 0;
             animate y, opacity { duration: Theme.slow; easing: ease-out; }
-            width: Math.min(parent.width - 64px, 820px);
+            width: Math.min(parent.width - (root.mobile ? 32px : 64px), 820px);
             height: Math.min(parent.height - 64px, 760px);
             page <=> root.settings-page;
             close => {
@@ -534,7 +566,7 @@ export component AppWindow inherits Window {
             y: (parent.height - self.height) / 2 + (update-layer.shown ? 0 : 8px);
             opacity: update-layer.shown ? 1 : 0;
             animate y, opacity { duration: Theme.slow; easing: ease-out; }
-            width: Math.min(parent.width - 64px, 480px);
+            width: Math.min(parent.width - (root.mobile ? 32px : 64px), 480px);
             height: self.preferred-height;
             close => {
                 Updater.dismiss();

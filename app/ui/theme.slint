@@ -2,6 +2,8 @@ import { Palette } from "std-widgets.slint";
 
 export global Theme {
     out property <bool> dark: Palette.color-scheme == ColorScheme.dark;
+    // Narrow touch screens, set by the window: tabs at the bottom and no keyboard shortcuts
+    in-out property <bool> mobile;
 
     out property <color> background: dark ? #1c1b1a : #f4f3f0;
     out property <color> surface: dark ? #242322 : #fbfaf8;

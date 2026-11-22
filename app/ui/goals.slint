@@ -240,7 +240,8 @@ export component GoalsView inherits FocusScope {
                     }
                 }
 
-                if Store.goals.length > 0: Action {
+                // Only a shortcut, hidden on mobile
+                if Store.goals.length > 0 && !Theme.mobile: Action {
                     key: "⌥↑↓";
                     label: @tr("Reorder");
                 }

@@ -32,6 +32,7 @@ pub async fn start() {
     .expect("Failed to install the IndexedDB database");
 
     let window = AppWindow::new().expect("Failed to create the window");
+    window.set_browser(true);
     window
         .global::<About>()
         .set_version(env!("CARGO_PKG_VERSION").into());

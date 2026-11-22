@@ -386,7 +386,8 @@ export component PlanView inherits FocusScope {
             alignment: start;
             spacing: 8px;
 
-            Action {
+            // Only shortcuts, hidden on mobile
+            if !Theme.mobile: Action {
                 key: "↑↓←→";
                 label: @tr("Select");
             }
@@ -399,7 +400,7 @@ export component PlanView inherits FocusScope {
                 }
             }
 
-            if root.routine >= 0: Action {
+            if root.routine >= 0 && !Theme.mobile: Action {
                 key: "⌥↑↓←→";
                 label: @tr("Move");
             }

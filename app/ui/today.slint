@@ -5,12 +5,14 @@ import { Draft } from "editor.slint";
 import { Navigator } from "navigator.slint";
 
 // Ordered task list of a day next to its timeline, the tasks of the coming days below it. Today
-// unless another day is chosen.
+// unless another day is chosen. The mobile layout leaves out the timeline.
 export component TodayView inherits FocusScope {
     property <int> selected: Store.current;
     property <int> offset: Store.day.offset;
     // Past days can't be changed
     property <bool> changeable: self.offset >= 0;
+    // Time worked on the day, or how far it is ahead
+    property <string> summary: self.offset > 0 ? Names.day(Store.day) : @tr("{} worked", Names.duration(Store.worked));
     // The calendar navigator is open to choose a day
     out property <bool> picking;
 
@@ -207,7 +209,7 @@ export component TodayView inherits FocusScope {
     }
 
     HorizontalLayout {
-        padding: 24px;
+        padding: Theme.mobile ? 16px : 24px;
         spacing: 24px;
 
         VerticalLayout {
@@ -215,7 +217,7 @@ export component TodayView inherits FocusScope {
             spacing: 6px;
 
             HorizontalLayout {
-                padding-bottom: 10px;
+                padding-bottom: Theme.mobile ? 0 : 10px;
                 spacing: 8px;
 
                 // Opens the calendar navigator
@@ -232,9 +234,11 @@ export component TodayView inherits FocusScope {
 
                         Text {
                             text: @tr("{0}, {1} {2}", Names.weekdays[Store.day.weekday], Store.day.date, Names.months[Store.day.month]);
-                            font-size: Theme.display;
+                            font-size: Theme.mobile ? Theme.title : Theme.display;
                             font-weight: Theme.semibold;
                             color: root.changeable ? Theme.text : Theme.muted;
+                            // Long dates give way to the arrows on narrow screens
+                            overflow: elide;
                         }
 
                         VerticalLayout {
@@ -259,9 +263,10 @@ export component TodayView inherits FocusScope {
                     }
                 }
 
+                // Below the date on mobile
                 Text {
                     horizontal-stretch: 1;
-                    text: root.offset > 0 ? Names.day(Store.day) : @tr("{} worked", Names.duration(Store.worked));
+                    text: Theme.mobile ? "" : root.summary;
                     font-size: Theme.body;
                     color: Theme.muted;
                     horizontal-alignment: right;
@@ -288,6 +293,18 @@ export component TodayView inherits FocusScope {
                             root.turn(1);
                         }
                     }
+                }
+            }
+
+            // In line with the date
+            if Theme.mobile: HorizontalLayout {
+                padding-left: 6px;
+                padding-bottom: 10px;
+
+                Text {
+                    text: root.summary;
+                    font-size: Theme.body;
+                    color: Theme.muted;
                 }
             }
 
@@ -448,7 +465,8 @@ export component TodayView inherits FocusScope {
                     }
                 }
 
-                if root.changeable: Action {
+                // Only a shortcut, rows are dragged on touch screens
+                if root.changeable && !Theme.mobile: Action {
                     key: "⌥↑↓";
                     label: @tr("Reorder");
                 }
@@ -471,7 +489,7 @@ export component TodayView inherits FocusScope {
             }
         }
 
-        Timeline {
+        if !Theme.mobile: Timeline {
             width: 340px;
             from: Preferences.timeline-from;
             to: Preferences.timeline-to;
@@ -489,7 +507,7 @@ export component TodayView inherits FocusScope {
         }
 
         Navigator {
-            x: 24px;
+            x: Theme.mobile ? 16px : 24px;
             y: 72px;
             offset: root.offset;
             chosen(offset) => {

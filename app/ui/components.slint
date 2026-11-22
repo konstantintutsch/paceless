@@ -13,7 +13,6 @@ export component GoalDot inherits VerticalLayout {
     }
 }
 
-// Clickable keyboard hint: every shortcut is also a button.
 // Drawn, because the font fallback renders ↩ broken.
 component ReturnGlyph inherits Path {
     width: 13px;
@@ -25,22 +24,29 @@ component ReturnGlyph inherits Path {
     stroke-width: 1.5px;
 }
 
+// Clickable keyboard hint: every shortcut is also a button. On mobile only its label shows, the
+// key stays as the symbol of an action without one.
 export component Action inherits Rectangle {
     in property <string> key;
     in property <bool> return-key;
     in property <string> label;
     callback clicked;
 
+    // As tall as with the key, so a label alone is still easy to tap
+    min-height: root.keycap ? 0 : 32px;
     border-radius: Theme.radius;
     background: touch.has-hover ? Theme.hover : Theme.clear;
     animate background { duration: Theme.fast; }
 
+    property <bool> keycap: !Theme.mobile || root.label == "";
+
     HorizontalLayout {
         padding: 4px;
+        padding-left: root.keycap ? 4px : 8px;
         padding-right: root.label == "" ? 4px : 8px;
         spacing: 6px;
 
-        Rectangle {
+        if root.keycap: Rectangle {
             min-width: 24px;
             min-height: 24px;
             border-radius: 5px;
@@ -132,6 +138,64 @@ export component Tabs inherits Rectangle {
             }
 
             touch := TouchArea {
+                clicked => {
+                    root.current = i;
+                }
+            }
+        }
+    }
+}
+
+// Tabs of the mobile layout at the bottom edge, an icon drawn on a 24 × 24 grid above each name
+export component TabBar inherits Rectangle {
+    in property <[string]> items;
+    in property <[string]> icons;
+    in-out property <int> current;
+
+    height: 60px;
+    background: Theme.surface;
+
+    Rectangle {
+        y: 0;
+        height: 1px;
+        background: Theme.border;
+    }
+
+    HorizontalLayout {
+        padding-top: 7px;
+        padding-bottom: 7px;
+
+        for item[i] in root.items: Rectangle {
+            horizontal-stretch: 1;
+
+            VerticalLayout {
+                alignment: center;
+                spacing: 3px;
+
+                HorizontalLayout {
+                    alignment: center;
+
+                    Path {
+                        width: 24px;
+                        height: 24px;
+                        viewbox-width: 24;
+                        viewbox-height: 24;
+                        commands: root.icons[i];
+                        stroke: i == root.current ? Theme.text : Theme.muted;
+                        stroke-width: 1.5px;
+                    }
+                }
+
+                Text {
+                    text: item;
+                    font-size: Theme.caption;
+                    font-weight: i == root.current ? Theme.semibold : Theme.regular;
+                    color: i == root.current ? Theme.text : Theme.muted;
+                    horizontal-alignment: center;
+                }
+            }
+
+            TouchArea {
                 clicked => {
                     root.current = i;
                 }
@@ -326,8 +390,9 @@ export component TaskRow inherits Rectangle {
             overflow: elide;
         }
 
+        // The symbol alone on mobile, to leave the title room
         if root.task.recurring: Text {
-            text: "↻ " + @tr("Weekly");
+            text: Theme.mobile ? "↻" : "↻ " + @tr("Weekly");
             font-size: Theme.small;
             color: Theme.muted;
             vertical-alignment: center;
