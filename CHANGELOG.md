@@ -5,6 +5,7 @@
 ### Fixed
 
 - Holding a text field in the web app on iOS opens the menu with Paste
+- The installed web app on iOS keeps clear of the status bar and the home indicator
 
 ## [0.12.0] - 2026-11-22
 
