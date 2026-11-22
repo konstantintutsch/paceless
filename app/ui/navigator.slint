@@ -109,9 +109,10 @@ export component Navigator inherits FocusScope {
         border-width: 1px;
         border-color: Theme.border;
         background: root.embedded ? Theme.background : Theme.surface;
+        // No shadow when embedded: one without blur is still drawn, as a solid copy below it
         drop-shadow-blur: root.embedded ? 0 : 32px;
         drop-shadow-offset-y: 10px;
-        drop-shadow-color: #00000028;
+        drop-shadow-color: root.embedded ? transparent : #00000028;
 
         // Clicks between the days stay in the navigator.
         TouchArea { }

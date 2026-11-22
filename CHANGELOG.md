@@ -23,6 +23,7 @@
 
 ### Fixed
 
+- The calendar in the task editor has rounded bottom corners instead of a dark band below it
 - A device signed in to an account moves unfinished tasks of earlier days to today only after it has synced on that day, so tasks completed on another device since its last sync are no longer opened again and added to today
 
 ### Removed
