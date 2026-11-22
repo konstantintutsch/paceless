@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <!-- Safari on iOS zooms into a focused text field, Slint focuses a hidden one for the keyboard -->
-    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover" />
     <title>Paceless</title>
     <link data-trunk rel="icon" href="../app/bundle/icon.svg" />
     <!-- Installs the page as an app, Trunk.toml renders the icons it names -->
@@ -25,6 +25,16 @@
         background: #f4f3f0;
       }
 
+      /* The installed app reaches behind the status bar and the home indicator of iOS, the page keeps
+         the app out of them, e.g. the navigation bar out of the area of the gesture */
+      body {
+        padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom)
+          env(safe-area-inset-left);
+        box-sizing: border-box;
+        --inset-x: calc(env(safe-area-inset-left) + env(safe-area-inset-right));
+        --inset-y: calc(env(safe-area-inset-top) + env(safe-area-inset-bottom));
+      }
+
       @media (prefers-color-scheme: dark) {
         html,
         body {
@@ -37,11 +47,11 @@
          mobile layout keeps the canvas, and with it the app, in the mobile layout. */
       canvas {
         display: block;
-        width: 100vw !important;
+        width: calc(100vw - var(--inset-x)) !important;
         min-width: 0 !important;
         max-width: none !important;
         /* Safari on iOS counts the area behind its bars and the keyboard into 100vh, the script sets what stays visible */
-        height: var(--height, 100dvh) !important;
+        height: calc(var(--height, 100dvh) - var(--inset-y)) !important;
         min-height: 0 !important;
         max-height: none !important;
         outline: none;
@@ -64,10 +74,10 @@
          Safari offers no menu to paste into a transparent text field, so its colors hide it instead. */
       .touch input {
         position: fixed !important;
-        top: 0 !important;
-        left: 0 !important;
-        width: 100vw !important;
-        height: var(--height, 100dvh) !important;
+        top: env(safe-area-inset-top) !important;
+        left: env(safe-area-inset-left) !important;
+        width: calc(100vw - var(--inset-x)) !important;
+        height: calc(var(--height, 100dvh) - var(--inset-y)) !important;
         box-sizing: border-box;
         z-index: 1 !important;
         opacity: 1 !important;
