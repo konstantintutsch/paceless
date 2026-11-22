@@ -177,7 +177,7 @@ In the Mac app, open the settings, enter `sync.example.com` as the server and cr
 
 ### Admin Dashboard
 
-The sync server serves a dashboard to manage the users at `/admin`, e.g. `https://sync.example.com/admin`. It lists the accounts with their signed-in devices, and signs out devices, disables two-factor authentication, grants or takes away the admin role and deletes accounts. Only users with the admin role can sign in to it. Give it to the first admin in the database:
+The sync server serves a dashboard to manage the users at `/admin`, e.g. `https://sync.example.com/admin`. It lists the accounts with their signed-in devices, and signs out devices, disables two-factor authentication, grants or takes away the admin role and deletes accounts. It also shows the feedback sent from the About tab of the apps' settings, newest first, with the email address of the account or, when signed out, the one the sender entered. Only users with the admin role can sign in to it. Give it to the first admin in the database:
 
 ```sh
 docker compose --file backend/compose.yaml exec db sh -c 'psql --username "$POSTGRES_USER" --dbname "$POSTGRES_DB" --command "UPDATE users SET admin = TRUE WHERE email = '"'"'admin@example.com'"'"'"'
