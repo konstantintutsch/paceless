@@ -24,6 +24,7 @@ just mac      # run the Mac app
 just web      # build the web app's image and serve it on http://localhost:8080, also to other devices on the network
 just backend  # start the sync server and its database, configured in backend/.env
 just down     # stop the sync server and its database
+just test-backend  # run the sync server on http://localhost:60100 with a throwaway database and the admin admin@example.com (password123), logging emails instead of sending them
 just fmt      # format the code
 just check    # check formatting, lints and tests
 just check-web  # check the lints of the web app
@@ -173,6 +174,16 @@ docker compose --file backend/compose.yaml logs --follow backend
 `/health` answers `200 OK`, and the containers are up, the database and the sync server `healthy`. `https://app.example.com` shows the web app.
 
 In the Mac app, open the settings, enter `sync.example.com` as the server and create an account. Without a scheme, the app uses `https://`.
+
+### Admin Dashboard
+
+The sync server serves a dashboard to manage the users at `/admin`, e.g. `https://sync.example.com/admin`. It lists the accounts with their signed-in devices, and signs out devices, disables two-factor authentication, grants or takes away the admin role and deletes accounts. Only users with the admin role can sign in to it. Give it to the first admin in the database:
+
+```sh
+docker compose --file backend/compose.yaml exec db sh -c 'psql --username "$POSTGRES_USER" --dbname "$POSTGRES_DB" --command "UPDATE users SET admin = TRUE WHERE email = '"'"'admin@example.com'"'"'"'
+```
+
+Admins cannot take the role from themselves or delete their own account in the dashboard, so one admin always stays.
 
 ### Update
 
