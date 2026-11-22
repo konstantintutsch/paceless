@@ -391,8 +391,9 @@ export component PlanView inherits FocusScope {
             }
         }
 
+        // Centered below the days on mobile
         HorizontalLayout {
-            alignment: start;
+            alignment: Theme.mobile ? LayoutAlignment.center : LayoutAlignment.start;
             spacing: 8px;
 
             // Only shortcuts, hidden on mobile

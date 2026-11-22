@@ -418,8 +418,9 @@ export component TodayView inherits FocusScope {
                 }
             }
 
+            // Centered below the list on mobile
             if root.placing: HorizontalLayout {
-                alignment: start;
+                alignment: Theme.mobile ? LayoutAlignment.center : LayoutAlignment.start;
                 spacing: Theme.mobile ? 8px : 4px;
 
                 Action {
@@ -449,6 +450,7 @@ export component TodayView inherits FocusScope {
 
             // Wraps in narrow windows instead of squeezing the shortcuts
             if !root.placing: FlexboxLayout {
+                alignment: Theme.mobile ? LayoutAlignment.center : LayoutAlignment.start;
                 spacing: Theme.mobile ? 8px : 4px;
 
                 if root.offset == 0: Action {

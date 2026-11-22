@@ -228,8 +228,9 @@ export component GoalsView inherits FocusScope {
                 }
             }
 
+            // Centered below the list on mobile
             HorizontalLayout {
-                alignment: start;
+                alignment: Theme.mobile ? LayoutAlignment.center : LayoutAlignment.start;
                 spacing: 8px;
 
                 Action {
