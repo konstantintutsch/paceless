@@ -5,7 +5,9 @@
 ### Added
 
 - The sync server serves an admin dashboard at `/admin` in the style of the apps. Only users with the admin role, set in the database, can sign in. It lists all accounts with their devices and last activity, and signs out their devices, disables their two-factor authentication, grants or takes away the admin role and deletes accounts
+- The apps say so when the server refuses a request because of too many attempts
 - Without `SMTP_URL`, the sync server logs emails, including their codes, instead of sending them
+- Anyone can give feedback with a title and a message in the About tab of the settings, with their email address when signed out. Feedback sent while signed in belongs to the account. The admin dashboard shows it with the sender's email address, newest first, and the sync server accepts at most 3 at once and then 1 every 10 minutes per IP address at `POST /feedback`
 
 ## [0.12.2] - 2026-11-22
 
