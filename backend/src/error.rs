@@ -14,6 +14,8 @@ use axum::response::{IntoResponse, Response};
 pub enum AppError {
     BadRequest,
     Unauthorized,
+    /// Signed in, but not allowed to, e.g. a user who is no admin
+    Forbidden,
     NotFound,
     Conflict,
     /// The login needs a two-factor authentication code
@@ -28,6 +30,7 @@ impl AppError {
         match self {
             AppError::BadRequest => StatusCode::BAD_REQUEST,
             AppError::Unauthorized => StatusCode::UNAUTHORIZED,
+            AppError::Forbidden => StatusCode::FORBIDDEN,
             AppError::NotFound => StatusCode::NOT_FOUND,
             AppError::Conflict => StatusCode::CONFLICT,
             AppError::PreconditionRequired => StatusCode::PRECONDITION_REQUIRED,

@@ -10,6 +10,7 @@ use utoipa_axum::routes;
 use crate::app::AppState;
 use crate::config;
 
+pub mod admin;
 pub mod auth;
 pub mod release;
 pub mod sessions;
@@ -20,6 +21,7 @@ pub mod users;
 pub fn router() -> OpenApiRouter<AppState> {
     OpenApiRouter::new()
         .routes(routes!(health))
+        .merge(admin::router())
         .merge(auth::router())
         .merge(release::router())
         .merge(sessions::router())

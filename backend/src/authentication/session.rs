@@ -68,6 +68,32 @@ where
     }
 }
 
+/// Session of an admin sending the request, `Forbidden` for other users. Checked on every
+/// request, so taking the admin role away takes effect at once.
+#[derive(Clone, Copy)]
+pub struct Admin(pub Auth);
+
+impl<S> FromRequestParts<S> for Admin
+where
+    Db: FromRef<S>,
+    S: Send + Sync,
+{
+    type Rejection = AppError;
+
+    async fn from_request_parts(parts: &mut Parts, state: &S) -> Result<Self, Self::Rejection> {
+        let auth = Auth::from_request_parts(parts, state).await?;
+
+        Db::from_ref(state)
+            .run(
+                move |conn| match manager::users::get(conn, auth.user_id)?.admin {
+                    true => Ok(Admin(auth)),
+                    false => Err(AppError::Forbidden),
+                },
+            )
+            .await
+    }
+}
+
 fn access_token(user_id: Uuid, session_id: Uuid) -> ApiResult<String> {
     let now = Utc::now();
     let claims = Claims {

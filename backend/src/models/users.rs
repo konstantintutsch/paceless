@@ -1,3 +1,4 @@
+use chrono::{DateTime, Utc};
 use diesel::prelude::*;
 use uuid::Uuid;
 
@@ -12,6 +13,19 @@ pub struct User {
     pub password_hash: String,
     pub totp_secret: Option<String>,
     pub totp_enabled: bool,
+    pub admin: bool,
+}
+
+/// User in the admin dashboard, with the devices signed in
+#[derive(Queryable)]
+pub struct UserOverview {
+    pub id: Uuid,
+    pub email: String,
+    pub totp_enabled: bool,
+    pub admin: bool,
+    pub created_at: DateTime<Utc>,
+    pub sessions: i64,
+    pub last_used_at: Option<DateTime<Utc>>,
 }
 
 #[derive(Insertable)]

@@ -2,7 +2,7 @@ use axum::Json;
 use axum::extract::State;
 use axum::http::{HeaderMap, StatusCode};
 use chrono::{Duration, Utc};
-use diesel::Connection;
+use diesel::{Connection, PgConnection};
 use shared::auth::{
     LoginRequest, PasswordResetConfirmation, PasswordResetRequest, RefreshRequest,
     RegisterConfirmation, RegisterRequest, Tokens,
@@ -18,7 +18,7 @@ use crate::database::manager;
 use crate::error::{ApiResult, AppError};
 use crate::models::password_resets::PasswordReset;
 use crate::models::registrations::Registration;
-use crate::models::users::NewUser;
+use crate::models::users::{NewUser, User};
 use crate::{config, mail};
 
 pub fn router() -> OpenApiRouter<AppState> {
@@ -151,25 +151,33 @@ pub async fn login(
 
     let tokens = db
         .run(move |conn| {
-            let user = manager::users::by_email(conn, &email)?;
-            let hash = user
-                .as_ref()
-                .map_or(credentials::dummy_hash(), |user| &user.password_hash);
-            let valid = credentials::verify_password(hash, &request.password);
-            let user = user.filter(|_| valid).ok_or(AppError::Unauthorized)?;
-
-            if user.totp_enabled {
-                let code = request.code.ok_or(AppError::PreconditionRequired)?;
-                if !totp::verify(&user, &code) {
-                    return Err(AppError::Unauthorized);
-                }
-            }
+            let user = check_login(conn, &email, request)?;
 
             session::create(conn, user.id, &headers)
         })
         .await?;
 
     Ok(Json(tokens))
+}
+
+/// The user of a login, after checking the password and, if enabled, the two-factor
+/// authentication code. `email` is the normalized address of the request.
+pub fn check_login(conn: &mut PgConnection, email: &str, request: LoginRequest) -> ApiResult<User> {
+    let user = manager::users::by_email(conn, email)?;
+    let hash = user
+        .as_ref()
+        .map_or(credentials::dummy_hash(), |user| &user.password_hash);
+    let valid = credentials::verify_password(hash, &request.password);
+    let user = user.filter(|_| valid).ok_or(AppError::Unauthorized)?;
+
+    if user.totp_enabled {
+        let code = request.code.ok_or(AppError::PreconditionRequired)?;
+        if !totp::verify(&user, &code) {
+            return Err(AppError::Unauthorized);
+        }
+    }
+
+    Ok(user)
 }
 
 #[utoipa::path(

@@ -99,6 +99,7 @@ diesel::table! {
         totp_secret -> Nullable<Text>,
         totp_enabled -> Bool,
         created_at -> Timestamptz,
+        admin -> Bool,
     }
 }
 
