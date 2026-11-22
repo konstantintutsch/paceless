@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Fixed
+
+- The Mac app's menu bar shows its menus again instead of being empty
+
 ## [0.11.0] - 2026-11-22
 
 ### Added

@@ -160,7 +160,7 @@ export component AppWindow inherits Window {
     // before the views, whichever element has the focus, so they also work in the browser. Plain keys
     // instead of ⌘, which the browser keeps for itself.
     MenuBar {
-        visible: false;
+        visible: !root.browser;
 
         Menu {
             title: @tr("File");
