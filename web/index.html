@@ -37,6 +37,24 @@
         box-sizing: border-box;
       }
 
+      /* iOS blurs the page below the status bar unless a fixed element with a solid color reaches the
+         top edge, whose color it takes instead */
+      html::before {
+        content: "";
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: env(safe-area-inset-top);
+        background: #f4f3f0;
+      }
+
+      @media (prefers-color-scheme: dark) {
+        html::before {
+          background: #1c1b1a;
+        }
+      }
+
       /* The keyboard covers the home indicator, so the app reaches down to the keyboard */
       .keyboard body {
         --inset-bottom: 0px;
