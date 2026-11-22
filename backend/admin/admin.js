@@ -1,5 +1,6 @@
-// Admin dashboard: signs in at /admin/login and manages the users with the endpoints under
-// /admin/users. The tokens stay in the session storage of the tab, so closing it signs out.
+// Admin dashboard: signs in at /admin/login, manages the users with the endpoints under
+// /admin/users and reads the feedback of /admin/feedback. The tokens stay in the session storage
+// of the tab, so closing it signs out.
 
 "use strict";
 
@@ -10,6 +11,7 @@ const ACTIVE_DAYS = 7;
 
 let tokens = load();
 let users = [];
+let feedback = [];
 let me = null;
 // One refresh at a time, the server replaces the refresh token on every refresh
 let refreshing = null;
@@ -200,7 +202,7 @@ $("sign-out").addEventListener("click", async () => {
 
 async function openDashboard() {
   try {
-    const [meResponse] = await Promise.all([api("GET", "/users/me"), loadUsers()]);
+    const [meResponse] = await Promise.all([api("GET", "/users/me"), loadUsers(), loadFeedback()]);
     me = meResponse.ok ? await meResponse.json() : null;
     $("me").textContent = me ? me.email : "";
     // The rows mark the own account, which is only known now
@@ -218,6 +220,15 @@ async function loadUsers() {
   }
   users = await response.json();
   render();
+}
+
+async function loadFeedback() {
+  const response = await api("GET", "/admin/feedback");
+  if (!response.ok) {
+    throw new Error("The feedback could not be loaded.");
+  }
+  feedback = await response.json();
+  renderFeedback();
 }
 
 function handle(error) {
@@ -277,6 +288,26 @@ function render() {
   $("users").replaceChildren(...shown.map(row));
   $("empty").hidden = shown.length > 0;
   $("empty").textContent = users.length === 0 ? "No users yet." : "No user matches the search.";
+}
+
+function renderFeedback() {
+  $("feedback").replaceChildren(...feedback.map(feedbackCard));
+  $("feedback-empty").hidden = feedback.length > 0;
+}
+
+function feedbackCard(item) {
+  const created = new Date(item.created_at);
+
+  return element("article", { className: "card feedback-item" }, [
+    element("h2", { textContent: item.title }),
+    element("p", { className: "feedback-meta muted" }, [
+      element("span", { className: "feedback-email", textContent: item.email }),
+      // Signed out, the sender entered the email address
+      element("span", { textContent: item.account ? "Account" : "No account" }),
+      element("span", { title: created.toLocaleString(), textContent: relative(created) }),
+    ]),
+    element("p", { className: "feedback-body", textContent: item.body }),
+  ]);
 }
 
 function row(user) {

@@ -386,6 +386,46 @@ label {
   font-size: var(--compact);
 }
 
+/* Feedback */
+
+.feedback {
+  display: grid;
+  gap: 12px;
+}
+
+.feedback:empty {
+  display: none;
+}
+
+.feedback-item {
+  display: grid;
+  gap: 4px;
+  padding: 16px;
+}
+
+.feedback-item h2 {
+  font-size: var(--body);
+  overflow-wrap: anywhere;
+}
+
+.feedback-meta {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 12px;
+  font-size: var(--small);
+}
+
+.feedback-email {
+  word-break: break-all;
+}
+
+.feedback-body {
+  margin-top: 6px;
+  font-size: var(--compact);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
 /* Menu of a user's actions */
 
 .menu {
