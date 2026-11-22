@@ -234,7 +234,6 @@ export component TaskEditor inherits FocusScope {
 
                                 title-field := Field {
                                     text <=> root.title;
-                                    placeholder: @tr("e.g. Quality");
                                     accepted => {
                                         root.save();
                                     }

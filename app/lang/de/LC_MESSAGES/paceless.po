@@ -594,9 +594,6 @@ msgstr "Der Server hat dich abgemeldet. Melde dich erneut an, um weiter zu synch
 msgid "e.g. Marathon"
 msgstr "z. B. Marathon"
 
-msgid "e.g. Quality"
-msgstr "z. B. Qualität"
-
 msgid "e.g. Under 3 hours in spring"
 msgstr "z. B. Unter 3 Stunden im Frühling"
 
