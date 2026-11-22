@@ -2,6 +2,15 @@
 
 ## [Unreleased]
 
+### Changed
+
+- Tasks with a description have a bit more space below it in the list
+- In the task list, the number, the goal color and the labels Weekly and Next stay in line with the title
+
+### Fixed
+
+- Tasks with a description grow with it in the list instead of overflowing onto the next tasks
+
 ## [0.10.0] - 2026-11-22
 
 ### Added

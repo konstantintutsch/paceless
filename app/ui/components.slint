@@ -377,74 +377,83 @@ export component TaskRow inherits Rectangle {
     opacity: root.lifted ? 0.35 : 1;
 
     // Taller with a description, which is shown in full
-    min-height: 54px;
+    height: Math.max(54px, content.preferred-height);
     border-radius: Theme.radius;
     border-width: root.placing ? 1.5px : root.selected ? 1px : 0;
     border-color: root.placing ? Theme.accent : Theme.border;
     background: root.selected || root.placing ? Theme.surface : touch.has-hover ? Theme.hover : Theme.clear;
     animate background, border-color, opacity { duration: Theme.fast; }
 
-    HorizontalLayout {
+    content := VerticalLayout {
         padding-left: 12px;
         padding-right: 12px;
         padding-top: root.task.description != "" ? 10px : 0;
-        padding-bottom: root.task.description != "" ? 10px : 0;
-        spacing: 10px;
+        // A bit more space below the description
+        padding-bottom: root.task.description != "" ? 14px : 0;
+        alignment: center;
+        spacing: 2px;
 
-        Text {
-            width: 24px;
-            text: root.done ? "✓" : "" + (root.index + 1);
-            font-size: Theme.compact;
-            color: Theme.muted;
-            vertical-alignment: center;
-        }
-
-        GoalDot {
-            color: root.done ? Theme.border : root.task.color;
-        }
-
-        VerticalLayout {
-            horizontal-stretch: 1;
-            alignment: center;
-            spacing: 2px;
+        // The number, goal and labels in line with the title
+        HorizontalLayout {
+            spacing: 10px;
 
             Text {
+                width: 24px;
+                text: root.done ? "✓" : "" + (root.index + 1);
+                font-size: Theme.compact;
+                color: Theme.muted;
+                vertical-alignment: center;
+            }
+
+            GoalDot {
+                color: root.done ? Theme.border : root.task.color;
+            }
+
+            Text {
+                horizontal-stretch: 1;
                 text: root.task.title;
                 font-size: Theme.body;
                 font-weight: root.current ? Theme.semibold : Theme.regular;
                 color: root.done ? Theme.muted : Theme.text;
+                vertical-alignment: center;
                 overflow: elide;
             }
 
-            if root.task.description != "": Text {
+            // The symbol alone on mobile, to leave the title room
+            if root.task.recurring: Text {
+                text: Theme.mobile ? "↻" : "↻ " + @tr("Weekly");
+                font-size: Theme.small;
+                color: Theme.muted;
+                vertical-alignment: center;
+            }
+
+            if root.done: Text {
+                text: Names.duration(root.task.minutes);
+                font-size: Theme.compact;
+                color: Theme.muted;
+                vertical-alignment: center;
+            }
+
+            if root.current: Text {
+                text: @tr("Next");
+                font-size: Theme.small;
+                font-weight: Theme.semibold;
+                color: Theme.accent;
+                vertical-alignment: center;
+            }
+        }
+
+        // Below the title, in line with it
+        if root.task.description != "": HorizontalLayout {
+            // The number, the goal dot and their spacing
+            padding-left: 24px + 10px + 10px + 10px;
+
+            Text {
                 text: root.task.description;
                 font-size: Theme.compact;
                 color: Theme.muted;
                 wrap: word-wrap;
             }
-        }
-
-        // The symbol alone on mobile, to leave the title room
-        if root.task.recurring: Text {
-            text: Theme.mobile ? "↻" : "↻ " + @tr("Weekly");
-            font-size: Theme.small;
-            color: Theme.muted;
-            vertical-alignment: center;
-        }
-
-        if root.done: Text {
-            text: Names.duration(root.task.minutes);
-            font-size: Theme.compact;
-            color: Theme.muted;
-            vertical-alignment: center;
-        }
-
-        if root.current: Text {
-            text: @tr("Next");
-            font-size: Theme.small;
-            font-weight: Theme.semibold;
-            color: Theme.accent;
-            vertical-alignment: center;
         }
     }
 
