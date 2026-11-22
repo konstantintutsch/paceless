@@ -387,6 +387,7 @@ export component TaskEditor inherits FocusScope {
             HorizontalLayout {
                 spacing: 10px;
 
+                // Tasks are deleted from the lists on mobile
                 if root.draft.id != "" && !Theme.mobile: Button {
                     text: @tr("Delete");
                     clicked => {
@@ -412,18 +413,6 @@ export component TaskEditor inherits FocusScope {
                     animate opacity { duration: Theme.fast; }
                     clicked => {
                         root.save();
-                    }
-                }
-            }
-
-            // Below the others on mobile, which leaves them no room for it
-            if root.draft.id != "" && Theme.mobile: HorizontalLayout {
-                alignment: start;
-
-                Button {
-                    text: @tr("Delete");
-                    clicked => {
-                        root.remove();
                     }
                 }
             }
