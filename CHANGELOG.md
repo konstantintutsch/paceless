@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Added
+
+- The web app can be installed as an app, e.g. with "Add to Home Screen" on iOS or "Install" in Chrome, with the Paceless icon, and once opened it also starts without a connection
+
 ### Fixed
 
 - The Mac app's menu bar shows its menus again instead of being empty
