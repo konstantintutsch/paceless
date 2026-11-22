@@ -60,7 +60,8 @@
       }
 
       /* Safari on iOS opens the keyboard again after it was closed only for a tap on a text field,
-         so on touch devices the field covers the canvas, invisible, and passes touches on to it */
+         so on touch devices the field covers the canvas, invisible, and passes touches on to it.
+         Safari offers no menu to paste into a transparent text field, so its colors hide it instead. */
       .touch input {
         position: fixed !important;
         top: 0 !important;
@@ -69,7 +70,18 @@
         height: var(--height, 100dvh) !important;
         box-sizing: border-box;
         z-index: 1 !important;
-        opacity: 0 !important;
+        opacity: 1 !important;
+        appearance: none;
+        -webkit-appearance: none;
+        margin: 0;
+        padding: 0;
+        border: 0;
+        border-radius: 0;
+        outline: none;
+        background: transparent;
+        color: transparent;
+        caret-color: transparent;
+        -webkit-tap-highlight-color: transparent;
       }
     </style>
   </head>
