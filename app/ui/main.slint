@@ -390,7 +390,9 @@ export component AppWindow inherits Window {
                 }
             }
 
-            if !root.working && root.mobile: TabBar {
+            // Hidden while working but keeps its space, so the focus view and its clock don't move
+            if root.mobile: TabBar {
+                visible: !root.working;
                 items: [@tr("Today"), @tr("Focus"), @tr("Statistics"), @tr("Plan"), @tr("Goals")];
                 // A checklist, a stopwatch, bars, a week and a target
                 icons: [
