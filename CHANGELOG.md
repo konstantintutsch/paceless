@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Fixed
+
+- The installed web app on iOS leaves only half as much space below the navigation bar for the home indicator, in the navigation bar's color
+
 ## [0.12.1] - 2026-11-22
 
 ### Fixed
