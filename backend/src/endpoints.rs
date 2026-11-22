@@ -12,6 +12,7 @@ use crate::config;
 
 pub mod admin;
 pub mod auth;
+pub mod feedback;
 pub mod release;
 pub mod sessions;
 pub mod sync;
@@ -23,6 +24,7 @@ pub fn router() -> OpenApiRouter<AppState> {
         .routes(routes!(health))
         .merge(admin::router())
         .merge(auth::router())
+        .merge(feedback::router())
         .merge(release::router())
         .merge(sessions::router())
         .merge(sync::router())
@@ -33,10 +35,23 @@ pub fn router() -> OpenApiRouter<AppState> {
 pub fn credentials_rate_limit<S: Clone + Send + Sync + 'static>(
     router: OpenApiRouter<S>,
 ) -> OpenApiRouter<S> {
+    rate_limit(
+        router,
+        config::CREDENTIALS_RATE_LIMIT_SLOTS,
+        config::CREDENTIALS_RATE_LIMIT_REPLENISH_SECONDS,
+    )
+}
+
+/// Limits requests per client IP: a burst of `slots`, then one more every `replenish_seconds`
+pub fn rate_limit<S: Clone + Send + Sync + 'static>(
+    router: OpenApiRouter<S>,
+    slots: u32,
+    replenish_seconds: u64,
+) -> OpenApiRouter<S> {
     let config = GovernorConfigBuilder::default()
         .key_extractor(SmartIpKeyExtractor)
-        .per_second(config::CREDENTIALS_RATE_LIMIT_REPLENISH_SECONDS)
-        .burst_size(config::CREDENTIALS_RATE_LIMIT_SLOTS)
+        .per_second(replenish_seconds)
+        .burst_size(slots)
         .finish()
         .expect("Failed to build rate limiter configuration");
 

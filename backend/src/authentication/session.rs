@@ -1,4 +1,4 @@
-use axum::extract::{FromRef, FromRequestParts};
+use axum::extract::{FromRef, FromRequestParts, OptionalFromRequestParts};
 use axum::http::HeaderMap;
 use axum::http::header::{AUTHORIZATION, USER_AGENT};
 use axum::http::request::Parts;
@@ -68,6 +68,29 @@ where
     }
 }
 
+/// `Option<Auth>`: none without an access token, but an invalid one is still `Unauthorized`, so
+/// the apps refresh it instead of acting signed out
+impl<S> OptionalFromRequestParts<S> for Auth
+where
+    Db: FromRef<S>,
+    S: Send + Sync,
+{
+    type Rejection = AppError;
+
+    async fn from_request_parts(
+        parts: &mut Parts,
+        state: &S,
+    ) -> Result<Option<Self>, Self::Rejection> {
+        if !parts.headers.contains_key(AUTHORIZATION) {
+            return Ok(None);
+        }
+
+        <Auth as FromRequestParts<S>>::from_request_parts(parts, state)
+            .await
+            .map(Some)
+    }
+}
+
 /// Session of an admin sending the request, `Forbidden` for other users. Checked on every
 /// request, so taking the admin role away takes effect at once.
 #[derive(Clone, Copy)]
@@ -81,7 +104,7 @@ where
     type Rejection = AppError;
 
     async fn from_request_parts(parts: &mut Parts, state: &S) -> Result<Self, Self::Rejection> {
-        let auth = Auth::from_request_parts(parts, state).await?;
+        let auth = <Auth as FromRequestParts<S>>::from_request_parts(parts, state).await?;
 
         Db::from_ref(state)
             .run(

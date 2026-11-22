@@ -1,4 +1,5 @@
 pub mod entries;
+pub mod feedback;
 pub mod goals;
 pub mod password_resets;
 pub mod registrations;
