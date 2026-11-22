@@ -28,7 +28,8 @@
       /* The installed app reaches behind the status bar and the home indicator of iOS, the page keeps
          the app out of them, e.g. the navigation bar out of the area of the gesture */
       body {
-        --inset-bottom: env(safe-area-inset-bottom);
+        /* Half the inset of the home indicator still keeps the navigation bar clear of it */
+        --inset-bottom: calc(env(safe-area-inset-bottom) / 2);
         --inset-x: calc(env(safe-area-inset-left) + env(safe-area-inset-right));
         --inset-y: calc(env(safe-area-inset-top) + var(--inset-bottom));
         padding: env(safe-area-inset-top) env(safe-area-inset-right) var(--inset-bottom)
@@ -45,6 +46,20 @@
         html,
         body {
           background: #1c1b1a;
+        }
+      }
+
+      /* Below the navigation bar of the mobile layout, the area of the home indicator takes the
+         colors of `Theme.surface` from the navigation bar */
+      @media (max-width: 639.98px) {
+        body {
+          background: linear-gradient(to top, #fbfaf8 var(--inset-bottom), #f4f3f0 var(--inset-bottom));
+        }
+
+        @media (prefers-color-scheme: dark) {
+          body {
+            background: linear-gradient(to top, #242322 var(--inset-bottom), #1c1b1a var(--inset-bottom));
+          }
         }
       }
 
