@@ -138,8 +138,14 @@ msgstr "E-Mail"
 msgid "Enable"
 msgstr "Aktivieren"
 
+msgid "Enter a title of up to 200 characters and a message of up to 10,000."
+msgstr "Gib einen Titel mit bis zu 200 Zeichen und eine Nachricht mit bis zu 10.000 ein."
+
 msgid "Enter a valid email address and a password of at least 8 characters."
 msgstr "Gib eine gültige E-Mail-Adresse und ein Passwort mit mindestens 8 Zeichen ein."
+
+msgid "Enter a valid email address, a title of up to 200 characters and a message of up to 10,000."
+msgstr "Gib eine gültige E-Mail-Adresse, einen Titel mit bis zu 200 Zeichen und eine Nachricht mit bis zu 10.000 ein."
 
 msgid "Enter the code sent to your email address and a new password."
 msgstr "Gib den Code aus der E-Mail und ein neues Passwort ein."
@@ -156,6 +162,9 @@ msgstr "Feb"
 msgid "February"
 msgstr "Februar"
 
+msgid "Feedback"
+msgstr "Feedback"
+
 msgid "File"
 msgstr "Ablage"
 
@@ -171,6 +180,12 @@ msgstr "Fr"
 msgid "Friday"
 msgstr "Freitag"
 
+msgid "Give feedback"
+msgstr "Feedback geben"
+
+msgid "Give feedback…"
+msgstr "Feedback geben…"
+
 msgid "Go"
 msgstr "Gehe zu"
 
@@ -179,6 +194,9 @@ msgstr "Ziel"
 
 msgid "Goals"
 msgstr "Ziele"
+
+msgid "Ideas, problems or praise"
+msgstr "Ideen, Probleme oder Lob"
 
 msgid "Install"
 msgstr "Installieren"
@@ -224,6 +242,9 @@ msgstr "März"
 
 msgid "May"
 msgstr "Mai"
+
+msgid "Message"
+msgstr "Nachricht"
 
 msgid "Mon"
 msgstr "Mo"
@@ -399,8 +420,14 @@ msgstr "Auswählen"
 msgid "Selection"
 msgstr "Auswahl"
 
+msgid "Send"
+msgstr "Senden"
+
 msgid "Send code"
 msgstr "Code senden"
+
+msgid "Sending…"
+msgstr "Wird gesendet…"
 
 msgid "Sep"
 msgstr "Sep"
@@ -477,6 +504,12 @@ msgstr "System"
 msgid "Task"
 msgstr "Aufgabe"
 
+msgid "Tell us what you like, what is missing or what does not work."
+msgstr "Sag uns, was dir gefällt, was fehlt oder was nicht funktioniert."
+
+msgid "Thank you for your feedback!"
+msgstr "Danke für dein Feedback!"
+
 msgid "The server cannot be reached."
 msgstr "Der Server ist nicht erreichbar."
 
@@ -515,6 +548,9 @@ msgstr "Heute"
 
 msgid "Tomorrow"
 msgstr "Morgen"
+
+msgid "Too many attempts. Try again later."
+msgstr "Zu viele Versuche. Versuche es später erneut."
 
 msgid "Update available"
 msgstr "Update verfügbar"

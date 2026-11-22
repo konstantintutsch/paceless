@@ -7,6 +7,7 @@ use shared::auth::{
     PasswordResetRequest, RegisterConfirmation, RegisterRequest, Session, Tokens, TotpCode,
     TotpSetup, User,
 };
+use shared::feedback::FeedbackRequest;
 use slint::ComponentHandle;
 use std::rc::Rc;
 
@@ -220,6 +221,42 @@ impl App {
                 1,
             );
         });
+        on!(on_send_feedback, |app, title, body, email| {
+            // signed in, the feedback belongs to the account and has its email address
+            let signed_in = app.preference(REFRESH_TOKEN_KEY).is_some();
+            let request = FeedbackRequest {
+                title: title.trim().to_string(),
+                body: body.trim().to_string(),
+                email: (!signed_in).then(|| email.trim().to_string()),
+            };
+            if request.title.is_empty()
+                || request.body.is_empty()
+                || request.email.as_ref().is_some_and(String::is_empty)
+            {
+                app.window().global::<Account>().set_error(8);
+                return;
+            }
+            app.request(
+                async move |client| {
+                    match signed_in {
+                        true => {
+                            client
+                                .call::<_, ()>("POST", "/feedback", Some(&request))
+                                .await
+                        }
+                        false => client.public::<_, ()>("POST", "/feedback", &request).await,
+                    }
+                    // a too long title or body or an invalid email address, shown like an
+                    // empty one instead of as invalid credentials
+                    .map_err(|error| match error {
+                        Error::Status(400) => Error::Status(401),
+                        error => error,
+                    })
+                },
+                |app, ()| app.succeeded(),
+                8,
+            );
+        });
         on!(on_load, |app| app.load_account());
         on!(on_dismiss, |app| {
             let window = app.window();
@@ -260,6 +297,7 @@ impl App {
                         Error::Status(401) => wrong,
                         Error::Status(400) => 5,
                         Error::Status(409) => 4,
+                        Error::Status(429) => 9,
                         Error::Network => 2,
                         _ => 3,
                     }),
