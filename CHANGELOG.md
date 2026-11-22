@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.10.0] - 2026-11-22
+
 ### Added
 
 - The statistics of a year show a heatmap above the bars with a square for every day, in columns of weeks and darker for more time worked. Hovering a square shows its date and time worked
