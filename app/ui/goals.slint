@@ -1,6 +1,6 @@
 import { Theme } from "theme.slint";
 import { Store, Goal, Names } from "store.slint";
-import { GoalDot, Action, InlineInput, DragTouch, DropLine } from "components.slint";
+import { GoalDot, Action, DragTouch, DropLine } from "components.slint";
 
 component GoalRow inherits Rectangle {
     in property <Goal> goal;
@@ -85,8 +85,6 @@ component GoalRow inherits Rectangle {
 // Goals with the time worked on them this week, in their order.
 export component GoalsView inherits FocusScope {
     out property <int> selected: 0;
-    // The name of a new goal is typed in the list
-    out property <bool> creating;
 
     // Dragging: the lifted row, the pointer in window coordinates, where the grab started on the row,
     // and the distance from the press. Active and archived goals are ordered separately.
@@ -100,15 +98,17 @@ export component GoalsView inherits FocusScope {
     property <bool> drag-archived: self.drag-from >= Store.active-goals;
     property <int> drag-to: Math.max(self.drag-archived ? Store.active-goals : 0, Math.min(self.drag-archived ? Store.goals.length - 1 : Store.active-goals - 1, self.drag-from + Math.round(self.drag-dy / 62px)));
 
+    // Opens the editor, for a new goal with an empty ID
     callback edit-goal(Goal);
 
+    // Opens the editor for a new goal, with the next color of the palette
     public function new-goal() {
-        self.creating = true;
+        self.edit-goal({ color: Store.palette[Math.mod(Store.goals.length, Store.palette.length)] });
     }
 
-    function stop-editing() {
-        self.creating = false;
-        self.focus();
+    // Selects a goal just created, the last active one
+    public function select-new() {
+        self.selected = Store.active-goals - 1;
     }
 
     public function edit() {
@@ -191,19 +191,6 @@ export component GoalsView inherits FocusScope {
                     root.selected = root.drag-to;
                     root.drag-from = -1;
                     root.focus();
-                }
-            }
-
-            if root.creating: InlineInput {
-                with-goal: false;
-                placeholder: @tr("New goal");
-                submit(name, goal) => {
-                    Store.goal-add(name);
-                    root.selected = Store.active-goals - 1;
-                    root.stop-editing();
-                }
-                cancel => {
-                    root.stop-editing();
                 }
             }
 

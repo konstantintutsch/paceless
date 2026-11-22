@@ -3,9 +3,11 @@ import { Store, Goal } from "store.slint";
 import { Field, Button } from "components.slint";
 import { Label } from "editor.slint";
 
-// Form of a goal: its name, description and color.
+// Form of a goal: its name, description and color. A goal with an empty ID is a new one.
 export component GoalEditor inherits FocusScope {
     in property <Goal> goal;
+    // After the goal is saved, before the form closes
+    callback saved;
     callback close;
 
     property <string> name;
@@ -18,6 +20,7 @@ export component GoalEditor inherits FocusScope {
             return;
         }
         Store.goal-save(self.goal.id, self.name, self.description, self.color);
+        self.saved();
         self.close();
     }
 
@@ -57,7 +60,7 @@ export component GoalEditor inherits FocusScope {
             spacing: 22px;
 
             Text {
-                text: @tr("Goal");
+                text: root.goal.id == "" ? @tr("New goal") : @tr("Goal");
                 font-size: Theme.heading;
                 font-weight: Theme.semibold;
                 color: Theme.text;
@@ -127,8 +130,8 @@ export component GoalEditor inherits FocusScope {
             HorizontalLayout {
                 spacing: 10px;
 
-                // Goals are archived from their list on mobile
-                if !Theme.mobile: Button {
+                // Goals are archived from their list on mobile, new ones not at all
+                if !Theme.mobile && root.goal.id != "": Button {
                     text: root.goal.archived ? @tr("Restore") : @tr("Archive");
                     clicked => {
                         Store.goal-archive(root.goal.id);

@@ -215,8 +215,7 @@ export global Store {
     pure callback goal-index(string) -> int;
     // Index of a color in the palette, -1 for others
     pure callback palette-index(color) -> int;
-    callback goal-add(string);
-    // (ID; name; description; color)
+    // (ID, empty for a new one; name; description; color)
     callback goal-save(string, string, string, color);
     // Archives an active goal, restores an archived one, either at the end of its new list
     callback goal-archive(string);

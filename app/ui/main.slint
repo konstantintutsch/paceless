@@ -122,8 +122,11 @@ export component AppWindow inherits Window {
         root.adding = true;
     }
 
+    // The goal editor opened with the tab, e.g. for a new goal, keeps the focus.
     changed tab => {
-        root.focus-tab();
+        if (!root.goal-editing) {
+            root.focus-tab();
+        }
     }
 
     // The tabs are hidden while working, so a running entry, e.g. one left from the last launch, opens the focus view.
@@ -143,7 +146,7 @@ export component AppWindow inherits Window {
 
     // Nothing is open over the views, so the menu takes the keys only while no field or popup needs them.
     property <bool> idle: !root.adding && !root.drafting && !root.goal-editing && !root.settings && Updater.state == 0
-        && !today-view.picking && !goals-view.creating;
+        && !today-view.picking;
     // The view that has the keys. A new task in today's list keeps the keys that move it.
     property <bool> days: root.idle && !root.working && root.tab == 0;
     property <bool> listing: root.days && !today-view.placing;
@@ -674,6 +677,11 @@ export component AppWindow inherits Window {
             width: Math.min(parent.width - (root.mobile ? 32px : 64px), 560px);
             height: self.preferred-height;
             goal: root.goal;
+            saved => {
+                if (root.goal.id == "") {
+                    goals-view.select-new();
+                }
+            }
             close => {
                 root.goal-editing = false;
                 root.focus-tab();

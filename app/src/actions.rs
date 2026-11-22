@@ -71,7 +71,6 @@ impl App {
             drop(hidden);
             app.refresh();
         });
-        on!(on_goal_add, |app, name| app.goal_add(&name));
         on!(on_goal_save, |app, id, name, description, color| app
             .goal_save(&id, &name, &description, color));
         on!(on_goal_archive, |app, id| app.goal_archive(&id));
@@ -275,22 +274,16 @@ impl App {
         });
     }
 
-    fn goal_add(self: &Rc<Self>, name: &str) {
-        self.change(|conn| {
-            let goals = goals::list(conn)?;
-            let active = goals.iter().filter(|goal| !goal.archived).count();
-            let color = PALETTE[goals.len() % PALETTE.len()];
-
-            goals::save(
-                conn,
-                Goal::new(name.trim().to_string(), color.to_string(), active as i32),
-            )
-        });
-    }
-
+    /// Saves a goal, a new one at the end of the active goals
     fn goal_save(self: &Rc<Self>, id: &str, name: &str, description: &str, color: slint::Color) {
         self.change(|conn| {
-            let mut goal = goals::get(conn, id)?;
+            let mut goal = match id.is_empty() {
+                true => {
+                    let active = goals::list(conn)?.iter().filter(|goal| !goal.archived).count();
+                    Goal::new(String::new(), String::new(), active as i32)
+                }
+                false => goals::get(conn, id)?,
+            };
             goal.name = name.trim().to_string();
             goal.description = description.trim().to_string();
             goal.color = hex(color);
