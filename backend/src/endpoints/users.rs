@@ -128,7 +128,7 @@ pub async fn set_up_totp(State(db): State<Db>, auth: Auth) -> ApiResult<Json<Tot
                 return Err(AppError::Conflict);
             }
             let (secret, url) = totp::generate(&user.email);
-            manager::users::set_totp(conn, user.id, Some(secret.clone()), false)?;
+            manager::users::set_totp(conn, user.id, Some(totp::encrypt(&secret)), false)?;
 
             Ok(TotpSetup { secret, url })
         })

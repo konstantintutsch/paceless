@@ -15,6 +15,7 @@
 
 ### Changed
 
+- The sync server encrypts the TOTP secrets in the database with AES-256-GCM and the key in `TOTP_KEY`, 32 random bytes in base64, e.g. from `openssl rand -base64 32`. The sync server does not start without it and encrypts secrets stored before at its start
 - Tasks are edited in the same editor as recurring tasks instead of the quick add bar, which only adds tasks now. A preview of a recurring task opens its recurring task
 - The tabs are Today, Focus, Statistics, Plan and Goals, switched with ⌘1 to ⌘5
 - The shortcuts below today's list leave out selecting, which the Go menu shows, and show T to go back to today on other days

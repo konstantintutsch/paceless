@@ -86,6 +86,7 @@ Edit `backend/.env`:
 | `SMTP_URL`           | SMTP server for password reset emails, e.g. `smtps://user:password@smtp.example.com`. URL-escape `@` in the user as `%40` |
 | `MAIL_FROM`          | Sender of the emails, e.g. `Paceless <paceless@example.com>`                                                       |
 | `TOTP_ISSUER`        | Name shown in authenticator apps, e.g. `Paceless`                                                                  |
+| `TOTP_KEY`           | 32 random bytes in base64 that encrypt the TOTP secrets in the database, see below. Changing it locks out users with two-factor authentication |
 | `OPENAPI`            | `false`, disables the OpenAPI document and the Swagger UI                                                          |
 | `RELEASE_DIRECTORY`  | Keep `/releases`, Docker Compose mounts `backend/releases` there                                                   |
 | `WEB_ORIGINS`        | Origins of the web apps that may call the sync server from the browser, comma-separated, e.g. `https://app.example.com` |
@@ -97,6 +98,7 @@ Generate the secrets, for example with:
 ```sh
 openssl rand -hex 32  # POSTGRES_PASSWORD
 openssl rand -hex 64  # JWT_SECRET
+openssl rand -base64 32  # TOTP_KEY
 ```
 
 The sync server does not start if a variable is missing or invalid.

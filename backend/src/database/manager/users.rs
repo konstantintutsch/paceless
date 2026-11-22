@@ -55,6 +55,21 @@ pub fn set_totp(
         .map(|_| ())
 }
 
+/// IDs and stored TOTP secrets of the users that have one
+pub fn totp_secrets(conn: &mut PgConnection) -> QueryResult<Vec<(Uuid, String)>> {
+    users::table
+        .filter(users::totp_secret.is_not_null())
+        .select((users::id, users::totp_secret.assume_not_null()))
+        .load(conn)
+}
+
+pub fn set_totp_secret(conn: &mut PgConnection, id: Uuid, secret: String) -> QueryResult<()> {
+    diesel::update(users::table.find(id))
+        .set(users::totp_secret.eq(secret))
+        .execute(conn)
+        .map(|_| ())
+}
+
 pub fn delete(conn: &mut PgConnection, id: Uuid) -> QueryResult<()> {
     diesel::delete(users::table.find(id))
         .execute(conn)

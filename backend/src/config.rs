@@ -1,4 +1,7 @@
+use aes_gcm::Aes256Gcm;
+use aes_gcm::aead::KeyInit;
 use axum::http::HeaderValue;
+use base64::prelude::*;
 use std::env;
 use std::path::PathBuf;
 use std::sync::OnceLock;
@@ -12,6 +15,8 @@ pub struct Config {
     pub smtp_url: String,
     pub mail_from: String,
     pub totp_issuer: String,
+    /// Encrypts the TOTP secrets in the database
+    pub totp_cipher: Aes256Gcm,
     /// Serves the OpenAPI document and Swagger UI, disabled in production
     pub openapi: bool,
     /// Holds the archives of the apps of this version, which older apps update to
@@ -33,6 +38,11 @@ pub fn init() -> &'static Config {
         smtp_url: required(SMTP_URL_KEY),
         mail_from: required(MAIL_FROM_KEY),
         totp_issuer: required(TOTP_ISSUER_KEY),
+        totp_cipher: BASE64_STANDARD
+            .decode(required(TOTP_KEY_KEY))
+            .ok()
+            .and_then(|key| Aes256Gcm::new_from_slice(&key).ok())
+            .unwrap_or_else(|| panic!("Failed to parse {TOTP_KEY_KEY} as 32 bytes in base64")),
         openapi: required(OPENAPI_KEY)
             .parse()
             .unwrap_or_else(|_| panic!("Failed to parse {OPENAPI_KEY} as true or false")),
@@ -68,6 +78,7 @@ pub const JWT_SECRET_KEY: &str = "JWT_SECRET";
 pub const SMTP_URL_KEY: &str = "SMTP_URL";
 pub const MAIL_FROM_KEY: &str = "MAIL_FROM";
 pub const TOTP_ISSUER_KEY: &str = "TOTP_ISSUER";
+pub const TOTP_KEY_KEY: &str = "TOTP_KEY";
 pub const OPENAPI_KEY: &str = "OPENAPI";
 pub const RELEASE_DIRECTORY_KEY: &str = "RELEASE_DIRECTORY";
 pub const WEB_ORIGINS_KEY: &str = "WEB_ORIGINS";

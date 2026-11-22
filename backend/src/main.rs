@@ -26,6 +26,7 @@ async fn main() {
 
     let pool = database::manager::init_connection_pool(&config.database_url);
     database::manager::run_pending_migrations(&pool);
+    authentication::totp::encrypt_plaintext_secrets(&pool);
     let state = app::AppState {
         db: app::Db::new(pool),
     };
