@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <meta name="theme-color" content="#f4f3f0" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#1c1b1a" media="(prefers-color-scheme: dark)" />
+    <title>Paceless Admin</title>
+    <link rel="icon" href="/admin/icon.svg" />
+    <link rel="stylesheet" href="/admin/admin.css" />
+    <script src="/admin/admin.js" defer></script>
+  </head>
+  <body>
+    <!-- Shown until the script knows whether a session is stored -->
+    <main id="loading" class="center"></main>
+
+    <main id="login" class="center" hidden>
+      <form id="login-form" class="card login" novalidate>
+        <p class="brand">Paceless <span>Admin</span></p>
+        <h1>Sign in</h1>
+        <label>
+          Email
+          <input id="login-email" type="email" autocomplete="username" required autofocus />
+        </label>
+        <label>
+          Password
+          <input id="login-password" type="password" autocomplete="current-password" required />
+        </label>
+        <label id="login-code-field" hidden>
+          Code
+          <input id="login-code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" />
+        </label>
+        <p id="login-message" class="message" role="alert"></p>
+        <button id="login-submit" class="button primary" type="submit">Sign in</button>
+      </form>
+    </main>
+
+    <div id="dashboard" hidden>
+      <header class="bar">
+        <p class="brand">Paceless <span>Admin</span></p>
+        <div class="bar-end">
+          <span id="me" class="muted"></span>
+          <button id="sign-out" class="button" type="button">Sign out</button>
+        </div>
+      </header>
+
+      <main class="content">
+        <div class="heading">
+          <h1>Users</h1>
+          <input id="search" class="search" type="search" placeholder="Search by email" aria-label="Search by email" />
+        </div>
+
+        <section class="stats" aria-label="Summary">
+          <div class="stat"><span class="stat-value" id="stat-users">–</span><span class="stat-label">Users</span></div>
+          <div class="stat"><span class="stat-value" id="stat-active">–</span><span class="stat-label">Active in the last 7 days</span></div>
+          <div class="stat"><span class="stat-value" id="stat-totp">–</span><span class="stat-label">Two-factor authentication</span></div>
+          <div class="stat"><span class="stat-value" id="stat-admins">–</span><span class="stat-label">Admins</span></div>
+        </section>
+
+        <div class="card table-card">
+          <table class="users">
+            <thead>
+              <tr>
+                <th>Email</th>
+                <th>Created</th>
+                <th class="number">Devices</th>
+                <th>Last active</th>
+                <th><span class="visually-hidden">Actions</span></th>
+              </tr>
+            </thead>
+            <tbody id="users"></tbody>
+          </table>
+          <p id="empty" class="empty muted" hidden></p>
+        </div>
+      </main>
+    </div>
+
+    <dialog id="confirm" class="card">
+      <form method="dialog">
+        <h2 id="confirm-title"></h2>
+        <p id="confirm-text" class="muted"></p>
+        <div class="dialog-actions">
+          <button class="button" value="cancel" type="submit">Cancel</button>
+          <button id="confirm-button" class="button primary" value="confirm" type="submit"></button>
+        </div>
+      </form>
+    </dialog>
+
+    <p id="toast" class="toast" role="status" hidden></p>
+  </body>
+</html>

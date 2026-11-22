@@ -1,8 +1,15 @@
-//! Endpoints that manage users, only open to users with `admin` set
+//! Admin dashboard at `/admin`: the page, its files and the endpoints it manages users with, only
+//! open to users with `admin` set
 
 use axum::Json;
 use axum::extract::{Path, State};
+use axum::http::header::{
+    CACHE_CONTROL, CONTENT_SECURITY_POLICY, CONTENT_TYPE, REFERRER_POLICY, X_CONTENT_TYPE_OPTIONS,
+    X_FRAME_OPTIONS,
+};
 use axum::http::{HeaderMap, StatusCode};
+use axum::response::IntoResponse;
+use axum::routing::get;
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use shared::auth::{LoginRequest, Tokens};
@@ -24,6 +31,12 @@ pub fn router() -> OpenApiRouter<AppState> {
     let credentials = OpenApiRouter::new().routes(routes!(login));
 
     OpenApiRouter::new()
+        .route("/admin", get(page))
+        .route("/admin/", get(page))
+        .route("/admin/admin.css", get(stylesheet))
+        .route("/admin/admin.js", get(script))
+        .route("/admin/icon.svg", get(icon))
+        .route("/admin/fonts/{name}", get(font))
         .routes(routes!(list_users))
         .routes(routes!(delete_user))
         .routes(routes!(set_admin))
@@ -240,4 +253,65 @@ pub async fn disable_user_totp(
     .await?;
 
     Ok(StatusCode::NO_CONTENT)
+}
+
+/// Only the files of the dashboard may load, the page keeps its tokens in the session storage
+const CONTENT_SECURITY_POLICY_VALUE: &str = "default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; connect-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
+
+/// A file of the dashboard, built into the binary
+fn file(content_type: &'static str, body: &'static [u8]) -> impl IntoResponse {
+    (
+        [
+            (CONTENT_TYPE, content_type),
+            (CACHE_CONTROL, "no-cache"),
+            (CONTENT_SECURITY_POLICY, CONTENT_SECURITY_POLICY_VALUE),
+            (X_CONTENT_TYPE_OPTIONS, "nosniff"),
+            (X_FRAME_OPTIONS, "DENY"),
+            (REFERRER_POLICY, "no-referrer"),
+        ],
+        body,
+    )
+}
+
+async fn page() -> impl IntoResponse {
+    file(
+        "text/html; charset=utf-8",
+        include_bytes!("../../admin/index.html"),
+    )
+}
+
+async fn stylesheet() -> impl IntoResponse {
+    file(
+        "text/css; charset=utf-8",
+        include_bytes!("../../admin/admin.css"),
+    )
+}
+
+async fn script() -> impl IntoResponse {
+    file(
+        "text/javascript; charset=utf-8",
+        include_bytes!("../../admin/admin.js"),
+    )
+}
+
+/// Icon of the apps
+async fn icon() -> impl IntoResponse {
+    file(
+        "image/svg+xml",
+        include_bytes!("../../../app/bundle/icon.svg"),
+    )
+}
+
+/// Paceless Sans of the apps
+async fn font(Path(name): Path<String>) -> ApiResult<impl IntoResponse> {
+    let body: &'static [u8] = match name.as_str() {
+        "PacelessSans-Regular.ttf" => include_bytes!("../../../app/fonts/PacelessSans-Regular.ttf"),
+        "PacelessSans-Medium.ttf" => include_bytes!("../../../app/fonts/PacelessSans-Medium.ttf"),
+        "PacelessSans-SemiBold.ttf" => {
+            include_bytes!("../../../app/fonts/PacelessSans-SemiBold.ttf")
+        }
+        _ => return Err(AppError::NotFound),
+    };
+
+    Ok(file("font/ttf", body))
 }
