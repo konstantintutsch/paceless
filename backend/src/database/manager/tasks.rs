@@ -4,6 +4,7 @@ super::synced!(
     goal_id,
     routine_id,
     title,
+    description,
     day,
     position,
     completed_at

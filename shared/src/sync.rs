@@ -52,6 +52,9 @@ pub struct Task {
     /// Routine the task was created from
     pub routine_id: Option<Uuid>,
     pub title: String,
+    /// Missing from devices older than task descriptions
+    #[serde(default)]
+    pub description: String,
     pub day: NaiveDate,
     /// Order within the day, from most to least important
     pub position: i32,

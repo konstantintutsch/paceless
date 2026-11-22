@@ -87,6 +87,7 @@ diesel::table! {
         completed_at -> Nullable<Timestamptz>,
         updated_at -> Timestamptz,
         deleted -> Bool,
+        description -> Text,
     }
 }
 
