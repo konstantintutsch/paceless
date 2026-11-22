@@ -28,11 +28,17 @@
       /* The installed app reaches behind the status bar and the home indicator of iOS, the page keeps
          the app out of them, e.g. the navigation bar out of the area of the gesture */
       body {
-        padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom)
+        --inset-bottom: env(safe-area-inset-bottom);
+        --inset-x: calc(env(safe-area-inset-left) + env(safe-area-inset-right));
+        --inset-y: calc(env(safe-area-inset-top) + var(--inset-bottom));
+        padding: env(safe-area-inset-top) env(safe-area-inset-right) var(--inset-bottom)
           env(safe-area-inset-left);
         box-sizing: border-box;
-        --inset-x: calc(env(safe-area-inset-left) + env(safe-area-inset-right));
-        --inset-y: calc(env(safe-area-inset-top) + env(safe-area-inset-bottom));
+      }
+
+      /* The keyboard covers the home indicator, so the app reaches down to the keyboard */
+      .keyboard body {
+        --inset-bottom: 0px;
       }
 
       @media (prefers-color-scheme: dark) {
@@ -204,6 +210,8 @@
       if (viewport) {
         const fit = () => {
           document.documentElement.style.setProperty("--height", `${viewport.height}px`);
+          // Only the keyboard takes this much of the page from the visual viewport
+          document.documentElement.classList.toggle("keyboard", window.innerHeight - viewport.height > 100);
           window.scrollTo(0, 0);
         };
         viewport.addEventListener("resize", fit);
