@@ -376,7 +376,8 @@ export component TaskRow inherits Rectangle {
 
     opacity: root.lifted ? 0.35 : 1;
 
-    height: 54px;
+    // Taller with a description, which is shown in full
+    min-height: 54px;
     border-radius: Theme.radius;
     border-width: root.placing ? 1.5px : root.selected ? 1px : 0;
     border-color: root.placing ? Theme.accent : Theme.border;
@@ -386,6 +387,8 @@ export component TaskRow inherits Rectangle {
     HorizontalLayout {
         padding-left: 12px;
         padding-right: 12px;
+        padding-top: root.task.description != "" ? 10px : 0;
+        padding-bottom: root.task.description != "" ? 10px : 0;
         spacing: 10px;
 
         Text {
@@ -400,14 +403,25 @@ export component TaskRow inherits Rectangle {
             color: root.done ? Theme.border : root.task.color;
         }
 
-        Text {
+        VerticalLayout {
             horizontal-stretch: 1;
-            text: root.task.title;
-            font-size: Theme.body;
-            font-weight: root.current ? Theme.semibold : Theme.regular;
-            color: root.done ? Theme.muted : Theme.text;
-            vertical-alignment: center;
-            overflow: elide;
+            alignment: center;
+            spacing: 2px;
+
+            Text {
+                text: root.task.title;
+                font-size: Theme.body;
+                font-weight: root.current ? Theme.semibold : Theme.regular;
+                color: root.done ? Theme.muted : Theme.text;
+                overflow: elide;
+            }
+
+            if root.task.description != "": Text {
+                text: root.task.description;
+                font-size: Theme.compact;
+                color: Theme.muted;
+                wrap: word-wrap;
+            }
         }
 
         // The symbol alone on mobile, to leave the title room

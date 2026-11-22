@@ -7,6 +7,19 @@ export component FocusView inherits FocusScope {
     callback add-task;
     // A task was completed
     callback finished;
+    // The description of the task is open, until another task comes up
+    out property <bool> reading;
+    property <string> task: Store.focus.id;
+
+    changed task => {
+        self.reading = false;
+    }
+
+    public function open-description() {
+        if (Store.has-focus && Store.focus.description != "") {
+            self.reading = true;
+        }
+    }
 
     public function done() {
         Store.done();
@@ -81,13 +94,52 @@ export component FocusView inherits FocusScope {
             }
         }
 
-        Text {
-            text: Store.focus.title;
-            font-size: Theme.mobile ? Theme.heading : Theme.display;
-            font-weight: Theme.medium;
-            color: Theme.text;
-            horizontal-alignment: center;
-            wrap: word-wrap;
+        // With a description, the title and its info icon open it
+        HorizontalLayout {
+            alignment: center;
+
+            Rectangle {
+                border-radius: Theme.radius;
+                background: Store.focus.description != "" && (title.has-hover || root.reading) ? Theme.hover : Theme.clear;
+                animate background { duration: Theme.fast; }
+
+                HorizontalLayout {
+                    padding-left: 8px;
+                    padding-right: 8px;
+                    spacing: 10px;
+
+                    Text {
+                        text: Store.focus.title;
+                        font-size: Theme.mobile ? Theme.heading : Theme.display;
+                        font-weight: Theme.medium;
+                        color: Theme.text;
+                        horizontal-alignment: center;
+                        wrap: word-wrap;
+                    }
+
+                    if Store.focus.description != "": VerticalLayout {
+                        alignment: center;
+
+                        // An i in a circle
+                        Path {
+                            width: 18px;
+                            height: 18px;
+                            viewbox-width: 14;
+                            viewbox-height: 14;
+                            commands: "M 1 7 A 6 6 0 1 0 13 7 A 6 6 0 1 0 1 7 M 7 6.5 L 7 10 M 7 4 L 7 4.5";
+                            stroke: Theme.muted;
+                            stroke-width: 1.5px;
+                        }
+                    }
+                }
+
+                title := TouchArea {
+                    enabled: Store.focus.description != "";
+                    clicked => {
+                        root.open-description();
+                    }
+                }
+            }
         }
     }
 
@@ -114,6 +166,69 @@ export component FocusView inherits FocusScope {
             label: @tr("Done");
             clicked => {
                 root.done();
+            }
+        }
+    }
+
+    if root.reading: Rectangle {
+        TouchArea {
+            clicked => {
+                root.reading = false;
+                root.focus();
+            }
+        }
+
+        FocusScope {
+            x: (parent.width - self.width) / 2;
+            // Below the title, over the clock
+            y: clock.y + Theme.clock * 0.125 + 8px;
+            width: Math.min(parent.width - (Theme.mobile ? 32px : 64px), 480px);
+            height: self.preferred-height;
+
+            init => {
+                self.focus();
+            }
+
+            key-pressed(event) => {
+                if (event.text == Key.Escape || event.text == Key.Return) {
+                    root.reading = false;
+                    root.focus();
+                    return accept;
+                }
+                reject
+            }
+
+            Rectangle {
+                border-radius: 12px;
+                border-width: 1px;
+                border-color: Theme.border;
+                background: Theme.surface;
+                drop-shadow-blur: 32px;
+                drop-shadow-offset-y: 10px;
+                drop-shadow-color: #00000028;
+
+                // Clicks on the description keep it open
+                TouchArea { }
+
+                VerticalLayout {
+                    padding: Theme.mobile ? 20px : 28px;
+                    spacing: 12px;
+
+                    Text {
+                        text: Store.focus.title;
+                        font-size: Theme.title;
+                        font-weight: Theme.semibold;
+                        color: Theme.text;
+                        wrap: word-wrap;
+                    }
+
+                    Text {
+                        text: Store.focus.description;
+                        font-size: Theme.body;
+                        color: Theme.text;
+                        wrap: word-wrap;
+                    }
+                }
             }
         }
     }

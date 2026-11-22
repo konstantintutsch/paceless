@@ -265,6 +265,7 @@ impl App {
             crate::Task {
                 id: task.id.as_str().into(),
                 title: task.title.as_str().into(),
+                description: task.description.as_str().into(),
                 goal_id: task.goal_id.as_str().into(),
                 goal: goal
                     .map(|goal| goal.name.as_str())
@@ -365,6 +366,7 @@ impl App {
                                     + ((day - today).num_days() as i32 - 1) / 7,
                             )
                             .into(),
+                        description: SharedString::new(),
                         goal_id: goal.id.as_str().into(),
                         goal: goal.name.as_str().into(),
                         color: color(&goal.color),

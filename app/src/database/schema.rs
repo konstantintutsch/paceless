@@ -60,6 +60,7 @@ diesel::table! {
         updated_at -> Timestamp,
         deleted -> Bool,
         dirty -> Bool,
+        description -> Text,
     }
 }
 

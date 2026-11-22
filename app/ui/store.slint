@@ -13,6 +13,8 @@ export struct Goal {
 export struct Task {
     id: string,
     title: string,
+    // Empty for none
+    description: string,
     goal-id: string,
     goal: string,
     color: color,
@@ -187,8 +189,9 @@ export global Store {
     callback add(Task, int, bool) -> string;
     // Index of a task in the day's list, -1 for others
     pure callback index-of(string) -> int;
-    // (ID; title; goal ID; days from today), an open task moved to another coming day goes to its end
-    callback edit(string, string, string, int);
+    // (ID; title; description; goal ID; days from today), an open task moved to another coming day
+    // goes to its end
+    callback edit(string, string, string, string, int);
     callback remove(string);
     // Moves a task of the day's list so it ends up at the second index
     callback move(int, int);

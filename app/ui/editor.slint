@@ -8,6 +8,8 @@ export struct Draft {
     // ID of the task or the recurring task, empty for a new one
     id: string,
     title: string,
+    // Of a task, recurring tasks have none
+    description: string,
     goal-id: string,
     recurring: bool,
     // Whether recurring can be switched on and off
@@ -83,8 +85,6 @@ export component Label inherits VerticalLayout {
     }
 }
 
-// Form of a task or of a recurring task: its title and goal, the day of a task, and once recurring
-// its weekday and the variants used in turn.
 // Calendar to choose the day of a task
 component Day inherits VerticalLayout {
     in-out property <int> offset;
@@ -107,6 +107,8 @@ component Day inherits VerticalLayout {
     }
 }
 
+// Form of a task or of a recurring task: its title and goal, the description and day of a task, and
+// once recurring its weekday and the variants used in turn.
 export component TaskEditor inherits FocusScope {
     in property <Draft> draft;
     // Shows the calendar for the day of a task next to the fields
@@ -114,6 +116,7 @@ export component TaskEditor inherits FocusScope {
     callback close;
 
     property <string> title;
+    property <string> description;
     property <int> goal;
     property <bool> recurring;
     property <int> weekday;
@@ -139,12 +142,13 @@ export component TaskEditor inherits FocusScope {
         } else if (self.draft.id == "") {
             Store.add({
                 title: self.title,
+                description: self.description,
                 goal-id: goal.id,
                 goal: goal.name,
                 color: goal.color,
             }, self.offset, false);
         } else {
-            Store.edit(self.draft.id, self.title, goal.id, self.offset);
+            Store.edit(self.draft.id, self.title, self.description, goal.id, self.offset);
         }
         self.close();
     }
@@ -160,6 +164,7 @@ export component TaskEditor inherits FocusScope {
 
     init => {
         self.title = self.draft.title;
+        self.description = self.draft.description;
         self.goal = Math.max(0, Store.goal-index(self.draft.goal-id));
         self.recurring = self.draft.recurring;
         self.weekday = self.draft.weekday;
@@ -230,6 +235,23 @@ export component TaskEditor inherits FocusScope {
                                 title-field := Field {
                                     text <=> root.title;
                                     placeholder: @tr("e.g. Quality");
+                                    accepted => {
+                                        root.save();
+                                    }
+                                }
+                            }
+
+                            if !root.recurring: VerticalLayout {
+                                spacing: 10px;
+
+                                Label {
+                                    text: @tr("Description");
+                                    detail: @tr("What the task involves or what to keep in mind");
+                                }
+
+                                Field {
+                                    text <=> root.description;
+                                    placeholder: @tr("e.g. 4 × 8 min at threshold");
                                     accepted => {
                                         root.save();
                                     }

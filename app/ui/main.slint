@@ -146,7 +146,7 @@ export component AppWindow inherits Window {
 
     // Nothing is open over the views, so the menu takes the keys only while no field or popup needs them.
     property <bool> idle: !root.adding && !root.drafting && !root.goal-editing && !root.settings && Updater.state == 0
-        && !today-view.picking;
+        && !today-view.picking && !focus-view.reading;
     // The view that has the keys. A new task in today's list keeps the keys that move it.
     property <bool> days: root.idle && !root.working && root.tab == 0;
     property <bool> listing: root.days && !today-view.placing;

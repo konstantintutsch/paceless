@@ -111,6 +111,7 @@ export component TodayView inherits FocusScope {
             self.edit-task({
                 id: task.id,
                 title: task.title,
+                description: task.description,
                 goal-id: task.goal-id,
                 switchable: !task.recurring,
                 offset: day.offset,

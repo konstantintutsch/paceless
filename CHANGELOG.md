@@ -13,6 +13,7 @@
 - New tasks get a day: the quick add bar shows it next to the goal, ↑ and ↓ change it, and a click on it opens the calendar navigator. It starts on the day shown, today for a past one
 - The task editor sets the day of an open task in a calendar next to its fields, moving it to the end of that day's list
 - The web app has a mobile layout on screens narrower than 640 px: the tabs are icons at the bottom edge, the today view shows only the tasks without the timeline, and the actions are buttons with their names instead of keyboard shortcuts, centered below the list, with the button for a new task next to the actions of today's list. Every view fits the width of a phone: the plan lists the recurring tasks of a day below each other, the statistics show the periods below the total, the settings fill the screen above the tabs, which close them, with wide controls below their labels, and the task editor scrolls with the calendar below its fields
+- Tasks have a description, set in the task editor and shown in full below their title in the lists. In the focus view, a task with a description shows an info icon next to its title, and a click on either opens the description
 - Tasks have a description, synced as `description` of a task; tasks from devices without it keep an empty one
 
 ### Changed
