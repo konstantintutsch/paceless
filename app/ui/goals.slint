@@ -84,8 +84,9 @@ component GoalRow inherits Rectangle {
 
 // Goals with the time worked on them this week, in their order.
 export component GoalsView inherits FocusScope {
-    property <int> selected: 0;
-    property <bool> creating;
+    out property <int> selected: 0;
+    // The name of a new goal is typed in the list
+    out property <bool> creating;
 
     // Dragging: the lifted row, the pointer in window coordinates, where the grab started on the row,
     // and the distance from the press. Active and archived goals are ordered separately.
@@ -110,7 +111,7 @@ export component GoalsView inherits FocusScope {
         self.focus();
     }
 
-    function edit() {
+    public function edit() {
         if (Store.goals.length == 0) {
             self.new-goal();
         } else if (self.selected < Store.goals.length) {
@@ -119,7 +120,7 @@ export component GoalsView inherits FocusScope {
     }
 
     // Moves the selected goal by one, among the goals archived like it
-    function reorder(by: int) {
+    public function reorder(by: int) {
         let to = self.selected + by;
         if (to >= 0 && to < Store.goals.length && Store.goals[to].archived == Store.goals[self.selected].archived) {
             Store.goal-move(self.selected, to);
@@ -127,38 +128,16 @@ export component GoalsView inherits FocusScope {
         }
     }
 
-    key-pressed(event) => {
-        if (event.modifiers.control && event.modifiers.shift && (event.text == "n" || event.text == "N")) {
-            self.new-goal();
-            return accept;
+    // Archives or restores the selected goal
+    public function archive() {
+        if (self.selected < Store.goals.length) {
+            Store.goal-archive(Store.goals[self.selected].id);
         }
-        if (event.modifiers.control && event.text == Key.Backspace) {
-            if (self.selected < Store.goals.length) {
-                Store.goal-archive(Store.goals[self.selected].id);
-            }
-            return accept;
-        }
-        if (event.modifiers.alt && event.text == Key.UpArrow) {
-            self.reorder(-1);
-            return accept;
-        }
-        if (event.modifiers.alt && event.text == Key.DownArrow) {
-            self.reorder(1);
-            return accept;
-        }
-        if (event.text == Key.UpArrow) {
-            self.selected = Math.max(0, self.selected - 1);
-            return accept;
-        }
-        if (event.text == Key.DownArrow) {
-            self.selected = Math.min(Store.goals.length - 1, self.selected + 1);
-            return accept;
-        }
-        if (event.text == Key.Return) {
-            self.edit();
-            return accept;
-        }
-        reject
+    }
+
+    // Selects the goal above or below
+    public function step(by: int) {
+        self.selected = Math.max(0, Math.min(Store.goals.length - 1, self.selected + by));
     }
 
     HorizontalLayout {
@@ -234,7 +213,7 @@ export component GoalsView inherits FocusScope {
                 spacing: 8px;
 
                 Action {
-                    key: "⇧⌘N";
+                    key: "⇧N";
                     label: @tr("New goal");
                     clicked => {
                         root.new-goal();
@@ -259,9 +238,7 @@ export component GoalsView inherits FocusScope {
                     key: "⌘⌫";
                     label: root.selected < Store.goals.length && Store.goals[root.selected].archived ? @tr("Restore") : @tr("Archive");
                     clicked => {
-                        if (root.selected < Store.goals.length) {
-                            Store.goal-archive(Store.goals[root.selected].id);
-                        }
+                        root.archive();
                     }
                 }
             }

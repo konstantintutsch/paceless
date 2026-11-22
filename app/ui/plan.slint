@@ -83,8 +83,8 @@ component RoutineChip inherits Rectangle {
 // The week of recurring tasks, which become tasks on their day.
 export component PlanView inherits FocusScope {
     // Selected day and its selected routine, -1 for none
-    property <int> day: 0;
-    property <int> routine: -1;
+    out property <int> day: 0;
+    out property <int> routine: -1;
     property <int> routines: Store.routine-week[self.day].routines.length;
     // Adding a recurring task needs a goal
     callback need-goal;
@@ -111,7 +111,7 @@ export component PlanView inherits FocusScope {
     }
 
     // Edits the selected routine or adds one to the selected day
-    function edit() {
+    public function edit() {
         if (Store.active-goals == 0) {
             self.need-goal();
             return;
@@ -131,7 +131,7 @@ export component PlanView inherits FocusScope {
         }
     }
 
-    function remove() {
+    public function remove() {
         if (self.routine >= 0) {
             Store.routine-remove(Store.routine-week[self.day].routines[self.routine].id);
             self.routine = Math.min(self.routine, self.routines - 2);
@@ -146,7 +146,7 @@ export component PlanView inherits FocusScope {
         self.routine = from-day == to-day && to > from ? to - 1 : to;
     }
 
-    function reorder(by: int) {
+    public function reorder(by: int) {
         let to = self.routine + by;
         if (self.routine >= 0 && to >= 0 && to < self.routines) {
             self.move-routine(self.day, self.routine, self.day, by > 0 ? to + 1 : to);
@@ -154,56 +154,21 @@ export component PlanView inherits FocusScope {
     }
 
     // Moves the selected routine to the end of another day
-    function move-to(day: int) {
+    public function move-to(day: int) {
         if (self.routine >= 0 && day >= 0 && day < 7) {
             self.move-routine(self.day, self.routine, day, Store.routine-week[day].routines.length);
         }
     }
 
-    key-pressed(event) => {
-        if (event.modifiers.alt && event.text == Key.LeftArrow) {
-            self.reorder(-1);
-            return accept;
-        }
-        if (event.modifiers.alt && event.text == Key.RightArrow) {
-            self.reorder(1);
-            return accept;
-        }
-        if (event.modifiers.alt && event.text == Key.UpArrow) {
-            self.move-to(self.day - 1);
-            return accept;
-        }
-        if (event.modifiers.alt && event.text == Key.DownArrow) {
-            self.move-to(self.day + 1);
-            return accept;
-        }
-        if (event.text == Key.LeftArrow) {
-            self.routine = Math.max(-1, self.routine - 1);
-            return accept;
-        }
-        if (event.text == Key.RightArrow) {
-            self.routine = Math.min(self.routines - 1, self.routine + 1);
-            return accept;
-        }
-        if (event.text == Key.UpArrow) {
-            self.day = Math.max(0, self.day - 1);
-            self.routine = -1;
-            return accept;
-        }
-        if (event.text == Key.DownArrow) {
-            self.day = Math.min(6, self.day + 1);
-            self.routine = -1;
-            return accept;
-        }
-        if (event.text == Key.Return) {
-            self.edit();
-            return accept;
-        }
-        if (event.modifiers.control && event.text == Key.Backspace) {
-            self.remove();
-            return accept;
-        }
-        reject
+    // Selects the day above or below
+    public function step-day(by: int) {
+        self.day = Math.max(0, Math.min(6, self.day + by));
+        self.routine = -1;
+    }
+
+    // Selects the routine before or after, or none before the first
+    public function step-routine(by: int) {
+        self.routine = Math.max(-1, Math.min(self.routines - 1, self.routine + by));
     }
 
     VerticalLayout {

@@ -8,9 +8,9 @@ import { Navigator } from "navigator.slint";
 // unless another day is chosen. The mobile layout leaves out the timeline.
 export component TodayView inherits FocusScope {
     property <int> selected: Store.current;
-    property <int> offset: Store.day.offset;
+    out property <int> offset: Store.day.offset;
     // Past days can't be changed
-    property <bool> changeable: self.offset >= 0;
+    out property <bool> changeable: self.offset >= 0;
     // Time worked on the day, or how far it is ahead
     property <string> summary: self.offset > 0 ? Names.day(Store.day) : @tr("{} worked", Names.duration(Store.worked));
     // The calendar navigator is open to choose a day
@@ -81,8 +81,15 @@ export component TodayView inherits FocusScope {
         self.top = top;
     }
 
+    // Starts the top task of today
+    public function start-top() {
+        if (self.offset == 0 && Store.has-focus) {
+            self.start-task();
+        }
+    }
+
     // Edits the selected task
-    function edit() {
+    public function edit() {
         if (self.changeable && self.selected < Store.tasks.length) {
             self.edit-on(Store.tasks[self.selected], Store.day);
         }
@@ -113,7 +120,7 @@ export component TodayView inherits FocusScope {
         }
     }
 
-    function remove() {
+    public function remove() {
         if (self.changeable && self.selected < Store.count) {
             Store.remove(Store.tasks[self.selected].id);
             self.selected = Math.max(0, Math.min(self.selected, Store.count - 2));
@@ -125,89 +132,52 @@ export component TodayView inherits FocusScope {
         self.placing = false;
     }
 
+    // Keeps a new task where it is before another shortcut goes on as usual
+    public function settle() {
+        if (self.placing) {
+            self.confirm();
+        }
+    }
+
+    // Moves the selected task up or down among the open ones
+    public function reorder(by: int) {
+        let to = self.selected + by;
+        if (self.selected >= Store.current && to >= Store.current && to < Store.count) {
+            Store.move(self.selected, to);
+            self.selected = to;
+        }
+    }
+
     // Takes the stored task back
     function cancel() {
         Store.remove(self.pending);
         self.placing = false;
     }
 
+    // Only a new task takes keys, the menu bar handles the others.
     key-pressed(event) => {
-        if (self.placing) {
-            if (event.text == Key.Tab) {
-                self.move-pending(!self.top);
-                return accept;
-            }
-            if (event.text == Key.UpArrow) {
-                self.move-pending(true);
-                return accept;
-            }
-            if (event.text == Key.DownArrow) {
-                self.move-pending(false);
-                return accept;
-            }
-            if (event.text == Key.Escape) {
-                self.cancel();
-                return accept;
-            }
-            // Any other key keeps the task where it is and goes on as usual.
-            self.confirm();
-            if (event.text == Key.Return) {
-                return accept;
-            }
+        if (!self.placing) {
+            return reject;
         }
-        if (event.text == " ") {
-            if (self.offset == 0 && Store.has-focus) {
-                self.start-task();
-            }
-            return accept;
-        }
-        if (event.text == Key.LeftArrow) {
-            self.turn(-1);
-            return accept;
-        }
-        if (event.text == Key.RightArrow) {
-            self.turn(1);
-            return accept;
-        }
-        if (event.text == "t" && !event.modifiers.control) {
-            self.show(0);
-            return accept;
-        }
-        if (event.text == "c" && !event.modifiers.control) {
-            self.open-calendar();
-            return accept;
-        }
-        if (event.text == Key.Return) {
-            self.edit();
-            return accept;
-        }
-        if (event.modifiers.control && event.text == Key.Backspace) {
-            self.remove();
-            return accept;
-        }
-        if (event.modifiers.alt && event.text == Key.UpArrow) {
-            if (self.selected > Store.current) {
-                Store.move(self.selected, self.selected - 1);
-                self.selected -= 1;
-            }
-            return accept;
-        }
-        if (event.modifiers.alt && event.text == Key.DownArrow) {
-            if (self.selected >= Store.current && self.selected < Store.count - 1) {
-                Store.move(self.selected, self.selected + 1);
-                self.selected += 1;
-            }
+        if (event.text == Key.Tab) {
+            self.move-pending(!self.top);
             return accept;
         }
         if (event.text == Key.UpArrow) {
-            self.step(-1);
+            self.move-pending(true);
             return accept;
         }
         if (event.text == Key.DownArrow) {
-            self.step(1);
+            self.move-pending(false);
             return accept;
         }
-        reject
+        if (event.text == Key.Escape) {
+            self.cancel();
+            return accept;
+        }
+        // Any other key keeps the task where it is.
+        self.confirm();
+        event.text == Key.Return ? accept : reject
     }
 
     HorizontalLayout {
@@ -457,9 +427,7 @@ export component TodayView inherits FocusScope {
                     key: @tr("Space");
                     label: @tr("Start");
                     clicked => {
-                        if (Store.has-focus) {
-                            root.start-task();
-                        }
+                        root.start-top();
                     }
                 }
 

@@ -8,7 +8,7 @@ export component FocusView inherits FocusScope {
     // A task was completed
     callback finished;
 
-    function done() {
+    public function done() {
         Store.done();
         self.finished();
     }
@@ -19,21 +19,6 @@ export component FocusView inherits FocusScope {
 
     function pad(n: int) -> string {
         return (n < 10 ? "0" : "") + n;
-    }
-
-    key-pressed(event) => {
-        if (!Store.has-focus) {
-            return reject;
-        }
-        if (event.text == " ") {
-            Store.toggle();
-            return accept;
-        }
-        if (event.text == Key.Return && event.modifiers.control) {
-            root.done();
-            return accept;
-        }
-        reject
     }
 
     if !Store.has-focus: VerticalLayout {
@@ -52,7 +37,7 @@ export component FocusView inherits FocusScope {
             alignment: center;
 
             Action {
-                key: "⌘N";
+                key: "N";
                 label: @tr("New task");
                 clicked => {
                     root.add-task();

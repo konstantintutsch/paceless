@@ -156,6 +156,9 @@ msgstr "Feb"
 msgid "February"
 msgstr "Februar"
 
+msgid "File"
+msgstr "Ablage"
+
 msgid "Focus"
 msgstr "Fokus"
 
@@ -234,6 +237,18 @@ msgstr "Monat"
 msgid "Move"
 msgstr "Verschieben"
 
+msgid "Move Down"
+msgstr "Nach unten"
+
+msgid "Move Left"
+msgstr "Nach links"
+
+msgid "Move Right"
+msgstr "Nach rechts"
+
+msgid "Move Up"
+msgstr "Nach oben"
+
 msgid "Move to bottom"
 msgstr "Nach unten"
 
@@ -242,6 +257,12 @@ msgstr "Nach oben"
 
 msgid "Name"
 msgstr "Name"
+
+msgid "New Goal"
+msgstr "Neues Ziel"
+
+msgid "New Task"
+msgstr "Neue Aufgabe"
 
 msgid "New goal"
 msgstr "Neues Ziel"
@@ -260,6 +281,15 @@ msgstr "Als Nächstes"
 
 msgid "Next Day"
 msgstr "Nächster Tag"
+
+msgid "Next Goal"
+msgstr "Nächstes Ziel"
+
+msgid "Next Period"
+msgstr "Nächster Zeitraum"
+
+msgid "Next Recurring Task"
+msgstr "Nächste wiederkehrende Aufgabe"
 
 msgid "Next Task"
 msgstr "Nächste Aufgabe"
@@ -309,6 +339,15 @@ msgstr "Planen"
 msgid "Previous Day"
 msgstr "Vorheriger Tag"
 
+msgid "Previous Goal"
+msgstr "Vorheriges Ziel"
+
+msgid "Previous Period"
+msgstr "Vorheriger Zeitraum"
+
+msgid "Previous Recurring Task"
+msgstr "Vorherige wiederkehrende Aufgabe"
+
 msgid "Previous Task"
 msgstr "Vorherige Aufgabe"
 
@@ -357,6 +396,9 @@ msgstr "Sicherheit"
 msgid "Select"
 msgstr "Auswählen"
 
+msgid "Selection"
+msgstr "Auswahl"
+
 msgid "Send code"
 msgstr "Code senden"
 
@@ -371,6 +413,9 @@ msgstr "Sitzungen"
 
 msgid "Set password"
 msgstr "Passwort festlegen"
+
+msgid "Settings…"
+msgstr "Einstellungen…"
 
 msgid "Show seconds in timer"
 msgstr "Sekunden im Timer anzeigen"
@@ -459,6 +504,9 @@ msgstr "Arbeitszeit"
 msgid "Timeline hours"
 msgstr "Zeitleiste"
 
+msgid "Timer"
+msgstr "Timer"
+
 msgid "Title"
 msgstr "Titel"
 
@@ -473,6 +521,9 @@ msgstr "Update verfügbar"
 
 msgid "Update failed"
 msgstr "Update fehlgeschlagen"
+
+msgid "View"
+msgstr "Darstellung"
 
 msgid "Why the goal matters or what it aims for"
 msgstr "Warum das Ziel wichtig ist oder worauf es hinarbeitet"

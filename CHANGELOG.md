@@ -7,7 +7,7 @@
 - The statistics of a year show a heatmap above the bars with a square for every day, in columns of weeks and darker for more time worked. Hovering a square shows its date and time worked
 - Goals at the top of the statistics filter what they count: a click leaves a goal out of the heatmap, the bars, the total and the legend or brings it back. Every goal is shown at first, and the filter lasts until the app closes
 - The today view shows other days: ‹ and › or ← and → go a day back or ahead, T goes back to today, and a click on the date with its calendar icon or C opens a calendar navigator to choose any day of any month, with dots on days that have tasks. Past days show their tasks and time worked and can't be changed; coming days can be reordered, edited and emptied like today
-- The Mac app has a Go menu with the shortcuts of today's list: Previous Task ↑, Next Task ↓, Previous Day ←, Next Day →, Today T and Calendar… C. They only apply while today's list has the keys
+- The Mac app shows every shortcut in its menu bar: File with New Task N, New Goal ⇧N and Settings… ,; View with the tabs 1 to 5; Go with the arrows of the list shown, Today T and Calendar… C; Timer with Start, Pause or Resume Space and Done ⌘↩; Selection with Edit ↩, Move ⌥↑↓←→ and Delete, Archive or Restore ⌘⌫. They only apply while no field or popup is open
 - Below today's tasks, the tasks of all coming days are listed greyed out by day, with the recurring tasks of the week ahead
 - A double click on a task opens the editor, also on a greyed out task of a coming day
 - New tasks get a day: the quick add bar shows it next to the goal, ↑ and ↓ change it, and a click on it opens the calendar navigator. It starts on the day shown, today for a past one
@@ -18,11 +18,13 @@
 
 - The sync server encrypts the TOTP secrets in the database with AES-256-GCM and the key in `TOTP_KEY`, 32 random bytes in base64, e.g. from `openssl rand -base64 32`. The sync server does not start without it and encrypts secrets stored before at its start
 - Tasks are edited in the same editor as recurring tasks instead of the quick add bar, which only adds tasks now. A preview of a recurring task opens its recurring task
-- The tabs are Today, Focus, Statistics, Plan and Goals, switched with ⌘1 to ⌘5
+- The tabs are Today, Focus, Statistics, Plan and Goals, switched with 1 to 5
+- Shortcuts leave ⌘ to the browser: N adds a task instead of ⌘N, ⇧N a goal instead of ⇧⌘N and , opens the settings instead of ⌘,
 - The shortcuts below today's list leave out selecting, which the Go menu shows, and show T to go back to today on other days
 
 ### Fixed
 
+- Shortcuts like Space and ⌘↩ no longer stop responding after the app has been in the background
 - The calendar in the task editor has rounded bottom corners instead of a dark band below it
 - A device signed in to an account moves unfinished tasks of earlier days to today only after it has synced on that day, so tasks completed on another device since its last sync are no longer opened again and added to today
 
