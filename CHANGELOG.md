@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.12.1] - 2026-11-22
+
 ### Fixed
 
 - Holding a text field in the web app on iOS opens the menu with Paste
