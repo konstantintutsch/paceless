@@ -591,9 +591,6 @@ msgstr "Du bekommst einen Code per E-Mail, um ein neues Passwort festzulegen."
 msgid "You were signed out by the server. Sign in again to keep syncing."
 msgstr "Der Server hat dich abgemeldet. Melde dich erneut an, um weiter zu synchronisieren."
 
-msgid "e.g. 4 × 8 min at threshold"
-msgstr "z. B. 4 × 8 min an der Schwelle"
-
 msgid "e.g. Marathon"
 msgstr "z. B. Marathon"
 

@@ -251,7 +251,6 @@ export component TaskEditor inherits FocusScope {
 
                                 Field {
                                     text <=> root.description;
-                                    placeholder: @tr("e.g. 4 × 8 min at threshold");
                                     accepted => {
                                         root.save();
                                     }
