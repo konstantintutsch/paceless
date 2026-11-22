@@ -24,29 +24,47 @@ component ReturnGlyph inherits Path {
     stroke-width: 1.5px;
 }
 
-// Clickable keyboard hint: every shortcut is also a button. On mobile only its label shows, the
-// key stays as the symbol of an action without one.
+// Clickable keyboard hint: every shortcut is also a button. On mobile it is a plain button with
+// its label, or its key as the symbol of an action without one.
 export component Action inherits Rectangle {
     in property <string> key;
     in property <bool> return-key;
     in property <string> label;
+    // Filled, for the main action on mobile
+    in property <bool> primary;
     callback clicked;
 
-    // As tall as with the key, so a label alone is still easy to tap
-    min-height: root.keycap ? 0 : 32px;
     border-radius: Theme.radius;
-    background: touch.has-hover ? Theme.hover : Theme.clear;
+    border-width: Theme.mobile && !root.primary ? 1px : 0;
+    border-color: Theme.border;
+    background: Theme.mobile ? (root.primary ? Theme.accent : touch.has-hover ? Theme.hover : Theme.surface)
+        : touch.has-hover ? Theme.hover : Theme.clear;
     animate background { duration: Theme.fast; }
 
-    property <bool> keycap: !Theme.mobile || root.label == "";
+    if Theme.mobile: HorizontalLayout {
+        min-height: 40px;
+        min-width: 40px;
+        padding-left: root.label == "" ? 0 : 14px;
+        padding-right: root.label == "" ? 0 : 14px;
 
-    HorizontalLayout {
+        Text {
+            text: root.label == "" ? root.key : root.label;
+            min-width: self.preferred-width;
+            // A symbol alone is larger
+            font-size: root.label == "" ? Theme.title : Theme.compact;
+            font-weight: root.primary ? Theme.semibold : Theme.regular;
+            color: root.primary ? Theme.background : Theme.text;
+            horizontal-alignment: center;
+            vertical-alignment: center;
+        }
+    }
+
+    if !Theme.mobile: HorizontalLayout {
         padding: 4px;
-        padding-left: root.keycap ? 4px : 8px;
         padding-right: root.label == "" ? 4px : 8px;
         spacing: 6px;
 
-        if root.keycap: Rectangle {
+        Rectangle {
             min-width: 24px;
             min-height: 24px;
             border-radius: 5px;
@@ -150,7 +168,9 @@ export component Tabs inherits Rectangle {
 export component TabBar inherits Rectangle {
     in property <[string]> items;
     in property <[string]> icons;
-    in-out property <int> current;
+    // Highlighted tab, none for -1
+    in property <int> current;
+    callback chosen(int);
 
     height: 60px;
     background: Theme.surface;
@@ -197,7 +217,7 @@ export component TabBar inherits Rectangle {
 
             TouchArea {
                 clicked => {
-                    root.current = i;
+                    root.chosen(i);
                 }
             }
         }

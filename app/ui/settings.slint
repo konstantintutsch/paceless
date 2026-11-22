@@ -1,7 +1,7 @@
 import { ScrollView } from "std-widgets.slint";
 import { Theme } from "theme.slint";
 import { Account, Preferences, About } from "store.slint";
-import { Tabs, Toggle, Field, Button, Row, Section, Stepper, Action } from "components.slint";
+import { Tabs, Toggle, Field, Button, Row, Section, Stepper } from "components.slint";
 
 component Heading inherits Text {
     font-size: Theme.small;
@@ -672,7 +672,7 @@ export component SettingsPopup inherits FocusScope {
         reject
     }
 
-    // Fills the screen on mobile, with a button to close it instead of the backdrop around it
+    // Fills the screen on mobile above the tabs, which close it instead of the backdrop around it
     Rectangle {
         border-radius: Theme.mobile ? 0 : 12px;
         border-width: Theme.mobile ? 0 : 1px;
@@ -697,20 +697,6 @@ export component SettingsPopup inherits FocusScope {
                 }
             }
 
-            if Theme.mobile: Rectangle {
-                height: 0;
-
-                Action {
-                    x: parent.width - self.width - 12px;
-                    y: -self.height - 19px;
-                    width: self.preferred-width;
-                    height: self.preferred-height;
-                    key: "×";
-                    clicked => {
-                        root.close();
-                    }
-                }
-            }
 
             ScrollView {
                 VerticalLayout {

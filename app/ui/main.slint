@@ -69,6 +69,8 @@ export component AppWindow inherits Window {
     // Phones get the mobile layout, for now only in the browser. Set on changes instead of bound to
     // the width, which the layout depends on.
     property <bool> mobile;
+    // Height of the tabs at the bottom edge on mobile, which stay below the settings
+    property <length> tab-bar: 60px;
 
     function apply-theme() {
         Palette.color-scheme = self.theme == 1 ? ColorScheme.light : self.theme == 2 ? ColorScheme.dark : ColorScheme.unknown;
@@ -274,7 +276,8 @@ export component AppWindow inherits Window {
                     HorizontalLayout {
                         spacing: 4px;
 
-                        ToolbarButton {
+                        // Next to the actions of today's list on mobile
+                        if !root.mobile: ToolbarButton {
                             clicked => {
                                 root.add-task();
                             }
@@ -342,6 +345,9 @@ export component AppWindow inherits Window {
 
                 today-view := TodayView {
                     visible: root.tab == 0;
+                    add-task => {
+                        root.add-task();
+                    }
                     opacity: root.tab == 0 ? 1 : 0;
                     animate opacity { duration: Theme.slow; easing: ease-out; }
                     start-task => {
@@ -394,7 +400,14 @@ export component AppWindow inherits Window {
                     "M 3 4 L 21 4 L 21 20 L 3 20 Z M 3 9 L 21 9 M 9 9 L 9 20 M 15 9 L 15 20",
                     "M 3 12 A 9 9 0 1 0 21 12 A 9 9 0 1 0 3 12 M 7 12 A 5 5 0 1 0 17 12 A 5 5 0 1 0 7 12 M 11 12 A 1 1 0 1 0 13 12 A 1 1 0 1 0 11 12",
                 ];
-                current <=> root.tab;
+                // None while the settings are open, which a tab closes
+                current: root.settings ? -1 : root.tab;
+                height: root.tab-bar;
+                chosen(tab) => {
+                    root.settings = false;
+                    root.tab = tab;
+                    root.focus-tab();
+                }
             }
         }
     }
@@ -508,6 +521,9 @@ export component AppWindow inherits Window {
     }
 
     if root.settings: settings-layer := Rectangle {
+        // Leaves the tabs uncovered on mobile
+        y: 0;
+        height: root.mobile ? root.height - root.tab-bar : root.height;
         // Set once created, so the popup fades and slides in
         property <bool> shown;
 

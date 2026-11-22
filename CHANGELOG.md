@@ -12,7 +12,7 @@
 - A double click on a task opens the editor, also on a greyed out task of a coming day
 - New tasks get a day: the quick add bar shows it next to the goal, ↑ and ↓ change it, and a click on it opens the calendar navigator. It starts on the day shown, today for a past one
 - The task editor sets the day of an open task in a calendar next to its fields, moving it to the end of that day's list
-- The web app has a mobile layout on screens narrower than 640 px: the tabs are icons at the bottom edge, the today view shows only the tasks without the timeline, and the actions show their names without keyboard shortcuts. Every view fits the width of a phone: the plan lists the recurring tasks of a day below each other, the statistics show the periods below the total, the settings fill the screen with wide controls below their labels, and the task editor scrolls with the calendar below its fields
+- The web app has a mobile layout on screens narrower than 640 px: the tabs are icons at the bottom edge, the today view shows only the tasks without the timeline, and the actions are buttons with their names instead of keyboard shortcuts, with the button for a new task next to the actions of today's list. Every view fits the width of a phone: the plan lists the recurring tasks of a day below each other, the statistics show the periods below the total, the settings fill the screen above the tabs, which close them, with wide controls below their labels, and the task editor scrolls with the calendar below its fields
 
 ### Changed
 

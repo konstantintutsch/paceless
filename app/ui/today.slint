@@ -37,6 +37,8 @@ export component TodayView inherits FocusScope {
     callback start-task;
     // Opens the editor
     callback edit-task(Draft);
+    // Opens the quick add bar, from the actions on mobile
+    callback add-task;
 
     changed offset => {
         self.selected = Store.current;
@@ -239,6 +241,8 @@ export component TodayView inherits FocusScope {
                             color: root.changeable ? Theme.text : Theme.muted;
                             // Long dates give way to the arrows on narrow screens
                             overflow: elide;
+                            // In line with the icon, also in the taller row of the buttons on mobile
+                            vertical-alignment: center;
                         }
 
                         VerticalLayout {
@@ -416,7 +420,7 @@ export component TodayView inherits FocusScope {
 
             if root.placing: HorizontalLayout {
                 alignment: start;
-                spacing: 4px;
+                spacing: Theme.mobile ? 8px : 4px;
 
                 Action {
                     key: "tab";
@@ -445,7 +449,7 @@ export component TodayView inherits FocusScope {
 
             // Wraps in narrow windows instead of squeezing the shortcuts
             if !root.placing: FlexboxLayout {
-                spacing: 4px;
+                spacing: Theme.mobile ? 8px : 4px;
 
                 if root.offset == 0: Action {
                     key: @tr("Space");
@@ -484,6 +488,15 @@ export component TodayView inherits FocusScope {
                     label: @tr("Delete");
                     clicked => {
                         root.remove();
+                    }
+                }
+
+                // In the toolbar elsewhere
+                if Theme.mobile: Action {
+                    key: "+";
+                    primary: true;
+                    clicked => {
+                        root.add-task();
                     }
                 }
             }
