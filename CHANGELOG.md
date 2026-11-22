@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.13.0] - 2026-11-22
+
 ### Added
 
 - The sync server serves an admin dashboard at `/admin` in the style of the apps. Only users with the admin role, set in the database, can sign in. It lists all accounts with their devices and last activity, and signs out their devices, disables their two-factor authentication, grants or takes away the admin role and deletes accounts

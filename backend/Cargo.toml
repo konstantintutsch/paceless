@@ -19,7 +19,7 @@ log = "0.4.35"
 serde = { version = "1.0.229", features = ["derive"] }
 serde-saphyr = "2.2.0"
 sha2 = "0.11.1"
-shared = { version = "0.12.2", path = "../shared", features = ["openapi"] }
+shared = { version = "0.13.0", path = "../shared", features = ["openapi"] }
 tokio = { version = "1.54.1", features = ["full"] }
 totp-rs = { version = "6.0.0", features = ["gen_secret", "otpauth"] }
 tower-http = { version = "0.7.1", features = ["cors"] }
