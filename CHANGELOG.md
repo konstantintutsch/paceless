@@ -8,6 +8,7 @@
 - The apps say so when the server refuses a request because of too many attempts
 - Without `SMTP_URL`, the sync server logs emails, including their codes, instead of sending them
 - Anyone can give feedback with a title and a message in the About tab of the settings, with their email address when signed out. Feedback sent while signed in belongs to the account. The admin dashboard shows it with the sender's email address, newest first, and the sync server accepts at most 3 at once and then 1 every 10 minutes per IP address at `POST /feedback`
+- The About tab of the settings links to paceless.one and its privacy policy
 
 ## [0.12.2] - 2026-11-22
 
