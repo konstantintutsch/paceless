@@ -1,0 +1,20 @@
+# Throwaway database of `just test-backend`, the sync server runs with cargo on the
+# host. Nothing is kept: the database lives in memory and `down` removes the container.
+name: paceless-test
+
+services:
+  db:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_DB: paceless
+      POSTGRES_USER: paceless
+      POSTGRES_PASSWORD: paceless
+    tmpfs:
+      - /var/lib/postgresql
+    ports:
+      - "127.0.0.1:60110:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U paceless -d paceless"]
+      interval: 1s
+      timeout: 5s
+      retries: 30

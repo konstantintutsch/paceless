@@ -26,6 +26,35 @@ backend:
 down:
     docker compose --file backend/compose.yaml down
 
+# Run the sync server on http://localhost:60100 for the apps of `PACELESS_SERVER=http://localhost:60100 just mac` or `just web`, with a throwaway database and the admin admin@example.com with the password password123, until stopped with Ctrl-C. It logs emails instead of sending them, e.g. the code to confirm a registration.
+test-backend:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    compose="docker compose --file backend/compose.test.yaml"
+    $compose up --detach --wait
+    trap '[ -n "${pid:-}" ] && kill "$pid" 2>/dev/null; $compose down' EXIT
+    trap 'exit 130' INT TERM
+    mkdir -p backend/releases
+    cargo build --package backend
+    API_HOST=127.0.0.1 API_PORT=60100 \
+        DATABASE_URL=postgres://paceless:paceless@127.0.0.1:60110/paceless \
+        JWT_SECRET=test-backend-jwt-secret \
+        MAIL_FROM='Paceless <paceless@localhost>' \
+        TOTP_ISSUER='Paceless Test' TOTP_KEY=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA= \
+        OPENAPI=true RELEASE_DIRECTORY=backend/releases WEB_ORIGINS=http://localhost:8080 \
+        RUST_LOG="${RUST_LOG:-info}" target/debug/backend &
+    pid=$!
+    # the users table exists once the server has run the migrations
+    until curl --silent --fail --output /dev/null http://127.0.0.1:60100/health; do
+        kill -0 "$pid" 2>/dev/null || exit 1
+        sleep 0.2
+    done
+    # argon2 hash of password123
+    $compose exec -T db psql --quiet --username paceless --dbname paceless --command \
+        "INSERT INTO users (email, password_hash, admin) VALUES ('admin@example.com', '\$argon2id\$v=19\$m=19456,t=2,p=1\$xKyImHJzeuBYxY0UzsQItg\$ntAzRQBLrw9Y7MpuOtZXQxpqoO52+g0dtP5jbGkeIv0', TRUE)"
+    echo "Admin admin@example.com with the password password123, dashboard on http://localhost:60100/admin"
+    wait "$pid"
+
 # Format the code of all components
 fmt:
     cargo fmt --all
