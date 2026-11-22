@@ -12,7 +12,8 @@ pub struct Config {
     pub port: String,
     pub database_url: String,
     pub jwt_secret: String,
-    pub smtp_url: String,
+    /// Without one, emails are logged instead of sent, e.g. by `just test-backend`
+    pub smtp_url: Option<String>,
     pub mail_from: String,
     pub totp_issuer: String,
     /// Encrypts the TOTP secrets in the database
@@ -35,7 +36,7 @@ pub fn init() -> &'static Config {
         port: required(PORT_KEY),
         database_url: required(DATABASE_URL_KEY),
         jwt_secret: required(JWT_SECRET_KEY),
-        smtp_url: required(SMTP_URL_KEY),
+        smtp_url: env::var(SMTP_URL_KEY).ok().filter(|url| !url.is_empty()),
         mail_from: required(MAIL_FROM_KEY),
         totp_issuer: required(TOTP_ISSUER_KEY),
         totp_cipher: BASE64_STANDARD

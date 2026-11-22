@@ -1,6 +1,6 @@
 use axum::http::{Method, header};
 use axum::middleware;
-use log::info;
+use log::{info, warn};
 use std::net::SocketAddr;
 use tower_http::cors::CorsLayer;
 use utoipa::Modify;
@@ -21,6 +21,12 @@ async fn main() {
 
     let config = config::init();
     let address = format!("{}:{}", config.host, config.port);
+    if config.smtp_url.is_none() {
+        warn!(
+            "No {}: emails, including their codes, are logged instead of sent",
+            config::SMTP_URL_KEY
+        );
+    }
 
     authentication::user_agent::init();
 
