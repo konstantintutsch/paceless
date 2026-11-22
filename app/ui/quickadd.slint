@@ -29,7 +29,8 @@ component Pill inherits Rectangle {
 }
 
 // Floating bar to add a task from anywhere. Tab cycles the active goals, the up and down arrows
-// change the day.
+// change the day. Option + Return goes to a line below the title for the description, where it starts
+// a new line.
 export component QuickAdd inherits FocusScope {
     // Day of the new task, days from today
     in-out property <int> offset;
@@ -39,9 +40,26 @@ export component QuickAdd inherits FocusScope {
     property <int> goal: 0;
     // The calendar navigator is open to choose the day
     property <bool> picking;
+    // The line for the description is shown below the title
+    property <bool> describing;
+    property <string> description;
 
     function next-goal() {
         self.goal = Math.mod(self.goal + 1, Store.active-goals);
+    }
+
+    function add() {
+        if (input.text == "") {
+            self.close();
+        } else {
+            self.submit({
+                title: input.text,
+                description: self.describing ? self.description : "",
+                goal-id: Store.goals[self.goal].id,
+                goal: Store.goals[self.goal].name,
+                color: Store.goals[self.goal].color,
+            }, self.offset);
+        }
     }
 
     init => {
@@ -65,6 +83,25 @@ export component QuickAdd inherits FocusScope {
         if (self.picking) {
             return reject;
         }
+        // The description gets new lines with Option, Return alone adds the task
+        if (event.text == Key.Return) {
+            if (!event.modifiers.alt) {
+                self.add();
+                return accept;
+            }
+            if (input.has-focus) {
+                // The field takes the focus once shown
+                self.describing = true;
+                return accept;
+            }
+            return reject;
+        }
+        // Back to the title from an empty description
+        if (event.text == Key.Backspace && self.describing && !input.has-focus && self.description == "") {
+            self.describing = false;
+            input.focus();
+            return accept;
+        }
         if (event.text == Key.UpArrow) {
             self.offset = Math.max(0, self.offset - 1);
             return accept;
@@ -76,11 +113,12 @@ export component QuickAdd inherits FocusScope {
         reject
     }
 
+    // The bar only as tall as the title and the description
     VerticalLayout {
+        alignment: start;
         spacing: 8px;
 
         Rectangle {
-            height: 60px;
             border-radius: 12px;
             border-width: 1px;
             border-color: Theme.border;
@@ -89,86 +127,111 @@ export component QuickAdd inherits FocusScope {
             drop-shadow-offset-y: 10px;
             drop-shadow-color: #00000028;
 
-            HorizontalLayout {
-                padding-left: 20px;
-                padding-right: 10px;
-                spacing: 14px;
+            VerticalLayout {
+                HorizontalLayout {
+                    height: 60px;
+                    padding-left: 20px;
+                    padding-right: 10px;
+                    spacing: 14px;
 
-                Text {
-                    text: "+";
-                    font-size: Theme.heading;
-                    color: Theme.muted;
-                    vertical-alignment: center;
-                }
-
-                Rectangle {
-                    horizontal-stretch: 1;
-
-                    input := TextInput {
-                        font-size: Theme.title;
-                        color: Theme.text;
-                        vertical-alignment: center;
-                        accepted => {
-                            if (self.text == "") {
-                                root.close();
-                            } else {
-                                root.submit({
-                                    title: self.text,
-                                    goal-id: Store.goals[root.goal].id,
-                                    goal: Store.goals[root.goal].name,
-                                    color: Store.goals[root.goal].color,
-                                }, root.offset);
-                            }
-                        }
-                    }
-
-                    Text {
-                        x: 0;
-                        visible: input.text == "";
-                        text: @tr("New task");
-                        font-size: Theme.title;
+                    plus := Text {
+                        text: "+";
+                        font-size: Theme.heading;
                         color: Theme.muted;
                         vertical-alignment: center;
                     }
-                }
 
-                VerticalLayout {
-                    horizontal-stretch: 0;
-                    alignment: center;
+                    Rectangle {
+                        horizontal-stretch: 1;
 
-                    Pill {
-                        clicked => {
-                            root.picking = !root.picking;
-                            if (!root.picking) {
-                                input.focus();
+                        input := TextInput {
+                            font-size: Theme.title;
+                            color: Theme.text;
+                            vertical-alignment: center;
+                            accepted => {
+                                root.add();
                             }
                         }
 
                         Text {
-                            text: Names.day(Store.date(root.offset));
-                            font-size: Theme.body;
-                            color: root.offset == 0 ? Theme.muted : Theme.text;
+                            x: 0;
+                            visible: input.text == "";
+                            text: @tr("New task");
+                            font-size: Theme.title;
+                            color: Theme.muted;
+                            vertical-alignment: center;
+                        }
+                    }
+
+                    VerticalLayout {
+                        horizontal-stretch: 0;
+                        alignment: center;
+
+                        Pill {
+                            clicked => {
+                                root.picking = !root.picking;
+                                if (!root.picking) {
+                                    input.focus();
+                                }
+                            }
+
+                            Text {
+                                text: Names.day(Store.date(root.offset));
+                                font-size: Theme.body;
+                                color: root.offset == 0 ? Theme.muted : Theme.text;
+                            }
+                        }
+                    }
+
+                    VerticalLayout {
+                        horizontal-stretch: 0;
+                        alignment: center;
+
+                        Pill {
+                            clicked => {
+                                root.next-goal();
+                            }
+
+                            GoalDot {
+                                color: Store.goals[root.goal].color;
+                            }
+
+                            Text {
+                                text: Store.goals[root.goal].name;
+                                font-size: Theme.body;
+                                color: Theme.text;
+                            }
                         }
                     }
                 }
 
-                VerticalLayout {
-                    horizontal-stretch: 0;
-                    alignment: center;
+                // Below the title, in line with it
+                if root.describing: HorizontalLayout {
+                    padding-left: 20px + plus.width + 14px;
+                    padding-right: 20px;
+                    padding-bottom: 18px;
 
-                    Pill {
-                        clicked => {
-                            root.next-goal();
-                        }
+                    Rectangle {
+                        height: description.preferred-height;
 
-                        GoalDot {
-                            color: Store.goals[root.goal].color;
+                        description := TextInput {
+                            text <=> root.description;
+                            single-line: false;
+                            wrap: word-wrap;
+                            font-size: Theme.body;
+                            color: Theme.text;
+                            init => {
+                                self.focus();
+                            }
                         }
 
                         Text {
-                            text: Store.goals[root.goal].name;
+                            x: 0;
+                            y: 0;
+                            visible: description.text == "";
+                            text: @tr("Description");
                             font-size: Theme.body;
-                            color: Theme.text;
+                            color: Theme.muted;
                         }
                     }
                 }
