@@ -127,6 +127,7 @@ export component GoalEditor inherits FocusScope {
             HorizontalLayout {
                 spacing: 10px;
 
+                // Goals are archived from their list on mobile
                 if !Theme.mobile: Button {
                     text: root.goal.archived ? @tr("Restore") : @tr("Archive");
                     clicked => {
@@ -153,19 +154,6 @@ export component GoalEditor inherits FocusScope {
                     animate opacity { duration: Theme.fast; }
                     clicked => {
                         root.save();
-                    }
-                }
-            }
-
-            // Below the others on mobile, which leaves them no room for it
-            if Theme.mobile: HorizontalLayout {
-                alignment: start;
-
-                Button {
-                    text: root.goal.archived ? @tr("Restore") : @tr("Archive");
-                    clicked => {
-                        Store.goal-archive(root.goal.id);
-                        root.close();
                     }
                 }
             }
