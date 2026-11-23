@@ -1,4 +1,4 @@
-//! Admin dashboard at `/admin`: the page, its files and the endpoints it manages users and reads
+//! Admin dashboard at `/admin`: the page, its files and the endpoints it manages users and
 //! feedback with, only open to users with `admin` set
 
 use axum::Json;
@@ -44,6 +44,7 @@ pub fn router() -> OpenApiRouter<AppState> {
         .routes(routes!(sign_out_user))
         .routes(routes!(disable_user_totp))
         .routes(routes!(list_feedback))
+        .routes(routes!(set_feedback_done))
         .merge(credentials_rate_limit(credentials))
 }
 
@@ -86,6 +87,8 @@ pub struct AdminFeedback {
     pub title: String,
     pub body: String,
     pub created_at: DateTime<Utc>,
+    /// When an admin marked it as done, none while it is new
+    pub done_at: Option<DateTime<Utc>>,
 }
 
 impl From<FeedbackOverview> for AdminFeedback {
@@ -97,6 +100,7 @@ impl From<FeedbackOverview> for AdminFeedback {
             title: feedback.title,
             body: feedback.body,
             created_at: feedback.created_at,
+            done_at: feedback.done_at,
         }
     }
 }
@@ -104,6 +108,11 @@ impl From<FeedbackOverview> for AdminFeedback {
 #[derive(Deserialize, ToSchema)]
 pub struct AdminRole {
     pub admin: bool,
+}
+
+#[derive(Deserialize, ToSchema)]
+pub struct FeedbackDone {
+    pub done: bool,
 }
 
 #[utoipa::path(
@@ -301,6 +310,33 @@ pub async fn list_feedback(State(db): State<Db>, _: Admin) -> ApiResult<Json<Vec
     Ok(Json(
         feedback.into_iter().map(AdminFeedback::from).collect(),
     ))
+}
+
+#[utoipa::path(
+    put,
+    path = "/admin/feedback/{id}/done",
+    params(
+        ("id" = Uuid, Path, description = "Feedback ID"),
+    ),
+    request_body = FeedbackDone,
+    security(("access_token" = [])),
+    responses(
+        (status = NO_CONTENT, description = "Feedback marked as done or as new again"),
+        (status = UNAUTHORIZED, description = "Invalid access token"),
+        (status = FORBIDDEN, description = "The user is no admin"),
+        (status = NOT_FOUND, description = "No feedback with this ID"),
+    )
+)]
+pub async fn set_feedback_done(
+    State(db): State<Db>,
+    _: Admin,
+    Path(id): Path<Uuid>,
+    Json(request): Json<FeedbackDone>,
+) -> ApiResult<StatusCode> {
+    db.run(move |conn| Ok(manager::feedback::set_done(conn, id, request.done)?))
+        .await?;
+
+    Ok(StatusCode::NO_CONTENT)
 }
 
 /// Only the files of the dashboard may load, the page keeps its tokens in the session storage

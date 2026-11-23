@@ -21,6 +21,7 @@ diesel::table! {
         title -> Text,
         body -> Text,
         created_at -> Timestamptz,
+        done_at -> Nullable<Timestamptz>,
     }
 }
 

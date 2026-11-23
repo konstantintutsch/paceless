@@ -23,4 +23,6 @@ pub struct FeedbackOverview {
     pub title: String,
     pub body: String,
     pub created_at: DateTime<Utc>,
+    /// None while the feedback is new
+    pub done_at: Option<DateTime<Utc>>,
 }
