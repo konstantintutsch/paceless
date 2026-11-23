@@ -9,7 +9,7 @@
 - Recurring tasks repeat daily, weekly, every two weeks, monthly or yearly, chosen in the editor. Weekly ones and those every two weeks repeat on one or several weekdays, those every two weeks starting this or next week, monthly ones on a day of the month, or the last day of shorter months, and yearly ones on a date. The plan lists daily ones on every weekday and the monthly and yearly ones in rows of their own below the week, set apart under a line and a heading, and recurring tasks show how often they repeat
 - Recurring tasks have how often they repeat, synced as `repeat` of a routine, the weekdays they repeat on, synced as `weekdays`, and the day they repeat from, synced as `day`; recurring tasks from devices without them repeat weekly on their `weekday`
 - Admins can mark feedback as done in the admin dashboard, which moves it from the new feedback to a separate list of done feedback, and mark it as new again, at `PUT /admin/feedback/{id}/done`
-- On the Mac, a running timer shows in the menu bar with the time worked on its task and the task's title as tooltip. It is only there while a timer runs, and clicking it brings Paceless to the front
+- On the Mac, a running timer shows in the menu bar with the time worked on its task and the task's title as tooltip. It is only there while a timer runs, and its menu pauses the timer, completes the task or brings Paceless to the front
 
 ### Changed
 

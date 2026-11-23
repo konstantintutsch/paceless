@@ -507,6 +507,9 @@ msgstr "Passwort festlegen"
 msgid "Settings…"
 msgstr "Einstellungen…"
 
+msgid "Show Paceless"
+msgstr "Paceless anzeigen"
+
 msgid "Show seconds in timer"
 msgstr "Sekunden im Timer anzeigen"
 

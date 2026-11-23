@@ -455,8 +455,11 @@ impl App {
         store.set_has_focus(focus.is_some());
         store.set_working(running_task.is_some());
         #[cfg(target_os = "macos")]
-        self.menu_bar
-            .task(running_task.map(|task| task.title.as_str()));
+        self.menu_bar.task(
+            running_task.map(|task| task.title.as_str()),
+            &slint::Model::iter(&window.global::<crate::Names>().get_menu_bar())
+                .collect::<Vec<_>>(),
+        );
         if let Some(task) = focus {
             store.set_focus(view(task));
         }

@@ -271,7 +271,7 @@ impl App {
     }
 
     /// Starts or pauses working on the focus task
-    fn toggle(self: &Rc<Self>) {
+    pub fn toggle(self: &Rc<Self>) {
         let Some(focus) = self.focus() else {
             return;
         };
@@ -283,7 +283,7 @@ impl App {
     }
 
     /// Completes the focus task, the next one becomes the focus
-    fn done(self: &Rc<Self>) {
+    pub fn done(self: &Rc<Self>) {
         let Some(focus) = self.focus() else {
             return;
         };

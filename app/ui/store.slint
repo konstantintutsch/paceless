@@ -262,6 +262,8 @@ export global Names {
     out property <[string]> weekdays-short: [@tr("Mon"), @tr("Tue"), @tr("Wed"), @tr("Thu"), @tr("Fri"), @tr("Sat"), @tr("Sun")];
     out property <[string]> months: [@tr("January"), @tr("February"), @tr("March"), @tr("April"), @tr("May"), @tr("June"), @tr("July"), @tr("August"), @tr("September"), @tr("October"), @tr("November"), @tr("December")];
     out property <[string]> months-short: [@tr("Jan"), @tr("Feb"), @tr("Mar"), @tr("Apr"), @tr("May"), @tr("Jun"), @tr("Jul"), @tr("Aug"), @tr("Sep"), @tr("Oct"), @tr("Nov"), @tr("Dec")];
+    // Pausing, completing and showing the app in the menu of the timer in the Mac menu bar
+    out property <[string]> menu-bar: [@tr("Pause"), @tr("Done"), @tr("Show Paceless")];
 
     public pure function hours(h: float) -> string {
         return @tr("{}h", Math.round(h * 10) / 10);
