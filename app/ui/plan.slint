@@ -224,151 +224,173 @@ export component PlanView inherits FocusScope {
                 alignment: start;
                 spacing: 8px;
 
-                for day[i] in Store.routine-week: row := Rectangle {
-                    property <bool> hovered: days.covers
-                        && root.pointer-x >= self.absolute-position.x && root.pointer-x < self.absolute-position.x + self.width
-                        && root.pointer-y >= self.absolute-position.y && root.pointer-y < self.absolute-position.y + self.height;
+                for day[i] in Store.routine-week: VerticalLayout {
+                    spacing: 8px;
 
-                    // Entering a day aims at its end until the pointer is over one of its chips.
-                    changed hovered => {
-                        if (self.hovered) {
-                            root.target-day = i;
-                            root.target-index = day.routines.length;
+                    // The monthly and the yearly rows apart from the week, below a line
+                    if day.weekday == 7: VerticalLayout {
+                        padding-top: 16px;
+                        spacing: 16px;
+
+                        Rectangle {
+                            height: 1px;
+                            background: Theme.border;
                         }
-                    }
 
-                    // The selected day scrolls into view
-                    property <bool> selected: i == root.day;
-                    changed selected => {
-                        if (self.selected) {
-                            days.reveal(self.y, self.height);
-                        }
-                    }
-
-                    // Grows by a line per row of chips that don't fit next to each other. The chips don't
-                    // pass their height on in a column, so on mobile it follows their count, with the
-                    // add button below them.
-                    min-height: Theme.mobile ? 24px + (day.routines.length + 1) * 30px + day.routines.length * 8px : 54px;
-                    vertical-stretch: 0;
-                    border-radius: Theme.radius;
-                    background: day.today ? Theme.surface : transparent;
-                    border-width: self.hovered || i == root.day || day.today ? 1px : 0;
-                    border-color: self.hovered && day.routines.length == 0 ? Theme.accent : i == root.day && root.routine < 0 ? Theme.muted : Theme.border;
-
-                    TouchArea {
-                        clicked => {
-                            root.day = i;
-                            root.routine = -1;
-                            root.focus();
-                        }
-                        double-clicked => {
-                            root.day = i;
-                            root.routine = -1;
-                            root.edit();
-                        }
-                    }
-
-                    HorizontalLayout {
-                        padding-left: Theme.mobile ? 12px : 16px;
-                        padding-right: Theme.mobile ? 12px : 16px;
-                        spacing: 8px;
-
-                        // Centered on all lines of the day
                         Text {
-                            width: Theme.mobile ? 40px : 48px;
-                            text: Names.row(day.weekday);
-                            font-size: Theme.compact;
-                            font-weight: day.today ? Theme.semibold : Theme.regular;
-                            color: day.today ? Theme.text : Theme.muted;
-                            vertical-alignment: center;
+                            text: @tr("Monthly and yearly");
+                            font-size: Theme.caption;
+                            font-weight: Theme.semibold;
+                            color: Theme.muted;
+                        }
+                    }
+
+                    row := Rectangle {
+                        property <bool> hovered: days.covers
+                            && root.pointer-x >= self.absolute-position.x && root.pointer-x < self.absolute-position.x + self.width
+                            && root.pointer-y >= self.absolute-position.y && root.pointer-y < self.absolute-position.y + self.height;
+
+                        // Entering a day aims at its end until the pointer is over one of its chips.
+                        changed hovered => {
+                            if (self.hovered) {
+                                root.target-day = i;
+                                root.target-index = day.routines.length;
+                            }
                         }
 
-                        // One chip per line on mobile, so the day is as tall as its chips
-                        FlexboxLayout {
-                            horizontal-stretch: 1;
-                            flex-direction: Theme.mobile ? FlexboxLayoutDirection.column : FlexboxLayoutDirection.row;
-                            flex-wrap: Theme.mobile ? FlexboxLayoutWrap.no-wrap : FlexboxLayoutWrap.wrap;
-                            padding-top: 12px;
-                            padding-bottom: 12px;
-                            spacing: 8px;
-                            cross-axis-alignment: Theme.mobile ? CrossAxisAlignment.start : CrossAxisAlignment.center;
+                        // The selected day scrolls into view
+                        property <bool> selected: i == root.day;
+                        changed selected => {
+                            if (self.selected) {
+                                days.reveal(parent.y + self.y, self.height);
+                            }
+                        }
 
-                            if day.routines.length == 0 && !Theme.mobile: Text {
-                                height: 30px;
-                                text: @tr("Nothing");
+                        // Grows by a line per row of chips that don't fit next to each other. The chips don't
+                        // pass their height on in a column, so on mobile it follows their count, with the
+                        // add button below them.
+                        min-height: Theme.mobile ? 24px + (day.routines.length + 1) * 30px + day.routines.length * 8px : 54px;
+                        vertical-stretch: 0;
+                        border-radius: Theme.radius;
+                        background: day.today ? Theme.surface : transparent;
+                        border-width: self.hovered || i == root.day || day.today ? 1px : 0;
+                        border-color: self.hovered && day.routines.length == 0 ? Theme.accent : i == root.day && root.routine < 0 ? Theme.muted : Theme.border;
+
+                        TouchArea {
+                            clicked => {
+                                root.day = i;
+                                root.routine = -1;
+                                root.focus();
+                            }
+                            double-clicked => {
+                                root.day = i;
+                                root.routine = -1;
+                                root.edit();
+                            }
+                        }
+
+                        HorizontalLayout {
+                            padding-left: Theme.mobile ? 12px : 16px;
+                            padding-right: Theme.mobile ? 12px : 16px;
+                            spacing: 8px;
+
+                            // Centered on all lines of the day
+                            Text {
+                                width: Theme.mobile ? 40px : 48px;
+                                text: Names.row(day.weekday);
                                 font-size: Theme.compact;
-                                color: Theme.border;
+                                font-weight: day.today ? Theme.semibold : Theme.regular;
+                                color: day.today ? Theme.text : Theme.muted;
                                 vertical-alignment: center;
                             }
 
-                            for routine[j] in day.routines: chip := RoutineChip {
-                                routine: routine;
-                                selected: root.day == i && root.routine == j;
-                                lifted: root.drag-day == i && root.drag-index == j;
-                                tracking: row.hovered;
-                                pointer-x: root.pointer-x;
-                                pointer-y: root.pointer-y;
-                                drop-side: !root.target-moves || root.target-day != i ? 0
-                                    : root.target-index == j ? 1
-                                    : root.target-index == j + 1 && j == day.routines.length - 1 ? 2 : 0;
-                                changed slot => {
-                                    if (self.slot >= 0) {
-                                        root.target-day = i;
-                                        root.target-index = j + self.slot;
+                            // One chip per line on mobile, so the day is as tall as its chips
+                            FlexboxLayout {
+                                horizontal-stretch: 1;
+                                flex-direction: Theme.mobile ? FlexboxLayoutDirection.column : FlexboxLayoutDirection.row;
+                                flex-wrap: Theme.mobile ? FlexboxLayoutWrap.no-wrap : FlexboxLayoutWrap.wrap;
+                                padding-top: 12px;
+                                padding-bottom: 12px;
+                                spacing: 8px;
+                                cross-axis-alignment: Theme.mobile ? CrossAxisAlignment.start : CrossAxisAlignment.center;
+
+                                if day.routines.length == 0 && !Theme.mobile: Text {
+                                    height: 30px;
+                                    text: @tr("Nothing");
+                                    font-size: Theme.compact;
+                                    color: Theme.border;
+                                    vertical-alignment: center;
+                                }
+
+                                for routine[j] in day.routines: chip := RoutineChip {
+                                    routine: routine;
+                                    selected: root.day == i && root.routine == j;
+                                    lifted: root.drag-day == i && root.drag-index == j;
+                                    tracking: row.hovered;
+                                    pointer-x: root.pointer-x;
+                                    pointer-y: root.pointer-y;
+                                    drop-side: !root.target-moves || root.target-day != i ? 0
+                                        : root.target-index == j ? 1
+                                        : root.target-index == j + 1 && j == day.routines.length - 1 ? 2 : 0;
+                                    changed slot => {
+                                        if (self.slot >= 0) {
+                                            root.target-day = i;
+                                            root.target-index = j + self.slot;
+                                        }
                                     }
-                                }
-                                clicked => {
-                                    root.day = i;
-                                    root.routine = j;
-                                    root.focus();
-                                }
-                                double-clicked => {
-                                    root.day = i;
-                                    root.routine = j;
-                                    root.edit();
-                                }
-                                drag-moved(x, y, dx, dy) => {
-                                    root.drag-day = i;
-                                    root.drag-index = j;
-                                    root.grab-x = x - dx;
-                                    root.grab-y = y - dy;
-                                    root.ghost-width = chip.width;
-                                    root.ghost-height = chip.height;
-                                    root.pointer-x = chip.absolute-position.x + x;
-                                    root.pointer-y = chip.absolute-position.y + y;
-                                }
-                                dropped => {
-                                    if (root.target-moves) {
-                                        root.move-routine(root.drag-day, root.drag-index, root.target-day, root.target-index);
-                                    }
-                                    root.drag-day = -1;
-                                    root.target-day = -1;
-                                    root.focus();
-                                }
-                            }
-
-                            Rectangle {
-                                width: 30px;
-                                height: 30px;
-                                border-radius: Theme.radius;
-                                background: add.has-hover ? Theme.hover : Theme.clear;
-                                animate background { duration: Theme.fast; }
-
-                                Path {
-                                    width: 12px;
-                                    height: 12px;
-                                    viewbox-width: 14;
-                                    viewbox-height: 14;
-                                    commands: "M 7 1 L 7 13 M 1 7 L 13 7";
-                                    stroke: Theme.muted;
-                                    stroke-width: 1.5px;
-                                }
-
-                                add := TouchArea {
                                     clicked => {
                                         root.day = i;
-                                        root.routine = -1;
+                                        root.routine = j;
+                                        root.focus();
+                                    }
+                                    double-clicked => {
+                                        root.day = i;
+                                        root.routine = j;
                                         root.edit();
+                                    }
+                                    drag-moved(x, y, dx, dy) => {
+                                        root.drag-day = i;
+                                        root.drag-index = j;
+                                        root.grab-x = x - dx;
+                                        root.grab-y = y - dy;
+                                        root.ghost-width = chip.width;
+                                        root.ghost-height = chip.height;
+                                        root.pointer-x = chip.absolute-position.x + x;
+                                        root.pointer-y = chip.absolute-position.y + y;
+                                    }
+                                    dropped => {
+                                        if (root.target-moves) {
+                                            root.move-routine(root.drag-day, root.drag-index, root.target-day, root.target-index);
+                                        }
+                                        root.drag-day = -1;
+                                        root.target-day = -1;
+                                        root.focus();
+                                    }
+                                }
+
+                                Rectangle {
+                                    width: 30px;
+                                    height: 30px;
+                                    border-radius: Theme.radius;
+                                    background: add.has-hover ? Theme.hover : Theme.clear;
+                                    animate background { duration: Theme.fast; }
+
+                                    Path {
+                                        width: 12px;
+                                        height: 12px;
+                                        viewbox-width: 14;
+                                        viewbox-height: 14;
+                                        commands: "M 7 1 L 7 13 M 1 7 L 13 7";
+                                        stroke: Theme.muted;
+                                        stroke-width: 1.5px;
+                                    }
+
+                                    add := TouchArea {
+                                        clicked => {
+                                            root.day = i;
+                                            root.routine = -1;
+                                            root.edit();
+                                        }
                                     }
                                 }
                             }
