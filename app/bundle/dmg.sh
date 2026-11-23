@@ -30,8 +30,18 @@ done
 iconutil --convert icns "$iconset" --output "$app/Contents/Resources/Paceless.icns"
 rm -r "$iconset"
 
-# Ad hoc, without a Developer ID the first launch needs a right click and Open
-codesign --force --deep --sign - "$app"
+# Widget of today's tasks, macOS 14 and newer show widgets on the desktop
+widget=$app/Contents/PlugIns/PacelessWidget.appex
+mkdir -p "$widget/Contents/MacOS" "$widget/Contents/Resources"
+swiftc -parse-as-library -application-extension -O -target "$(uname -m)-apple-macos14.0" \
+    app/widget/Widget.swift -o "$widget/Contents/MacOS/widget"
+sed "s/VERSION/$version/g" app/widget/Info.plist > "$widget/Contents/Info.plist"
+cp -R app/widget/de.lproj "$widget/Contents/Resources/"
+
+# Ad hoc, without a Developer ID the first launch needs a right click and Open. The widget is
+# signed first with its sandbox, the app then seals it.
+codesign --force --sign - --entitlements app/widget/widget.entitlements "$widget"
+codesign --force --sign - "$app"
 
 # ditto keeps the signature, the app unpacks the update with it
 rm -f "$zip"
