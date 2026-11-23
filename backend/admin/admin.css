@@ -97,6 +97,12 @@ h2 {
   font-weight: 600;
 }
 
+h3 {
+  margin: 0;
+  font-size: var(--body);
+  font-weight: 600;
+}
+
 .muted {
   color: var(--muted);
 }
@@ -245,6 +251,57 @@ label {
   border-bottom: 1px solid var(--border);
 }
 
+.bar-start {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  min-width: 0;
+}
+
+.tabs {
+  display: flex;
+  gap: 4px;
+}
+
+.tabs a {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: var(--radius);
+  color: var(--muted);
+  font-size: var(--compact);
+  text-decoration: none;
+  transition: background var(--fast);
+}
+
+.tabs a:hover {
+  background: var(--hover);
+}
+
+.tabs a[aria-current="page"] {
+  background: var(--hover);
+  color: var(--text);
+  font-weight: 500;
+}
+
+.tabs a:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.count {
+  min-width: 20px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--background);
+  font-size: var(--caption);
+  font-weight: 600;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
 .bar-end {
   display: flex;
   align-items: center;
@@ -388,6 +445,11 @@ label {
 
 /* Feedback */
 
+.feedback-list {
+  display: grid;
+  gap: 12px;
+}
+
 .feedback {
   display: grid;
   gap: 12px;
@@ -403,9 +465,23 @@ label {
   padding: 16px;
 }
 
-.feedback-item h2 {
-  font-size: var(--body);
+.feedback-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.feedback-head h3 {
+  padding-top: 2px;
   overflow-wrap: anywhere;
+}
+
+.feedback-head .button {
+  flex-shrink: 0;
+  min-height: 32px;
+  padding: 0 10px;
+  font-size: var(--small);
 }
 
 .feedback-meta {
@@ -580,6 +656,14 @@ dialog form {
   }
 
   #me {
+    display: none;
+  }
+
+  .bar-start {
+    gap: 12px;
+  }
+
+  .bar-start .brand span {
     display: none;
   }
 

@@ -8,6 +8,10 @@
 - Tasks have a due day, synced as `due` of a task, and whether they move up a day before it, synced as `due_early`, and whether they have moved up as due, synced as `due_moved`; tasks from devices without them have no due day and have not moved up
 - Admins can mark feedback as done in the admin dashboard, which moves it from the new feedback to a separate list of done feedback, and mark it as new again, at `PUT /admin/feedback/{id}/done`
 
+### Changed
+
+- The admin dashboard shows the feedback on its own page, next to the users, with the number of new feedback in its tab
+
 ## [0.13.0] - 2026-11-22
 
 ### Added

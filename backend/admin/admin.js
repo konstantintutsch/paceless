@@ -1,5 +1,5 @@
 // Admin dashboard: signs in at /admin/login, manages the users with the endpoints under
-// /admin/users and reads the feedback of /admin/feedback. The tokens stay in the session storage
+// /admin/users and the feedback with the ones under /admin/feedback. The tokens stay in the session storage
 // of the tab, so closing it signs out.
 
 "use strict";
@@ -135,6 +135,26 @@ function confirmAction({ title, text, action, danger }) {
   });
 }
 
+// Pages of the dashboard, chosen by the hash of the URL
+
+const PAGES = ["users", "feedback"];
+
+function showPage() {
+  const page = PAGES.includes(location.hash.slice(1)) ? location.hash.slice(1) : PAGES[0];
+  for (const id of PAGES) {
+    $(`page-${id}`).hidden = id !== page;
+  }
+  for (const link of document.querySelectorAll(".tabs a")) {
+    if (link.dataset.page === page) {
+      link.setAttribute("aria-current", "page");
+    } else {
+      link.removeAttribute("aria-current");
+    }
+  }
+}
+
+window.addEventListener("hashchange", showPage);
+
 // Signing in
 
 $("login-form").addEventListener("submit", async (event) => {
@@ -207,6 +227,7 @@ async function openDashboard() {
     $("me").textContent = me ? me.email : "";
     // The rows mark the own account, which is only known now
     render();
+    showPage();
     show("dashboard");
   } catch (error) {
     handle(error);
@@ -291,23 +312,65 @@ function render() {
 }
 
 function renderFeedback() {
-  $("feedback").replaceChildren(...feedback.map(feedbackCard));
-  $("feedback-empty").hidden = feedback.length > 0;
+  const fresh = feedback.filter((item) => !item.done_at);
+  // Done feedback shows the one marked last first
+  const done = feedback
+    .filter((item) => item.done_at)
+    .sort((a, b) => new Date(b.done_at) - new Date(a.done_at));
+
+  $("feedback-new").replaceChildren(...fresh.map(feedbackCard));
+  $("feedback-new-empty").hidden = fresh.length > 0;
+  $("feedback-done").replaceChildren(...done.map(feedbackCard));
+  $("feedback-done-empty").hidden = done.length > 0;
+
+  $("feedback-count").textContent = fresh.length;
+  $("feedback-count").hidden = fresh.length === 0;
 }
 
 function feedbackCard(item) {
   const created = new Date(item.created_at);
+  const meta = [
+    element("span", { className: "feedback-email", textContent: item.email }),
+    // Signed out, the sender entered the email address
+    element("span", { textContent: item.account ? "Account" : "No account" }),
+    element("span", { title: created.toLocaleString(), textContent: relative(created) }),
+  ];
+  if (item.done_at) {
+    const done = new Date(item.done_at);
+    meta.push(element("span", { title: done.toLocaleString(), textContent: `Done ${relative(done)}` }));
+  }
+
+  const button = element("button", {
+    type: "button",
+    className: "button",
+    textContent: item.done_at ? "Mark as new" : "Mark as done",
+  });
+  button.addEventListener("click", () => setFeedbackDone(item, !item.done_at, button));
 
   return element("article", { className: "card feedback-item" }, [
-    element("h2", { textContent: item.title }),
-    element("p", { className: "feedback-meta muted" }, [
-      element("span", { className: "feedback-email", textContent: item.email }),
-      // Signed out, the sender entered the email address
-      element("span", { textContent: item.account ? "Account" : "No account" }),
-      element("span", { title: created.toLocaleString(), textContent: relative(created) }),
-    ]),
+    element("div", { className: "feedback-head" }, [element("h3", { textContent: item.title }), button]),
+    element("p", { className: "feedback-meta muted" }, meta),
     element("p", { className: "feedback-body", textContent: item.body }),
   ]);
+}
+
+async function setFeedbackDone(item, done, button) {
+  button.disabled = true;
+  try {
+    const response = await api("PUT", `/admin/feedback/${item.id}/done`, { done });
+    if (response.status === 404) {
+      toast("This feedback no longer exists.");
+    } else if (!response.ok) {
+      toast("Something went wrong.");
+    } else {
+      toast(done ? "Marked as done." : "Marked as new.");
+    }
+    await loadFeedback();
+  } catch (error) {
+    handle(error);
+  } finally {
+    button.disabled = false;
+  }
 }
 
 function row(user) {

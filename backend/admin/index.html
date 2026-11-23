@@ -38,14 +38,20 @@
 
     <div id="dashboard" hidden>
       <header class="bar">
-        <p class="brand">Paceless <span>Admin</span></p>
+        <div class="bar-start">
+          <p class="brand">Paceless <span>Admin</span></p>
+          <nav class="tabs" aria-label="Pages">
+            <a href="#users" data-page="users">Users</a>
+            <a href="#feedback" data-page="feedback">Feedback <span id="feedback-count" class="count" hidden></span></a>
+          </nav>
+        </div>
         <div class="bar-end">
           <span id="me" class="muted"></span>
           <button id="sign-out" class="button" type="button">Sign out</button>
         </div>
       </header>
 
-      <main class="content">
+      <main id="page-users" class="content">
         <div class="heading">
           <h1>Users</h1>
           <input id="search" class="search" type="search" placeholder="Search by email" aria-label="Search by email" />
@@ -73,13 +79,24 @@
           </table>
           <p id="empty" class="empty muted" hidden></p>
         </div>
+      </main>
 
+      <main id="page-feedback" class="content" hidden>
         <div class="heading">
           <h1>Feedback</h1>
         </div>
 
-        <section id="feedback" class="feedback" aria-label="Feedback"></section>
-        <p id="feedback-empty" class="card empty muted" hidden>No feedback yet.</p>
+        <section class="feedback-list" aria-labelledby="feedback-new-heading">
+          <h2 id="feedback-new-heading">New</h2>
+          <div id="feedback-new" class="feedback"></div>
+          <p id="feedback-new-empty" class="card empty muted" hidden>No new feedback.</p>
+        </section>
+
+        <section class="feedback-list" aria-labelledby="feedback-done-heading">
+          <h2 id="feedback-done-heading">Done</h2>
+          <div id="feedback-done" class="feedback"></div>
+          <p id="feedback-done-empty" class="card empty muted" hidden>No feedback marked as done yet.</p>
+        </section>
       </main>
     </div>
 
