@@ -178,9 +178,8 @@ component Day inherits VerticalLayout {
         HorizontalLayout {
             alignment: start;
 
-            Action {
-                key: "×";
-                label: @tr("Remove due day");
+            Button {
+                text: @tr("Remove due day");
                 clicked => {
                     root.has-due = false;
                     root.due-early = false;
