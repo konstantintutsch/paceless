@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Added
+
+- Tasks have a due day, synced as `due` of a task, and whether they move up a day before it, synced as `due_early`; tasks from devices without them have no due day
+
 ## [0.13.0] - 2026-11-22
 
 ### Added

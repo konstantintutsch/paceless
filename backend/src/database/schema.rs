@@ -99,6 +99,8 @@ diesel::table! {
         updated_at -> Timestamptz,
         deleted -> Bool,
         description -> Text,
+        due -> Nullable<Date>,
+        due_early -> Bool,
     }
 }
 

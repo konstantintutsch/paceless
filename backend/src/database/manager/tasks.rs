@@ -6,6 +6,8 @@ super::synced!(
     title,
     description,
     day,
+    due,
+    due_early,
     position,
     completed_at
 );

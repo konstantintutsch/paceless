@@ -56,6 +56,12 @@ pub struct Task {
     #[serde(default)]
     pub description: String,
     pub day: NaiveDate,
+    /// Day by which the task should be done, missing from devices older than due days
+    #[serde(default)]
+    pub due: Option<NaiveDate>,
+    /// Whether the task moves up a day before it is due, missing from devices older than due days
+    #[serde(default)]
+    pub due_early: bool,
     /// Order within the day, from most to least important
     pub position: i32,
     pub completed_at: Option<DateTime<Utc>>,
