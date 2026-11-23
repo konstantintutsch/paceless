@@ -1,4 +1,4 @@
-//! Order of the days: routines add their tasks on top of their weekday, unfinished tasks move
+//! Order of the days: routines add their tasks on top of the days they repeat on, unfinished tasks move
 //! below them on the next day. Due tasks move once to today, right below its recurring tasks on
 //! top and the tasks due before them.
 
@@ -79,7 +79,7 @@ pub fn prepare(conn: &mut SqliteConnection, today: NaiveDate) -> QueryResult<()>
 
     for routine in routines::list(conn)? {
         let id = routine.task_id(today);
-        if routine.weekday != weekday(today)
+        if !routine.on(today)
             || tasks::exists(conn, &id)?
             // an unfinished task of the routine is done first, it keeps the variant
             || tasks::open_of_routine(conn, &routine.id)? > 0
@@ -183,6 +183,26 @@ mod tests {
         prepare(conn, day(19)).unwrap();
         prepare(conn, day(19)).unwrap();
         assert_eq!(titles(conn, day(19)), ["Quality: LT2", "Planned"]);
+    }
+
+    #[test]
+    fn daily_routines_add_no_second_task_while_one_is_open() {
+        let conn = &mut connection();
+        let goal = Goal::new("Training".into(), "#b8876c".into(), 0);
+        goals::save(conn, goal.clone()).unwrap();
+        let mut routine = Routine::new(goal.id, 0, "Stretch", &[] as &[&str], 0);
+        routine.set_repeat(crate::models::routines::DAILY, 1, day(19));
+        routines::save(conn, routine).unwrap();
+
+        prepare(conn, day(19)).unwrap();
+        let mut task = open(conn, day(19)).unwrap().remove(0);
+        task.completed_at = Some(chrono::Utc::now().naive_utc());
+        tasks::save(conn, task).unwrap();
+        prepare(conn, day(20)).unwrap();
+        prepare(conn, day(21)).unwrap();
+
+        assert_eq!(titles(conn, day(20)), Vec::<String>::new());
+        assert_eq!(titles(conn, day(21)), ["Stretch"]);
     }
 
     #[test]

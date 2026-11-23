@@ -49,7 +49,8 @@ component RoutineChip inherits Rectangle {
         }
 
         Text {
-            text: root.routine.summary == "" ? @tr("Weekly") : @tr("{}, next: {}", root.routine.summary, root.routine.next);
+            text: root.routine.summary == "" ? Names.repeats(root.routine)
+                : @tr("{0}, {1}, next: {2}", Names.repeats(root.routine), root.routine.summary, root.routine.next);
             font-size: Theme.caption;
             color: Theme.muted;
             overflow: elide;
@@ -80,7 +81,7 @@ component RoutineChip inherits Rectangle {
     }
 }
 
-// The week of recurring tasks, which become tasks on their day.
+// The week of recurring tasks, which become tasks on their days, then the monthly and the yearly ones.
 export component PlanView inherits FocusScope {
     // Selected day and its selected routine, -1 for none
     out property <int> day: 0;
@@ -103,11 +104,21 @@ export component PlanView inherits FocusScope {
     property <length> ghost-height;
     property <int> target-day: -1;
     property <int> target-index;
-    // Dropping a chip next to itself changes nothing, so no line is shown there.
-    property <bool> target-moves: self.target-day >= 0 && !(self.target-day == self.drag-day && (self.target-index == self.drag-index || self.target-index == self.drag-index + 1));
+    // Dropping a chip next to itself or where it can't move changes nothing, so no line is shown there.
+    property <bool> target-moves: self.target-day >= 0 && self.can-move(self.drag-day, self.drag-index, self.target-day)
+        && !(self.target-day == self.drag-day && (self.target-index == self.drag-index || self.target-index == self.drag-index + 1));
 
     changed routines => {
         self.routine = Math.min(self.routine, self.routines - 1);
+    }
+
+    // Whether a routine can move from (day, index) to a day: within its day, or as a weekly one or one
+    // every two weeks to a weekday it doesn't repeat on yet
+    pure function can-move(from-day: int, from: int, to-day: int) -> bool {
+        let routine = Store.routine-week[from-day].routines[from];
+        let weekday = Store.routine-week[to-day].weekday;
+        return from-day == to-day || ((routine.repeat == 0 || routine.repeat == 2) && weekday < 7
+            && Math.mod(Math.floor(routine.weekdays / Math.pow(2, weekday)), 2) == 0);
     }
 
     // Edits the selected routine or adds one to the selected day
@@ -123,11 +134,19 @@ export component PlanView inherits FocusScope {
                 title: routine.title,
                 goal-id: routine.goal-id,
                 recurring: true,
-                weekday: routine.weekday,
+                repeat: routine.repeat,
+                weekdays: routine.weekdays,
+                day: routine.day.offset,
                 variants: routine.variants,
             });
         } else {
-            self.edit-task({ recurring: true, weekday: Store.routine-week[self.day].weekday });
+            // The monthly or yearly row, or a weekday
+            let weekday = Store.routine-week[self.day].weekday;
+            self.edit-task({
+                recurring: true,
+                repeat: weekday == 7 ? 3 : weekday == 8 ? 4 : 0,
+                weekdays: Math.pow(2, Math.min(weekday, 6)),
+            });
         }
     }
 
@@ -140,6 +159,9 @@ export component PlanView inherits FocusScope {
 
     // Moves a routine from (day, index) to before (day, index) and selects it
     function move-routine(from-day: int, from: int, to-day: int, to: int) {
+        if (!self.can-move(from-day, from, to-day)) {
+            return;
+        }
         Store.routine-move(Store.routine-week[from-day].weekday, from, Store.routine-week[to-day].weekday, to);
         self.day = to-day;
         // The target index counts the moved routine when it stays in its day.
@@ -155,14 +177,14 @@ export component PlanView inherits FocusScope {
 
     // Moves the selected routine to the end of another day
     public function move-to(day: int) {
-        if (self.routine >= 0 && day >= 0 && day < 7) {
+        if (self.routine >= 0 && day >= 0 && day < Store.routine-week.length) {
             self.move-routine(self.day, self.routine, day, Store.routine-week[day].routines.length);
         }
     }
 
     // Selects the day above or below
     public function step-day(by: int) {
-        self.day = Math.max(0, Math.min(6, self.day + by));
+        self.day = Math.max(0, Math.min(Store.routine-week.length - 1, self.day + by));
         self.routine = -1;
     }
 
@@ -253,8 +275,8 @@ export component PlanView inherits FocusScope {
 
                         // Centered on all lines of the day
                         Text {
-                            width: Theme.mobile ? 28px : 48px;
-                            text: Names.weekdays-short[day.weekday];
+                            width: Theme.mobile ? 40px : 48px;
+                            text: Names.row(day.weekday);
                             font-size: Theme.compact;
                             font-weight: day.today ? Theme.semibold : Theme.regular;
                             color: day.today ? Theme.text : Theme.muted;

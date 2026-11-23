@@ -9,7 +9,7 @@ use crate::app::{App, PALETTE, date, hex};
 use crate::database::manager::{entries, goals, routines, tasks};
 use crate::models::entries::Entry;
 use crate::models::goals::Goal;
-use crate::models::routines::Routine;
+use crate::models::routines::{BIWEEKLY, MONTHLY_ROW, Routine, WEEKLY, YEARLY_ROW, bit};
 use crate::models::tasks::Task;
 use crate::{Preferences, Store, today};
 
@@ -94,19 +94,28 @@ impl App {
                 draft.remove(index as usize);
             }
         });
-        on!(on_routine_save, |app, id, title, weekday, goal_id| {
+        on!(on_routine_save, |app,
+                              id,
+                              title,
+                              repeat,
+                              weekdays,
+                              offset,
+                              goal_id| {
             let variants: Vec<SharedString> = variants.iter().collect();
-            app.routine_save(&id, &title, weekday as i16, &goal_id, &variants)
+            let day = app.today() + Duration::days(offset as i64);
+            app.routine_save(
+                &id,
+                &title,
+                (repeat as i16, weekdays as i16, day),
+                &goal_id,
+                &variants,
+            )
         });
-        on!(on_routine_move, |app,
-                              from_weekday,
-                              from,
-                              to_weekday,
-                              to| app
+        on!(on_routine_move, |app, from_row, from, to_row, to| app
             .routine_move(
-                from_weekday as i16,
+                from_row as i16,
                 from as usize,
-                to_weekday as i16,
+                to_row as i16,
                 to as usize
             ));
         on!(on_routine_remove, |app, id| app.routine_remove(&id));
@@ -360,29 +369,40 @@ impl App {
         });
     }
 
-    /// Saves a recurring task, a new one without ID; a new day puts it at the end of that day
+    /// Saves a recurring task, a new one without ID, from its title, (repeat, weekdays, day) and
+    /// goal; one repeating on other days goes to their end
     fn routine_save(
         self: &Rc<Self>,
         id: &str,
         title: &str,
-        weekday: i16,
+        (repeat, weekdays, day): (i16, i16, NaiveDate),
         goal_id: &str,
         variants: &[SharedString],
     ) {
         self.change(|conn| {
-            let position = routines::list(conn)?
-                .iter()
-                .filter(|routine| routine.weekday == weekday && routine.id != id)
-                .count() as i32;
+            let others = routines::list(conn)?;
             let mut routine = match id.is_empty() {
-                true => Routine::new(goal_id.to_string(), weekday, title, variants, position),
+                true => Routine::new(goal_id.to_string(), 0, title, variants, 0),
                 false => routines::get(conn, id)?,
             };
+            let rows = |routine: &Routine| -> Vec<i16> {
+                (0..=YEARLY_ROW)
+                    .filter(|row| routine.in_row(*row))
+                    .collect()
+            };
+            let before = rows(&routine);
             routine.set(title, variants);
             routine.goal_id = goal_id.to_string();
-            if routine.weekday != weekday {
-                routine.weekday = weekday;
-                routine.position = position;
+            routine.set_repeat(repeat, weekdays, day);
+            let after = rows(&routine);
+            if id.is_empty() || after != before {
+                routine.position = others
+                    .iter()
+                    .filter(|other| other.id != routine.id)
+                    .filter(|other| after.iter().any(|row| other.in_row(*row)))
+                    .map(|other| other.position + 1)
+                    .max()
+                    .unwrap_or_default();
             }
             routines::save(conn, routine)
         });
@@ -396,34 +416,45 @@ impl App {
         });
     }
 
-    /// Moves a recurring task from (weekday, index) to before (weekday, index)
-    fn routine_move(self: &Rc<Self>, from_weekday: i16, from: usize, to_weekday: i16, to: usize) {
+    /// Moves a recurring task from (row, index) to before (row, index) of the plan, only weekly ones
+    /// and those every two weeks to another weekday
+    fn routine_move(self: &Rc<Self>, from_row: i16, from: usize, to_row: i16, to: usize) {
         self.change(|conn| {
-            let all = routines::list(conn)?;
-            let day = |weekday: i16| -> Vec<Routine> {
-                all.iter()
-                    .filter(|routine| routine.weekday == weekday)
-                    .cloned()
+            let row = |all: Vec<Routine>, row: i16| -> Vec<Routine> {
+                all.into_iter()
+                    .filter(|routine| routine.in_row(row))
                     .collect()
             };
-            let mut source = day(from_weekday);
+            let mut source = row(routines::list(conn)?, from_row);
             if from >= source.len() {
                 return Ok(());
             }
             let mut routine = source.remove(from);
-            routine.weekday = to_weekday;
 
-            if from_weekday == to_weekday {
-                // the target index counts the moved routine when it stays in its day
+            if from_row == to_row {
+                // the target index counts the moved routine when it stays in its row
                 let to = if to > from { to - 1 } else { to };
                 source.insert(to.min(source.len()), routine);
                 return renumber(conn, source);
             }
 
-            let mut target = day(to_weekday);
-            target.insert(to.min(target.len()), routine.clone());
-            routines::save(conn, routine)?;
+            if !matches!(routine.repeat, WEEKLY | BIWEEKLY)
+                || to_row >= MONTHLY_ROW
+                || routine.in_row(to_row)
+            {
+                return Ok(());
+            }
+            let weekdays = routine.weekdays & !bit(from_row) | bit(to_row);
+            let day = routine.day.unwrap_or_else(|| self.today());
+            routine.set_repeat(routine.repeat, weekdays, day);
+            routines::save(conn, routine.clone())?;
             renumber(conn, source)?;
+            // the other routines of the target row as renumbered in the source row
+            let mut target: Vec<Routine> = row(routines::list(conn)?, to_row)
+                .into_iter()
+                .filter(|other| other.id != routine.id)
+                .collect();
+            target.insert(to.min(target.len()), routine);
             renumber(conn, target)
         });
     }
@@ -434,7 +465,7 @@ fn months(day: NaiveDate) -> i32 {
     day.year() * 12 + day.month0() as i32
 }
 
-/// Numbers the recurring tasks of a day in their order
+/// Numbers the recurring tasks of a row of the plan in their order
 fn renumber(conn: &mut SqliteConnection, day: Vec<Routine>) -> QueryResult<()> {
     for (position, mut routine) in day.into_iter().enumerate() {
         if routine.position != position as i32 {

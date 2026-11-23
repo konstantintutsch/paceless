@@ -9,16 +9,19 @@ super::synced!(
     goal_id,
     title,
     weekday,
+    repeat,
+    weekdays,
+    day,
     variants,
     next_variant,
     position
 );
 
-/// By weekday and position
+/// By position, the order within each of their days
 pub fn list(conn: &mut SqliteConnection) -> QueryResult<Vec<Routine>> {
     routines::table
         .filter(routines::deleted.eq(false))
-        .order((routines::weekday, routines::position))
+        .order((routines::position, routines::id))
         .select(Routine::as_select())
         .load(conn)
 }

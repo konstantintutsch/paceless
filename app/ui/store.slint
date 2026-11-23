@@ -56,8 +56,16 @@ export struct Routine {
     title: string,
     goal-id: string,
     color: color,
-    // Days from Monday
+    // First of the weekdays, days from Monday
     weekday: int,
+    // 0: weekly, 1: daily, 2: every two weeks, 3: monthly, 4: yearly
+    repeat: int,
+    // Weekdays it repeats on weekly and every two weeks, 1 for Monday, 2 for Tuesday, 4 for
+    // Wednesday and so on, added up
+    weekdays: int,
+    // Day it repeats from: every two weeks today in a week it repeats in or a week later, monthly
+    // its day of the month and yearly its date
+    day: Date,
     // Used in turn, e.g. `LT2` and `VO2max`
     variants: [string],
     // The variants joined, e.g. `LT2 / VO2max`
@@ -65,8 +73,9 @@ export struct Routine {
     next: string,
 }
 
+// Row of the plan
 export struct Day {
-    // Days from Monday
+    // Days from Monday, 7 for the monthly and 8 for the yearly recurring tasks
     weekday: int,
     today: bool,
     routines: [Routine],
@@ -178,7 +187,7 @@ export global Store {
 
     // Month of the calendar navigator
     in property <Month> navigator;
-    // Recurring tasks from the first day of the week
+    // Recurring tasks from the first day of the week, then the monthly and the yearly ones
     in property <[Day]> routine-week;
 
     // Periods back from the current ones
@@ -239,10 +248,12 @@ export global Store {
     callback routine-variant-add();
     callback routine-variant-set(int, string);
     callback routine-variant-remove(int);
-    // (ID, empty for a new one; title; weekday; goal ID), with the variants of the editor
-    callback routine-save(string, string, int, string);
+    // (ID, empty for a new one; title; repeat; weekdays; its day, days from today; goal ID), with the
+    // variants of the editor
+    callback routine-save(string, string, int, int, int, string);
     callback routine-remove(string);
-    // Moves a recurring task from (weekday, index) to before (weekday, index)
+    // Moves a recurring task from (row, index) to before (row, index), rows by their weekday; only
+    // weekly ones and those every two weeks move to another weekday
     callback routine-move(int, int, int, int);
 }
 
@@ -266,6 +277,19 @@ export global Names {
     public pure function due(day: Date) -> string {
         return day.offset == 0 ? @tr("Due today") : day.offset == 1 ? @tr("Due tomorrow") : day.offset == -1 ? @tr("Due yesterday")
             : @tr("Due {0}, {1} {2}", self.weekdays-short[day.weekday], day.date, self.months-short[day.month]);
+    }
+
+    // How often a recurring task repeats
+    public pure function repeats(routine: Routine) -> string {
+        return routine.repeat == 1 ? @tr("Daily") : routine.repeat == 2 ? @tr("Every two weeks")
+            : routine.repeat == 3 ? @tr("Monthly on day {}", routine.day.date)
+            : routine.repeat == 4 ? @tr("Yearly on {0} {1}", routine.day.date, self.months-short[routine.day.month])
+            : @tr("Weekly");
+    }
+
+    // Row of the plan by its weekday
+    public pure function row(weekday: int) -> string {
+        return weekday == 7 ? @tr("Month") : weekday == 8 ? @tr("Year") : self.weekdays-short[weekday];
     }
 
     public pure function duration(minutes: int) -> string {

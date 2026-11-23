@@ -6,10 +6,13 @@
 
 - Tasks can have a due day, set in the task editor next to their day and shown next to their title. From that day, or optionally from the day before, an open task moves once to today, right below the recurring tasks on top and the tasks due before it, the most overdue first and those due on the same day in their order. Afterwards it stays where it is moved, until its due day changes
 - Tasks have a due day, synced as `due` of a task, and whether they move up a day before it, synced as `due_early`, and whether they have moved up as due, synced as `due_moved`; tasks from devices without them have no due day and have not moved up
+- Recurring tasks repeat daily, weekly, every two weeks, monthly or yearly, chosen in the editor. Weekly ones and those every two weeks repeat on one or several weekdays, those every two weeks starting this or next week, monthly ones on a day of the month, or the last day of shorter months, and yearly ones on a date. The plan lists daily ones on every weekday and the monthly and yearly ones in rows of their own below the week, and recurring tasks show how often they repeat
 - Recurring tasks have how often they repeat, synced as `repeat` of a routine, the weekdays they repeat on, synced as `weekdays`, and the day they repeat from, synced as `day`; recurring tasks from devices without them repeat weekly on their `weekday`
 - Admins can mark feedback as done in the admin dashboard, which moves it from the new feedback to a separate list of done feedback, and mark it as new again, at `PUT /admin/feedback/{id}/done`
 
 ### Changed
+
+- Moving a recurring task to another weekday in the plan replaces only the weekday it is moved from; daily, monthly and yearly ones stay in their row
 
 - The admin dashboard shows the feedback on its own page, next to the users, with the number of new feedback in its tab
 

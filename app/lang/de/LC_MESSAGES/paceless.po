@@ -99,6 +99,12 @@ msgstr "Konto erstellen"
 msgid "Current password"
 msgstr "Aktuelles Passwort"
 
+msgid "Daily"
+msgstr "Täglich"
+
+msgid "Daily, weekly, every two weeks, monthly or yearly"
+msgstr "Täglich, wöchentlich, alle zwei Wochen, monatlich oder jährlich"
+
 msgid "Dark"
 msgstr "Dunkel"
 
@@ -107,6 +113,9 @@ msgstr "Tag"
 
 msgid "Day: {}"
 msgstr "Tag: {}"
+
+msgid "Days"
+msgstr "Tage"
 
 msgid "Dec"
 msgstr "Dez"
@@ -177,8 +186,8 @@ msgstr "Gib den Code aus der E-Mail und ein neues Passwort ein."
 msgid "Enter the code sent to your email address to create your account."
 msgstr "Gib den Code aus der E-Mail ein, um dein Konto zu erstellen."
 
-msgid "Every week on its day"
-msgstr "Jede Woche an ihrem Tag"
+msgid "Every two weeks"
+msgstr "Alle zwei Wochen"
 
 msgid "Features and downloads"
 msgstr "Funktionen und Downloads"
@@ -285,6 +294,12 @@ msgstr "Montag"
 msgid "Month"
 msgstr "Monat"
 
+msgid "Monthly"
+msgstr "Monatlich"
+
+msgid "Monthly on day {}"
+msgstr "Monatlich am {}."
+
 msgid "Move"
 msgstr "Verschieben"
 
@@ -347,6 +362,9 @@ msgstr "Nächste wiederkehrende Aufgabe"
 
 msgid "Next Task"
 msgstr "Nächste Aufgabe"
+
+msgid "Next week"
+msgstr "Nächste Woche"
 
 msgid "Not synced yet"
 msgstr "Noch nicht synchronisiert"
@@ -429,6 +447,9 @@ msgstr "Entfernt alle synchronisierten Daten vom Server. Lokale Daten bleiben er
 msgid "Reorder"
 msgstr "Verschieben"
 
+msgid "Repeats"
+msgstr "Wiederholung"
+
 msgid "Reset password"
 msgstr "Passwort zurücksetzen"
 
@@ -500,6 +521,9 @@ msgstr "Leertaste"
 
 msgid "Start"
 msgstr "Starten"
+
+msgid "Starts"
+msgstr "Beginnt"
 
 msgid "Statistics"
 msgstr "Statistik"
@@ -597,6 +621,9 @@ msgstr "Update verfügbar"
 msgid "Update failed"
 msgstr "Update fehlgeschlagen"
 
+msgid "Used in turn, one each time, e.g. LT2 and VO2max. Without variants, the task stays the same."
+msgstr "Abwechselnd verwendet, jedes Mal die nächste, z. B. LT2 und VO2max. Ohne Varianten bleibt die Aufgabe gleich."
+
 msgid "View"
 msgstr "Darstellung"
 
@@ -608,6 +635,12 @@ msgstr "Welche Daten Paceless verarbeitet"
 
 msgid "Why the goal matters or what it aims for"
 msgstr "Warum das Ziel wichtig ist oder worauf es hinarbeitet"
+
+msgid "Yearly"
+msgstr "Jährlich"
+
+msgid "Yearly on {0} {1}"
+msgstr "Jährlich am {0}. {1}"
 
 msgid "Yesterday"
 msgstr "Gestern"
@@ -626,9 +659,6 @@ msgstr "Code der Zwei-Faktor-Authentifizierung"
 
 msgid "Unknown device"
 msgstr "Unbekanntes Gerät"
-
-msgid "Used in turn, one each week, e.g. LT2 and VO2max. Without variants, the task stays the same."
-msgstr "Abwechselnd verwendet, eine pro Woche, z. B. LT2 und VO2max. Ohne Varianten bleibt die Aufgabe gleich."
 
 msgid "Variant"
 msgstr "Variante"
@@ -684,6 +714,9 @@ msgstr "{0}. {1} – {2}. {3}"
 msgid "{0}, {1} {2}"
 msgstr "{0}, {1}. {2}"
 
+msgid "{0}, {1}, next: {2}"
+msgstr "{0}, {1}, als Nächstes: {2}"
+
 msgid "{} total"
 msgstr "{} gesamt"
 
@@ -692,9 +725,6 @@ msgstr "{} gearbeitet"
 
 msgid "{}%"
 msgstr "{} %"
-
-msgid "{}, next: {}"
-msgstr "{}, als Nächstes: {}"
 
 msgid "{}h"
 msgstr "{} h"

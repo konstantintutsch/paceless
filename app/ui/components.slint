@@ -430,7 +430,7 @@ export component TaskRow inherits Rectangle {
 
             // The symbol alone on mobile, to leave the title room
             if root.task.recurring: Text {
-                text: Theme.mobile ? "↻" : "↻ " + @tr("Weekly");
+                text: Theme.mobile ? "↻" : "↻ " + Names.repeats(Store.routine(root.task.routine-id));
                 font-size: Theme.small;
                 color: Theme.muted;
                 vertical-alignment: center;

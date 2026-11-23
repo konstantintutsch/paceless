@@ -7,6 +7,7 @@ use std::rc::Rc;
 
 use crate::database::manager::{self, entries, goals, preferences, routines, tasks};
 use crate::models::entries::Entry;
+use crate::models::routines::{MONTHLY_ROW, YEARLY_ROW};
 use crate::models::tasks::Task;
 use crate::statistics::{self, week_start};
 use crate::sync::Sync;
@@ -351,7 +352,7 @@ impl App {
             }
             routine_rows
                 .iter()
-                .filter(|routine| routine.weekday == today::weekday(day))
+                .filter(|routine| routine.on(day))
                 .filter(|routine| {
                     goals
                         .get(routine.goal_id.as_str())
@@ -364,10 +365,7 @@ impl App {
                         id: routine.task_id(day).into(),
                         // its earlier days come first
                         title: routine
-                            .task_title(
-                                open_of_routine(&routine.id)
-                                    + ((day - today).num_days() as i32 - 1) / 7,
-                            )
+                            .task_title(open_of_routine(&routine.id) + routine.between(today, day))
                             .into(),
                         description: SharedString::new(),
                         has_due: false,
@@ -527,46 +525,47 @@ impl App {
             days: model(cells),
         });
 
-        // Recurring tasks
+        // Recurring tasks: the week, then the monthly and the yearly ones
+        let row = |weekday: i16| Day {
+            weekday: weekday as i32,
+            today: weekday == today::weekday(today),
+            routines: model(
+                routine_rows
+                    .iter()
+                    .filter(|routine| routine.in_row(weekday))
+                    .map(|routine| {
+                        let goal = goals.get(routine.goal_id.as_str());
+                        Routine {
+                            id: routine.id.as_str().into(),
+                            title: routine.title.as_str().into(),
+                            goal_id: routine.goal_id.as_str().into(),
+                            color: goal.map(|goal| color(&goal.color)).unwrap_or_default(),
+                            weekday: routine.weekday as i32,
+                            repeat: routine.repeat as i32,
+                            weekdays: routine.weekdays as i32,
+                            day: date(today, routine.shown_day(today)),
+                            variants: model(
+                                routine
+                                    .variants()
+                                    .into_iter()
+                                    .map(SharedString::from)
+                                    .collect(),
+                            ),
+                            summary: routine.variants().join(" / ").into(),
+                            next: routine
+                                .variant(open_of_routine(&routine.id))
+                                .unwrap_or_default()
+                                .into(),
+                        }
+                    })
+                    .collect(),
+            ),
+        };
         store.set_routine_week(model(
             (0..7)
-                .map(|offset| {
-                    let weekday = today::weekday(first + Duration::days(offset));
-                    Day {
-                        weekday: weekday as i32,
-                        today: weekday == today::weekday(today),
-                        routines: model(
-                            routine_rows
-                                .iter()
-                                .filter(|routine| routine.weekday == weekday)
-                                .map(|routine| {
-                                    let goal = goals.get(routine.goal_id.as_str());
-                                    Routine {
-                                        id: routine.id.as_str().into(),
-                                        title: routine.title.as_str().into(),
-                                        goal_id: routine.goal_id.as_str().into(),
-                                        color: goal
-                                            .map(|goal| color(&goal.color))
-                                            .unwrap_or_default(),
-                                        weekday: routine.weekday as i32,
-                                        variants: model(
-                                            routine
-                                                .variants()
-                                                .into_iter()
-                                                .map(SharedString::from)
-                                                .collect(),
-                                        ),
-                                        summary: routine.variants().join(" / ").into(),
-                                        next: routine
-                                            .variant(open_of_routine(&routine.id))
-                                            .unwrap_or_default()
-                                            .into(),
-                                    }
-                                })
-                                .collect(),
-                        ),
-                    }
-                })
+                .map(|offset| today::weekday(first + Duration::days(offset)))
+                .chain([MONTHLY_ROW, YEARLY_ROW])
+                .map(row)
                 .collect(),
         ));
 

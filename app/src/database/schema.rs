@@ -45,6 +45,9 @@ diesel::table! {
         updated_at -> Timestamp,
         deleted -> Bool,
         dirty -> Bool,
+        repeat -> SmallInt,
+        weekdays -> SmallInt,
+        day -> Nullable<Date>,
     }
 }
 

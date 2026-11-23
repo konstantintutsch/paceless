@@ -23,8 +23,12 @@ export struct Draft {
     due: int,
     // Moves up a day before it is due
     due-early: bool,
-    // Day of a recurring task, from Monday
-    weekday: int,
+    // How often a recurring task repeats, as `Routine.repeat`
+    repeat: int,
+    // Weekdays of a recurring task, as `Routine.weekdays`
+    weekdays: int,
+    // Day a recurring task repeats from, days from today, as `Routine.day`
+    day: int,
     variants: [string],
 }
 
@@ -190,19 +194,48 @@ component Day inherits VerticalLayout {
     }
 }
 
+// Calendar to choose the day a monthly or yearly recurring task repeats on
+component RepeatDay inherits VerticalLayout {
+    in-out property <int> day;
+    in property <int> repeat;
+
+    alignment: start;
+    spacing: 10px;
+
+    Label {
+        text: @tr("Day");
+        detail: Names.repeats({ repeat: root.repeat, day: Store.date(root.day) });
+    }
+
+    HorizontalLayout {
+        alignment: start;
+
+        Navigator {
+            offset <=> root.day;
+            embedded: true;
+        }
+    }
+}
+
 // Form of a task or of a recurring task: its title and goal, the description and day of a task, and
-// once recurring its weekday and the variants used in turn.
+// once recurring how often it repeats and the variants used in turn.
 export component TaskEditor inherits FocusScope {
     in property <Draft> draft;
-    // Shows the calendar for the day of a task next to the fields
-    out property <bool> wide: self.draft.dated && !self.recurring;
+    // Shows the calendar for the day of a task, or of a monthly or yearly recurring task, next to the
+    // fields
+    out property <bool> wide: self.recurring ? self.repeat >= 3 : self.draft.dated;
     callback close;
 
     property <string> title;
     property <string> description;
     property <int> goal;
     property <bool> recurring;
-    property <int> weekday;
+    property <int> repeat;
+    property <int> weekdays;
+    // Days from today of the day a recurring task repeats from
+    property <int> day;
+    // Every two weeks, whether it repeats in the current week
+    property <bool> this-week: Math.mod(Math.floor((self.day + Store.date(0).weekday) / 7), 2) == 0;
     // Days from today of a task
     property <int> offset;
     property <bool> has-due;
@@ -213,16 +246,29 @@ export component TaskEditor inherits FocusScope {
     property <bool> adding;
     property <bool> valid: self.title != "" && Store.active-goals > 0;
 
+    pure function on(weekday: int) -> bool {
+        return Math.mod(Math.floor(self.weekdays / Math.pow(2, weekday)), 2) == 1;
+    }
+
+    // Switches a weekday on or off, one stays on
+    function toggle-weekday(weekday: int) {
+        if (!self.on(weekday)) {
+            self.weekdays += Math.pow(2, weekday);
+        } else if (self.weekdays != Math.pow(2, weekday)) {
+            self.weekdays -= Math.pow(2, weekday);
+        }
+    }
+
     function save() {
         if (!self.valid) {
             return;
         }
         let goal = Store.goals[self.goal];
         if (self.recurring && self.draft.recurring) {
-            Store.routine-save(self.draft.id, self.title, self.weekday, goal.id);
+            Store.routine-save(self.draft.id, self.title, self.repeat, self.weekdays, self.day, goal.id);
         } else if (self.recurring) {
             // A task made recurring is replaced by the recurring task.
-            Store.routine-save("", self.title, self.weekday, goal.id);
+            Store.routine-save("", self.title, self.repeat, self.weekdays, self.day, goal.id);
             if (self.draft.id != "") {
                 Store.remove(self.draft.id);
             }
@@ -265,7 +311,9 @@ export component TaskEditor inherits FocusScope {
         self.description = self.draft.description;
         self.goal = Math.max(0, Store.goal-index(self.draft.goal-id));
         self.recurring = self.draft.recurring;
-        self.weekday = self.draft.weekday;
+        self.repeat = self.draft.repeat;
+        self.weekdays = self.draft.weekdays;
+        self.day = self.draft.day;
         self.offset = self.draft.offset;
         self.has-due = self.draft.has-due;
         self.due = self.draft.due;
@@ -387,7 +435,7 @@ export component TaskEditor inherits FocusScope {
                                 Label {
                                     horizontal-stretch: 1;
                                     text: @tr("Recurring");
-                                    detail: @tr("Every week on its day");
+                                    detail: @tr("Daily, weekly, every two weeks, monthly or yearly");
                                 }
 
                                 VerticalLayout {
@@ -409,18 +457,69 @@ export component TaskEditor inherits FocusScope {
                                     spacing: 10px;
 
                                     Label {
-                                        text: @tr("Day");
+                                        text: @tr("Repeats");
+                                    }
+
+                                    // Wraps on narrow screens
+                                    FlexboxLayout {
+                                        spacing: 6px;
+
+                                        for repeat in [1, 0, 2, 3, 4]: Choice {
+                                            text: [@tr("Weekly"), @tr("Daily"), @tr("Every two weeks"), @tr("Monthly"), @tr("Yearly")][repeat];
+                                            chosen: repeat == root.repeat;
+                                            clicked => {
+                                                root.repeat = repeat;
+                                            }
+                                        }
+                                    }
+                                }
+
+                                // The first seven rows of the plan are its weekdays.
+                                if root.repeat == 0 || root.repeat == 2: VerticalLayout {
+                                    spacing: 10px;
+
+                                    Label {
+                                        text: @tr("Days");
                                     }
 
                                     HorizontalLayout {
                                         spacing: 6px;
 
-                                        for day in Store.routine-week: Choice {
+                                        for i in 7: Choice {
                                             horizontal-stretch: 1;
-                                            text: Names.weekdays-short[day.weekday];
-                                            chosen: day.weekday == root.weekday;
+                                            text: Names.weekdays-short[Store.routine-week[i].weekday];
+                                            chosen: root.on(Store.routine-week[i].weekday);
                                             clicked => {
-                                                root.weekday = day.weekday;
+                                                root.toggle-weekday(Store.routine-week[i].weekday);
+                                            }
+                                        }
+                                    }
+                                }
+
+                                if root.repeat == 2: VerticalLayout {
+                                    spacing: 10px;
+
+                                    Label {
+                                        text: @tr("Starts");
+                                    }
+
+                                    HorizontalLayout {
+                                        alignment: start;
+                                        spacing: 6px;
+
+                                        Choice {
+                                            text: @tr("This week");
+                                            chosen: root.this-week;
+                                            clicked => {
+                                                root.day = 0;
+                                            }
+                                        }
+
+                                        Choice {
+                                            text: @tr("Next week");
+                                            chosen: !root.this-week;
+                                            clicked => {
+                                                root.day = 7;
                                             }
                                         }
                                     }
@@ -431,7 +530,7 @@ export component TaskEditor inherits FocusScope {
 
                                     Label {
                                         text: @tr("Variants");
-                                        detail: @tr("Used in turn, one each week, e.g. LT2 and VO2max. Without variants, the task stays the same.");
+                                        detail: @tr("Used in turn, one each time, e.g. LT2 and VO2max. Without variants, the task stays the same.");
                                     }
 
                                     for variant[i] in Store.routine-variants: HorizontalLayout {
@@ -492,7 +591,12 @@ export component TaskEditor inherits FocusScope {
                             }
                         }
 
-                        if root.wide && !Theme.mobile: Day {
+                        if root.wide && root.recurring && !Theme.mobile: RepeatDay {
+                            day <=> root.day;
+                            repeat: root.repeat;
+                        }
+
+                        if root.wide && !root.recurring && !Theme.mobile: Day {
                             offset <=> root.offset;
                             has-due <=> root.has-due;
                             due <=> root.due;
@@ -500,7 +604,12 @@ export component TaskEditor inherits FocusScope {
                         }
                     }
 
-                    if root.wide && Theme.mobile: Day {
+                    if root.wide && root.recurring && Theme.mobile: RepeatDay {
+                        day <=> root.day;
+                        repeat: root.repeat;
+                    }
+
+                    if root.wide && !root.recurring && Theme.mobile: Day {
                         offset <=> root.offset;
                         has-due <=> root.has-due;
                         due <=> root.due;

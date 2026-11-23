@@ -104,7 +104,9 @@ export component TodayView inherits FocusScope {
                 title: routine.title,
                 goal-id: routine.goal-id,
                 recurring: true,
-                weekday: routine.weekday,
+                repeat: routine.repeat,
+                weekdays: routine.weekdays,
+                day: routine.day.offset,
                 variants: routine.variants,
             });
         } else {
@@ -119,7 +121,9 @@ export component TodayView inherits FocusScope {
                 due-early: task.due-early,
                 offset: day.offset,
                 dated: !task.done,
-                weekday: day.weekday,
+                // once recurring, on the weekday or the date of its day
+                weekdays: Math.pow(2, day.weekday),
+                day: day.offset,
             });
         }
     }
