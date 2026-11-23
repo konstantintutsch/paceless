@@ -33,8 +33,9 @@ rm -r "$iconset"
 # Widget of today's tasks, macOS 14 and newer show widgets on the desktop
 widget=$app/Contents/PlugIns/PacelessWidget.appex
 mkdir -p "$widget/Contents/MacOS" "$widget/Contents/Resources"
+# Like Xcode, it starts in NSExtensionMain, which sets up the extension before the widget's main
 swiftc -parse-as-library -application-extension -O -target "$(uname -m)-apple-macos14.0" \
-    app/widget/Widget.swift -o "$widget/Contents/MacOS/widget"
+    -Xlinker -e -Xlinker _NSExtensionMain app/widget/Widget.swift -o "$widget/Contents/MacOS/widget"
 sed "s/VERSION/$version/g" app/widget/Info.plist > "$widget/Contents/Info.plist"
 cp -R app/widget/de.lproj "$widget/Contents/Resources/"
 
