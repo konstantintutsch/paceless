@@ -61,6 +61,8 @@ diesel::table! {
         deleted -> Bool,
         dirty -> Bool,
         description -> Text,
+        due -> Nullable<Date>,
+        due_early -> Bool,
     }
 }
 

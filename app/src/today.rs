@@ -1,5 +1,5 @@
 //! Order of the days: routines add their tasks on top of their weekday, unfinished tasks move
-//! below them on the next day
+//! below them on the next day. Due tasks move to today and right below its recurring tasks on top.
 
 use chrono::{Datelike, NaiveDate};
 use diesel::prelude::*;
@@ -46,10 +46,31 @@ pub fn open(conn: &mut SqliteConnection, day: NaiveDate) -> QueryResult<Vec<Task
         .collect())
 }
 
+/// Puts due tasks right below the recurring tasks on top, the most overdue first and those due on
+/// the same day in their order
+pub fn arrange(open: Vec<Task>, today: NaiveDate) -> Vec<Task> {
+    let (mut due, mut rest): (Vec<Task>, Vec<Task>) = open
+        .into_iter()
+        .partition(|task| task.due_from().is_some_and(|from| from <= today));
+    due.sort_by_key(|task| task.due);
+    let top = rest
+        .iter()
+        .take_while(|task| task.routine_id.is_some())
+        .count();
+    rest.splice(top..top, due);
+    rest
+}
+
 /// Moves today's routine tasks and below them unfinished tasks of earlier days to the top of
-/// today. Changes nothing when run again on the same day.
+/// today, then due tasks of coming days to today and every due task right below the recurring
+/// tasks. Changes nothing when run again on the same day.
 pub fn prepare(conn: &mut SqliteConnection, today: NaiveDate) -> QueryResult<()> {
     let mut left = tasks::open_before(conn, today)?;
+    left.extend(
+        tasks::open_after(conn, today)?
+            .into_iter()
+            .filter(|task| task.due_from().is_some_and(|from| from <= today)),
+    );
     for task in &mut left {
         task.day = today;
     }
@@ -78,16 +99,22 @@ pub fn prepare(conn: &mut SqliteConnection, today: NaiveDate) -> QueryResult<()>
     }
     top.append(&mut left);
 
-    if top.is_empty() {
+    let listed: Vec<Task> = top.iter().cloned().chain(open(conn, today)?).collect();
+    let arranged = arrange(listed.clone(), today);
+    if top.is_empty()
+        && arranged
+            .iter()
+            .map(|task| &task.id)
+            .eq(listed.iter().map(|task| &task.id))
+    {
         return Ok(());
     }
 
-    let open = open(conn, today)?;
-    for task in &top {
-        tasks::save(conn, task.clone())?;
+    for task in top {
+        tasks::save(conn, task)?;
     }
 
-    renumber(conn, top.into_iter().chain(open))
+    renumber(conn, arranged)
 }
 
 #[cfg(test)]
@@ -185,5 +212,72 @@ mod tests {
         prepare(conn, day(26)).unwrap();
 
         assert_eq!(titles(conn, day(26)), ["Quality: LT2"]);
+    }
+
+    fn due(goal_id: &str, title: &str, on: NaiveDate, due: NaiveDate) -> Task {
+        let mut task = Task::new(goal_id.into(), title.into(), on);
+        task.due = Some(due);
+        task
+    }
+
+    #[test]
+    fn due_tasks_move_below_routine_tasks_most_overdue_first() {
+        let conn = &mut connection();
+        let goal = Goal::new("Training".into(), "#b8876c".into(), 0);
+        goals::save(conn, goal.clone()).unwrap();
+        let routine = Routine::new(goal.id.clone(), weekday(day(19)), "Quality", &["LT2"], 0);
+        routines::save(conn, routine).unwrap();
+        tasks::save(conn, due(&goal.id, "Overdue", day(18), day(17))).unwrap();
+        tasks::save(
+            conn,
+            Task::new(goal.id.clone(), "Left over".into(), day(18)),
+        )
+        .unwrap();
+        let mut planned = vec![
+            Task::new(goal.id.clone(), "Planned".into(), day(19)),
+            due(&goal.id, "Due first", day(19), day(19)),
+            due(&goal.id, "Due second", day(19), day(19)),
+            due(&goal.id, "Later", day(19), day(21)),
+        ];
+        for (position, task) in planned.iter_mut().enumerate() {
+            task.position = position as i32;
+        }
+        for task in planned {
+            tasks::save(conn, task).unwrap();
+        }
+
+        prepare(conn, day(19)).unwrap();
+        prepare(conn, day(19)).unwrap();
+
+        assert_eq!(
+            titles(conn, day(19)),
+            [
+                "Quality: LT2",
+                "Overdue",
+                "Due first",
+                "Due second",
+                "Left over",
+                "Planned",
+                "Later"
+            ]
+        );
+    }
+
+    #[test]
+    fn due_tasks_of_coming_days_move_to_today() {
+        let conn = &mut connection();
+        let goal = Goal::new("Thesis".into(), "#8c9a7c".into(), 0);
+        goals::save(conn, goal.clone()).unwrap();
+        tasks::save(conn, Task::new(goal.id.clone(), "Planned".into(), day(19))).unwrap();
+        let mut early = due(&goal.id, "Early", day(20), day(20));
+        early.due_early = true;
+        tasks::save(conn, early).unwrap();
+        tasks::save(conn, due(&goal.id, "Not yet", day(20), day(20))).unwrap();
+        tasks::save(conn, due(&goal.id, "Overdue", day(22), day(18))).unwrap();
+
+        prepare(conn, day(19)).unwrap();
+
+        assert_eq!(titles(conn, day(19)), ["Overdue", "Early", "Planned"]);
+        assert_eq!(titles(conn, day(20)), ["Not yet"]);
     }
 }

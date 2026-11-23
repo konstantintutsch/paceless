@@ -1,0 +1,2 @@
+ALTER TABLE tasks DROP COLUMN due_early;
+ALTER TABLE tasks DROP COLUMN due;

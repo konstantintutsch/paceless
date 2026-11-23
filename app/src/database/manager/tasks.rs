@@ -12,6 +12,8 @@ super::synced!(
     title,
     description,
     day,
+    due,
+    due_early,
     position,
     completed_at
 );
@@ -36,6 +38,17 @@ pub fn open_before(conn: &mut SqliteConnection, day: NaiveDate) -> QueryResult<V
         .filter(tasks::deleted.eq(false))
         .filter(tasks::completed_at.is_null())
         .filter(tasks::day.lt(day))
+        .order((tasks::day, tasks::position))
+        .select(Task::as_select())
+        .load(conn)
+}
+
+/// Open tasks of the days after `day`, by day and position
+pub fn open_after(conn: &mut SqliteConnection, day: NaiveDate) -> QueryResult<Vec<Task>> {
+    tasks::table
+        .filter(tasks::deleted.eq(false))
+        .filter(tasks::completed_at.is_null())
+        .filter(tasks::day.gt(day))
         .order((tasks::day, tasks::position))
         .select(Task::as_select())
         .load(conn)

@@ -14,6 +14,10 @@ pub struct Task {
     pub title: String,
     pub description: String,
     pub day: NaiveDate,
+    /// Day by which the task should be done
+    pub due: Option<NaiveDate>,
+    /// Moves up a day before it is due
+    pub due_early: bool,
     pub position: i32,
     pub completed_at: Option<NaiveDateTime>,
     pub updated_at: NaiveDateTime,
@@ -30,12 +34,20 @@ impl Task {
             title,
             description: String::new(),
             day,
+            due: None,
+            due_early: false,
             position: 0,
             completed_at: None,
             updated_at: Utc::now().naive_utc(),
             deleted: false,
             dirty: true,
         }
+    }
+
+    /// First day the task moves up as due, none without a due day
+    pub fn due_from(&self) -> Option<NaiveDate> {
+        self.due
+            .map(|due| due - chrono::Duration::days(self.due_early as i64))
     }
 }
 
@@ -50,6 +62,8 @@ impl From<Task> for shared::sync::Task {
             title: task.title,
             description: task.description,
             day: task.day,
+            due: task.due,
+            due_early: task.due_early,
             position: task.position,
             completed_at: task.completed_at.map(|time| time.and_utc()),
             updated_at: task.updated_at.and_utc(),
@@ -67,6 +81,8 @@ impl From<shared::sync::Task> for Task {
             title: task.title,
             description: task.description,
             day: task.day,
+            due: task.due,
+            due_early: task.due_early,
             position: task.position,
             completed_at: task.completed_at.map(|time| time.naive_utc()),
             updated_at: task.updated_at.naive_utc(),
