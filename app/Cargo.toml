@@ -36,7 +36,8 @@ wasm-bindgen-futures = "0.4.80"
 
 [target.'cfg(target_os = "macos")'.dependencies]
 objc2 = "0.6"
-objc2-app-kit = { version = "0.3", features = ["NSResponder", "NSToolbar", "NSView", "NSWindow"] }
+objc2-app-kit = { version = "0.3", features = ["NSApplication", "NSButton", "NSButtonCell", "NSCell", "NSControl", "NSFont", "NSImage", "NSResponder", "NSStatusBar", "NSStatusBarButton", "NSStatusItem", "NSToolbar", "NSView", "NSWindow"] }
+objc2-foundation = { version = "0.3", features = ["NSArray", "NSEnumerator", "NSString"] }
 
 [build-dependencies]
 slint-build = "1.19"

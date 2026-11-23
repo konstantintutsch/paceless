@@ -7,6 +7,8 @@ mod account;
 mod actions;
 mod app;
 mod database;
+#[cfg(target_os = "macos")]
+mod menubar;
 mod models;
 mod statistics;
 mod sync;

@@ -6,6 +6,8 @@ use std::collections::{BTreeMap, HashMap, HashSet};
 use std::rc::Rc;
 
 use crate::database::manager::{self, entries, goals, preferences, routines, tasks};
+#[cfg(target_os = "macos")]
+use crate::menubar::MenuBar;
 use crate::models::entries::Entry;
 use crate::models::routines::{MONTHLY_ROW, YEARLY_ROW};
 use crate::models::tasks::Task;
@@ -33,6 +35,8 @@ pub struct App {
     #[cfg(not(target_arch = "wasm32"))]
     pub update: Update,
     timer: slint::Timer,
+    #[cfg(target_os = "macos")]
+    menu_bar: MenuBar,
     /// IDs of the goals left out of the statistics
     pub hidden: RefCell<HashSet<String>>,
     /// Days from today to the day shown in the today view
@@ -118,6 +122,8 @@ impl App {
             #[cfg(not(target_arch = "wasm32"))]
             update: Update::default(),
             timer: slint::Timer::default(),
+            #[cfg(target_os = "macos")]
+            menu_bar: MenuBar::default(),
             hidden: RefCell::default(),
             day: Cell::default(),
             month: Cell::default(),
@@ -448,6 +454,9 @@ impl App {
         let focus = running_task.or(today_tasks.get(current).copied());
         store.set_has_focus(focus.is_some());
         store.set_working(running_task.is_some());
+        #[cfg(target_os = "macos")]
+        self.menu_bar
+            .task(running_task.map(|task| task.title.as_str()));
         if let Some(task) = focus {
             store.set_focus(view(task));
         }
@@ -604,6 +613,15 @@ impl App {
         let hour = hour(local(now));
 
         store.set_elapsed((clock.focus_seconds + running) as i32);
+        #[cfg(target_os = "macos")]
+        if clock.running.is_some() {
+            let elapsed = clock.focus_seconds + running;
+            let mut text = format!("{:02}:{:02}", elapsed / 3600, elapsed / 60 % 60);
+            if window.global::<Preferences>().get_seconds() {
+                text += &format!(":{:02}", elapsed % 60);
+            }
+            self.menu_bar.clock(&text);
+        }
         let shown_running = if clock.today { running } else { 0 };
         store.set_worked(((clock.worked_seconds + shown_running) / 60) as i32);
         store.set_now(if clock.today { hour } else { -1. });
