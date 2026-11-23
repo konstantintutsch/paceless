@@ -18,6 +18,11 @@ export struct Draft {
     offset: int,
     // Whether the task can move to another day
     dated: bool,
+    // Due day of a task, days from today
+    has-due: bool,
+    due: int,
+    // Moves up a day before it is due
+    due-early: bool,
     // Day of a recurring task, from Monday
     weekday: int,
     variants: [string],
@@ -85,24 +90,103 @@ export component Label inherits VerticalLayout {
     }
 }
 
-// Calendar to choose the day of a task
+// Calendar to choose the day of a task, or the day it is due
 component Day inherits VerticalLayout {
     in-out property <int> offset;
+    in-out property <bool> has-due;
+    in-out property <int> due;
+    in-out property <bool> due-early;
+    // The calendar chooses the due day
+    property <bool> dating-due;
 
     alignment: start;
     spacing: 10px;
 
-    Label {
-        text: @tr("Day");
+    HorizontalLayout {
+        alignment: start;
+        spacing: 6px;
+
+        Choice {
+            text: @tr("Day: {}", Names.day(Store.date(root.offset)));
+            chosen: !root.dating-due;
+            clicked => {
+                root.dating-due = false;
+            }
+        }
+
+        Choice {
+            text: root.has-due ? @tr("Due: {}", Names.day(Store.date(root.due))) : @tr("Due day");
+            chosen: root.dating-due;
+            clicked => {
+                if (!root.has-due) {
+                    root.has-due = true;
+                    root.due = root.offset;
+                }
+                root.dating-due = true;
+            }
+        }
     }
 
+    // One calendar for each, so each opens on the month of its day
     HorizontalLayout {
         alignment: start;
 
-        Navigator {
+        if !root.dating-due: Navigator {
             offset <=> root.offset;
             earliest: 0;
             embedded: true;
+        }
+
+        if root.dating-due: Navigator {
+            offset <=> root.due;
+            earliest: Math.min(0, root.due);
+            embedded: true;
+        }
+    }
+
+    if root.has-due: VerticalLayout {
+        spacing: 10px;
+
+        Text {
+            text: @tr("From its due day, the task moves up right below the recurring tasks");
+            font-size: Theme.small;
+            color: Theme.muted;
+            wrap: word-wrap;
+        }
+
+        HorizontalLayout {
+            spacing: 16px;
+
+            Label {
+                horizontal-stretch: 1;
+                text: @tr("A day early");
+                detail: @tr("Moves up the day before");
+            }
+
+            VerticalLayout {
+                alignment: center;
+
+                Toggle {
+                    on: root.due-early;
+                    toggled => {
+                        root.due-early = !root.due-early;
+                    }
+                }
+            }
+        }
+
+        HorizontalLayout {
+            alignment: start;
+
+            Action {
+                key: "×";
+                label: @tr("Remove due day");
+                clicked => {
+                    root.has-due = false;
+                    root.due-early = false;
+                    root.dating-due = false;
+                }
+            }
         }
     }
 }
@@ -122,6 +206,10 @@ export component TaskEditor inherits FocusScope {
     property <int> weekday;
     // Days from today of a task
     property <int> offset;
+    property <bool> has-due;
+    // Days from today of the due day
+    property <int> due;
+    property <bool> due-early;
     // A variant was added, its field takes the focus
     property <bool> adding;
     property <bool> valid: self.title != "" && Store.active-goals > 0;
@@ -143,12 +231,23 @@ export component TaskEditor inherits FocusScope {
             Store.add({
                 title: self.title,
                 description: self.description,
+                has-due: self.has-due,
+                due: { offset: self.due },
+                due-early: self.due-early,
                 goal-id: goal.id,
                 goal: goal.name,
                 color: goal.color,
             }, self.offset, false);
         } else {
-            Store.edit(self.draft.id, self.title, self.description, goal.id, self.offset);
+            Store.edit({
+                id: self.draft.id,
+                title: self.title,
+                description: self.description,
+                has-due: self.has-due,
+                due: { offset: self.due },
+                due-early: self.due-early,
+                goal-id: goal.id,
+            }, self.offset);
         }
         self.close();
     }
@@ -169,6 +268,9 @@ export component TaskEditor inherits FocusScope {
         self.recurring = self.draft.recurring;
         self.weekday = self.draft.weekday;
         self.offset = self.draft.offset;
+        self.has-due = self.draft.has-due;
+        self.due = self.draft.due;
+        self.due-early = self.draft.due-early;
         Store.routine-draft(self.draft.variants);
         title-field.focus-text();
     }
@@ -393,11 +495,17 @@ export component TaskEditor inherits FocusScope {
 
                         if root.wide && !Theme.mobile: Day {
                             offset <=> root.offset;
+                            has-due <=> root.has-due;
+                            due <=> root.due;
+                            due-early <=> root.due-early;
                         }
                     }
 
                     if root.wide && Theme.mobile: Day {
                         offset <=> root.offset;
+                        has-due <=> root.has-due;
+                        due <=> root.due;
+                        due-early <=> root.due-early;
                     }
                 }
             }

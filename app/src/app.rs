@@ -266,6 +266,9 @@ impl App {
                 id: task.id.as_str().into(),
                 title: task.title.as_str().into(),
                 description: task.description.as_str().into(),
+                has_due: task.due.is_some(),
+                due: task.due.map(|due| date(today, due)).unwrap_or_default(),
+                due_early: task.due_early,
                 goal_id: task.goal_id.as_str().into(),
                 goal: goal
                     .map(|goal| goal.name.as_str())
@@ -367,6 +370,9 @@ impl App {
                             )
                             .into(),
                         description: SharedString::new(),
+                        has_due: false,
+                        due: Date::default(),
+                        due_early: false,
                         goal_id: goal.id.as_str().into(),
                         goal: goal.name.as_str().into(),
                         color: color(&goal.color),

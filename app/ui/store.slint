@@ -10,11 +10,26 @@ export struct Goal {
     archived: bool,
 }
 
+export struct Date {
+    // Days from Monday
+    weekday: int,
+    date: int,
+    // From January
+    month: int,
+    // Days from today, past days can't be changed
+    offset: int,
+}
+
 export struct Task {
     id: string,
     title: string,
     // Empty for none
     description: string,
+    // Day by which the task should be done
+    has-due: bool,
+    due: Date,
+    // Moves up a day before it is due
+    due-early: bool,
     goal-id: string,
     goal: string,
     color: color,
@@ -105,16 +120,6 @@ export struct Period {
     year: int,
 }
 
-export struct Date {
-    // Days from Monday
-    weekday: int,
-    date: int,
-    // From January
-    month: int,
-    // Days from today, past days can't be changed
-    offset: int,
-}
-
 // Coming day with planned tasks
 export struct PlannedDay {
     day: Date,
@@ -189,9 +194,9 @@ export global Store {
     callback add(Task, int, bool) -> string;
     // Index of a task in the day's list, -1 for others
     pure callback index-of(string) -> int;
-    // (ID; title; description; goal ID; days from today), an open task moved to another coming day
-    // goes to its end
-    callback edit(string, string, string, string, int);
+    // Saves the title, description, due day and goal of a task by its ID, and its day so many days
+    // from today; an open task moved to another coming day goes to its end
+    callback edit(Task, int);
     callback remove(string);
     // Moves a task of the day's list so it ends up at the second index
     callback move(int, int);
@@ -255,6 +260,12 @@ export global Names {
     public pure function day(day: Date) -> string {
         return day.offset == 0 ? @tr("Today") : day.offset == 1 ? @tr("Tomorrow") : day.offset == -1 ? @tr("Yesterday")
             : @tr("{0}, {1} {2}", self.weekdays-short[day.weekday], day.date, self.months-short[day.month]);
+    }
+
+    // Due day of a task, today, tomorrow and yesterday by name
+    public pure function due(day: Date) -> string {
+        return day.offset == 0 ? @tr("Due today") : day.offset == 1 ? @tr("Due tomorrow") : day.offset == -1 ? @tr("Due yesterday")
+            : @tr("Due {0}, {1} {2}", self.weekdays-short[day.weekday], day.date, self.months-short[day.month]);
     }
 
     public pure function duration(minutes: int) -> string {

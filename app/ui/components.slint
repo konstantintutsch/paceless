@@ -419,6 +419,15 @@ export component TaskRow inherits Rectangle {
                 overflow: elide;
             }
 
+            // Of open tasks, stressed from the due day on
+            if root.task.has-due && !root.done: Text {
+                text: Names.due(root.task.due);
+                font-size: Theme.small;
+                font-weight: root.task.due.offset <= 0 ? Theme.semibold : Theme.regular;
+                color: root.task.due.offset <= 0 ? Theme.accent : Theme.muted;
+                vertical-alignment: center;
+            }
+
             // The symbol alone on mobile, to leave the title room
             if root.task.recurring: Text {
                 text: Theme.mobile ? "↻" : "↻ " + @tr("Weekly");

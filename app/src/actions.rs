@@ -30,10 +30,9 @@ impl App {
         }
 
         on!(on_add, |app, task, offset, top| app
-            .add(&task.title, &task.description, &task.goal_id, offset, top)
+            .add(&task, offset, top)
             .into());
-        on!(on_edit, |app, id, title, description, goal_id, offset| app
-            .edit(&id, &title, &description, &goal_id, offset));
+        on!(on_edit, |app, task, offset| app.edit(&task, offset));
         on!(on_remove, |app, id| app.remove(&id));
         on!(on_move, |app, from, to| app
             .move_task(from as usize, to as usize));
@@ -168,18 +167,23 @@ impl App {
         Some(today + Duration::days(offset as i64)).filter(|day| *day >= today)
     }
 
+    /// Due day of a task from the views
+    fn due(&self, task: &crate::Task) -> Option<NaiveDate> {
+        task.has_due
+            .then(|| self.today() + Duration::days(task.due.offset as i64))
+    }
+
     /// Returns the ID of the new task, which goes to today for a past day
-    fn add(
-        self: &Rc<Self>,
-        title: &str,
-        description: &str,
-        goal_id: &str,
-        offset: i32,
-        top: bool,
-    ) -> String {
+    fn add(self: &Rc<Self>, draft: &crate::Task, offset: i32, top: bool) -> String {
         let day = self.coming(offset).unwrap_or_else(|| self.today());
-        let mut task = Task::new(goal_id.to_string(), title.trim().to_string(), day);
-        task.description = description.trim().to_string();
+        let mut task = Task::new(
+            draft.goal_id.to_string(),
+            draft.title.trim().to_string(),
+            day,
+        );
+        task.description = draft.description.trim().to_string();
+        task.due = self.due(draft);
+        task.due_early = draft.due_early;
         let id = task.id.clone();
 
         self.change(|conn| {
@@ -193,14 +197,17 @@ impl App {
     }
 
     /// An open task moved to another coming day goes to its end
-    fn edit(self: &Rc<Self>, id: &str, title: &str, description: &str, goal_id: &str, offset: i32) {
+    fn edit(self: &Rc<Self>, draft: &crate::Task, offset: i32) {
         let day = self.coming(offset);
+        let due = self.due(draft);
 
         self.change(|conn| {
-            let mut task = tasks::get(conn, id)?;
-            task.title = title.trim().to_string();
-            task.description = description.trim().to_string();
-            task.goal_id = goal_id.to_string();
+            let mut task = tasks::get(conn, &draft.id)?;
+            task.title = draft.title.trim().to_string();
+            task.description = draft.description.trim().to_string();
+            task.due = due;
+            task.due_early = draft.due_early;
+            task.goal_id = draft.goal_id.to_string();
             let Some(day) = day.filter(|day| *day != task.day && task.completed_at.is_none())
             else {
                 return tasks::save(conn, task);
