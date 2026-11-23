@@ -4,7 +4,7 @@
 
 ### Added
 
-- Tasks can have a due day, set in the task editor next to their day and shown next to their title. From that day, or optionally from the day before, an open task moves to today, right below the recurring tasks on top, the most overdue first and those due on the same day in their order
+- Tasks can have a due day, set in the task editor next to their day and shown next to their title. From that day, or optionally from the day before, an open task moves once to today, right below the recurring tasks on top and the tasks due before it, the most overdue first and those due on the same day in their order. Afterwards it stays where it is moved, until its due day changes
 - Tasks have a due day, synced as `due` of a task, and whether they move up a day before it, synced as `due_early`, and whether they have moved up as due, synced as `due_moved`; tasks from devices without them have no due day and have not moved up
 
 ## [0.13.0] - 2026-11-22

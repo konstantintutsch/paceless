@@ -18,6 +18,8 @@ pub struct Task {
     pub due: Option<NaiveDate>,
     /// Moves up a day before it is due
     pub due_early: bool,
+    /// Has moved up as due, it does so only once
+    pub due_moved: bool,
     pub position: i32,
     pub completed_at: Option<NaiveDateTime>,
     pub updated_at: NaiveDateTime,
@@ -36,6 +38,7 @@ impl Task {
             day,
             due: None,
             due_early: false,
+            due_moved: false,
             position: 0,
             completed_at: None,
             updated_at: Utc::now().naive_utc(),
@@ -48,6 +51,11 @@ impl Task {
     pub fn due_from(&self) -> Option<NaiveDate> {
         self.due
             .map(|due| due - chrono::Duration::days(self.due_early as i64))
+    }
+
+    /// Whether the task is due on `day`, or a day early
+    pub fn due_on(&self, day: NaiveDate) -> bool {
+        self.due_from().is_some_and(|from| from <= day)
     }
 }
 
@@ -64,6 +72,7 @@ impl From<Task> for shared::sync::Task {
             day: task.day,
             due: task.due,
             due_early: task.due_early,
+            due_moved: task.due_moved,
             position: task.position,
             completed_at: task.completed_at.map(|time| time.and_utc()),
             updated_at: task.updated_at.and_utc(),
@@ -83,6 +92,7 @@ impl From<shared::sync::Task> for Task {
             day: task.day,
             due: task.due,
             due_early: task.due_early,
+            due_moved: task.due_moved,
             position: task.position,
             completed_at: task.completed_at.map(|time| time.naive_utc()),
             updated_at: task.updated_at.naive_utc(),

@@ -205,6 +205,10 @@ impl App {
             let mut task = tasks::get(conn, &draft.id)?;
             task.title = draft.title.trim().to_string();
             task.description = draft.description.trim().to_string();
+            // a new due day moves the task up again
+            if task.due != due || task.due_early != draft.due_early {
+                task.due_moved = false;
+            }
             task.due = due;
             task.due_early = draft.due_early;
             task.goal_id = draft.goal_id.to_string();
