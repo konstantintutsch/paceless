@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.14.0] - 2026-11-23
+
 ### Added
 
 - Tasks can have a due day, set in the task editor next to their day and shown next to their title. From that day, or optionally from the day before, an open task moves once to today, right below the recurring tasks on top and the tasks due before it, the most overdue first and those due on the same day in their order. Afterwards it stays where it is moved, until its due day changes
@@ -15,7 +17,6 @@
 ### Changed
 
 - Moving a recurring task to another weekday in the plan replaces only the weekday it is moved from; daily, monthly and yearly ones stay in their row
-
 - The admin dashboard shows the feedback on its own page, next to the users, with the number of new feedback in its tab
 
 ## [0.13.0] - 2026-11-22
