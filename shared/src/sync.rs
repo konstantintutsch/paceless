@@ -62,6 +62,10 @@ pub struct Task {
     /// Whether the task moves up a day before it is due, missing from devices older than due days
     #[serde(default)]
     pub due_early: bool,
+    /// Whether the task has moved up as due, it does so only once; missing from devices older
+    /// than it
+    #[serde(default)]
+    pub due_moved: bool,
     /// Order within the day, from most to least important
     pub position: i32,
     pub completed_at: Option<DateTime<Utc>>,

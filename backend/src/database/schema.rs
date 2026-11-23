@@ -101,6 +101,7 @@ diesel::table! {
         description -> Text,
         due -> Nullable<Date>,
         due_early -> Bool,
+        due_moved -> Bool,
     }
 }
 

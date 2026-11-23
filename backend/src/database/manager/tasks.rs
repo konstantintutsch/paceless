@@ -8,6 +8,7 @@ super::synced!(
     day,
     due,
     due_early,
+    due_moved,
     position,
     completed_at
 );
