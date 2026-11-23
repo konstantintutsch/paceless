@@ -15,6 +15,8 @@ use crate::statistics::{self, week_start};
 use crate::sync::Sync;
 #[cfg(not(target_arch = "wasm32"))]
 use crate::update::Update;
+#[cfg(target_os = "macos")]
+use crate::widget::{self, Widget};
 use crate::{
     AppWindow, Block, Date, Day, Goal, Month, MonthDay, PlannedDay, Preferences, Routine, Store,
     today,
@@ -37,6 +39,8 @@ pub struct App {
     timer: slint::Timer,
     #[cfg(target_os = "macos")]
     menu_bar: MenuBar,
+    #[cfg(target_os = "macos")]
+    widget: Widget,
     /// IDs of the goals left out of the statistics
     pub hidden: RefCell<HashSet<String>>,
     /// Days from today to the day shown in the today view
@@ -124,6 +128,8 @@ impl App {
             timer: slint::Timer::default(),
             #[cfg(target_os = "macos")]
             menu_bar: MenuBar::default(),
+            #[cfg(target_os = "macos")]
+            widget: Widget::new(path),
             hidden: RefCell::default(),
             day: Cell::default(),
             month: Cell::default(),
@@ -396,6 +402,20 @@ impl App {
             .iter()
             .filter(|task| task.completed_at.is_some())
             .count();
+        #[cfg(target_os = "macos")]
+        self.widget.show(
+            today,
+            today_tasks
+                .iter()
+                .map(|task| widget::Task {
+                    title: &task.title,
+                    color: goals
+                        .get(task.goal_id.as_str())
+                        .map(|goal| goal.color.as_str()),
+                    done: task.completed_at.is_some(),
+                })
+                .collect(),
+        );
         let shown_tasks = listed(chosen);
         let count = shown_tasks.len();
         let mut tasks: Vec<crate::Task> = shown_tasks.iter().map(|task| view(task)).collect();
