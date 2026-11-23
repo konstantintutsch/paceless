@@ -85,20 +85,32 @@ pub struct Entry {
     pub deleted: bool,
 }
 
-/// Weekly recurring session that becomes a task on its weekday
+/// Recurring session that becomes a task on the days it repeats on
 #[cfg_attr(feature = "openapi", derive(ToSchema))]
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Routine {
     pub id: Uuid,
     pub goal_id: Uuid,
     pub title: String,
-    /// Days from Monday
+    /// First of `weekdays` in days from Monday, the only one of devices older than them
     pub weekday: i16,
+    /// How often it repeats: 0 weekly, 1 daily, 2 every two weeks, 3 monthly, 4 yearly; missing
+    /// from devices older than it, which repeat weekly
+    #[serde(default)]
+    pub repeat: i16,
+    /// Weekdays it repeats on weekly and every two weeks, bit 0 for Monday; missing from devices
+    /// older than it, which repeat on `weekday`
+    #[serde(default)]
+    pub weekdays: i16,
+    /// Day it repeats from: its week every two weeks, its day of the month monthly and its date
+    /// yearly; missing from devices older than it
+    #[serde(default)]
+    pub day: Option<NaiveDate>,
     /// Alternatives used in turn, e.g. `LT2` and `VO2max`
     pub variants: Vec<String>,
     /// Index of the variant the next completed task used
     pub next_variant: i32,
-    /// Order among the routines of the same weekday
+    /// Order among the routines of the same day
     pub position: i32,
     pub updated_at: DateTime<Utc>,
     pub deleted: bool,

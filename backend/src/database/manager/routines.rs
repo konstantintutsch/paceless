@@ -4,6 +4,9 @@ super::synced!(
     goal_id,
     title,
     weekday,
+    repeat,
+    weekdays,
+    day,
     variants,
     next_variant,
     position

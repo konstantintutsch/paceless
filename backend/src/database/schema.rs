@@ -70,6 +70,9 @@ diesel::table! {
         position -> Int4,
         updated_at -> Timestamptz,
         deleted -> Bool,
+        repeat -> Int2,
+        weekdays -> Int2,
+        day -> Nullable<Date>,
     }
 }
 

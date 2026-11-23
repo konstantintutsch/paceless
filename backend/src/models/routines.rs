@@ -1,4 +1,4 @@
-use chrono::{DateTime, Utc};
+use chrono::{DateTime, NaiveDate, Utc};
 use diesel::prelude::*;
 use uuid::Uuid;
 
@@ -13,6 +13,9 @@ pub struct Routine {
     pub goal_id: Uuid,
     pub title: String,
     pub weekday: i16,
+    pub repeat: i16,
+    pub weekdays: i16,
+    pub day: Option<NaiveDate>,
     pub variants: Vec<String>,
     pub next_variant: i32,
     pub position: i32,
@@ -28,6 +31,9 @@ impl Routine {
             goal_id: routine.goal_id,
             title: routine.title,
             weekday: routine.weekday,
+            repeat: routine.repeat,
+            weekdays: routine.weekdays,
+            day: routine.day,
             variants: routine.variants,
             next_variant: routine.next_variant,
             position: routine.position,
@@ -44,6 +50,9 @@ impl From<Routine> for shared::sync::Routine {
             goal_id: routine.goal_id,
             title: routine.title,
             weekday: routine.weekday,
+            repeat: routine.repeat,
+            weekdays: routine.weekdays,
+            day: routine.day,
             variants: routine.variants,
             next_variant: routine.next_variant,
             position: routine.position,
