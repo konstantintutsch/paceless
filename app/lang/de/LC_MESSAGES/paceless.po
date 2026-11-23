@@ -297,7 +297,7 @@ msgstr "Monat"
 msgid "Monthly"
 msgstr "Monatlich"
 
-msgid "Monthly and yearly"
+msgid "Monthly and Yearly"
 msgstr "Monatlich und Jährlich"
 
 msgid "Monthly on day {}"
