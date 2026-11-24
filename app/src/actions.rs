@@ -1,6 +1,6 @@
 //! Changes made in the views
 
-use chrono::{Datelike, Duration, Local, NaiveDate, Utc};
+use chrono::{Datelike, Duration, Local, NaiveDate, NaiveDateTime, NaiveTime, Timelike, Utc};
 use diesel::prelude::*;
 use slint::{ComponentHandle, Model, SharedString, VecModel};
 use std::rc::Rc;
@@ -38,6 +38,12 @@ impl App {
             .move_task(from as usize, to as usize));
         on!(on_toggle, |app| app.toggle());
         on!(on_done, |app| app.done());
+        on!(on_complete, |app, id, start, end| app
+            .complete(&id, start, end));
+        store.on_clock(|text| {
+            NaiveTime::parse_from_str(text.trim(), "%H:%M")
+                .map_or(-1, |time| (time.hour() * 60 + time.minute()) as i32)
+        });
         on!(on_show_day, |app, offset| {
             app.day.set(offset);
             app.refresh();
@@ -290,16 +296,27 @@ impl App {
 
         self.change(|conn| {
             stop(conn, Some(&focus))?;
-            let mut task = tasks::get(conn, &focus)?;
-            task.completed_at = Some(Utc::now().naive_utc());
-            // the routine's next task uses its next variant
-            if let Some(routine_id) = &task.routine_id
-                && let Some(mut routine) = routines::get(conn, routine_id).optional()?
-            {
-                routine.next_variant += 1;
-                routines::save(conn, routine)?;
-            }
-            tasks::save(conn, task)
+            complete(conn, &focus, Utc::now().naive_utc())
+        });
+    }
+
+    /// Completes a task of today as worked on from `start` to `end`, minutes from today's midnight
+    fn complete(self: &Rc<Self>, id: &str, start: i32, end: i32) {
+        let today = self.today();
+        let (Some(started_at), Some(ended_at)) = (at(today, start), at(today, end)) else {
+            return;
+        };
+        if started_at >= ended_at || ended_at > Utc::now().naive_utc() {
+            return;
+        }
+
+        self.change(|conn| {
+            stop(conn, Some(id))?;
+            let mut entry = Entry::start(id.to_string());
+            entry.started_at = started_at;
+            entry.ended_at = Some(ended_at);
+            entries::save(conn, entry)?;
+            complete(conn, id, ended_at)
         });
     }
 
@@ -475,6 +492,31 @@ fn renumber(conn: &mut SqliteConnection, day: Vec<Routine>) -> QueryResult<()> {
     }
 
     Ok(())
+}
+
+/// Completes a task at `time`, the routine's next task uses its next variant
+fn complete(conn: &mut SqliteConnection, id: &str, time: NaiveDateTime) -> QueryResult<()> {
+    let mut task = tasks::get(conn, id)?;
+    task.completed_at = Some(time);
+    if let Some(routine_id) = &task.routine_id
+        && let Some(mut routine) = routines::get(conn, routine_id).optional()?
+    {
+        routine.next_variant += 1;
+        routines::save(conn, routine)?;
+    }
+    tasks::save(conn, task)
+}
+
+/// Stored UTC time of the local time `minutes` from the midnight starting `day`
+fn at(day: NaiveDate, minutes: i32) -> Option<NaiveDateTime> {
+    let time = NaiveTime::from_num_seconds_from_midnight_opt(u32::try_from(minutes).ok()? * 60, 0)?;
+
+    Some(
+        day.and_time(time)
+            .and_local_timezone(Local)
+            .earliest()?
+            .naive_utc(),
+    )
 }
 
 /// Ends the running entry, only if it belongs to `task` when one is given

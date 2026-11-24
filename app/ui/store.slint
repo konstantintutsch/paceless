@@ -218,6 +218,11 @@ export global Store {
     callback toggle();
     // Completes the focus task
     callback done();
+    // Completes a task of today by its ID as worked on from the first to the second time, minutes from
+    // midnight, the second one not after now
+    callback complete(string, int, int);
+    // Minutes from midnight of a time like `9:30` or `14:05`, -1 for others
+    pure callback clock(string) -> int;
 
     // Shows the months before or after in the calendar navigator
     callback navigator-turn(int);

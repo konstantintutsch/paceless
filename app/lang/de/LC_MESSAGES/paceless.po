@@ -216,6 +216,9 @@ msgstr "Fr"
 msgid "Friday"
 msgstr "Freitag"
 
+msgid "From"
+msgstr "Von"
+
 msgid "From its due day, the task moves up right below the recurring tasks"
 msgstr "Ab ihrem Fälligkeitstag rückt die Aufgabe direkt unter die wiederkehrenden Aufgaben"
 
@@ -260,6 +263,9 @@ msgstr "Jun"
 
 msgid "June"
 msgstr "Juni"
+
+msgid "Keep open"
+msgstr "Offen lassen"
 
 msgid "Language"
 msgstr "Sprache"
@@ -612,8 +618,14 @@ msgstr "Timer"
 msgid "Title"
 msgstr "Titel"
 
+msgid "To"
+msgstr "Bis"
+
 msgid "Today"
 msgstr "Heute"
+
+msgid "Today from when to when, e.g. 9:00 to 10:30. The task is done at the end."
+msgstr "Heute von wann bis wann, z. B. 9:00 bis 10:30. Die Aufgabe ist am Ende erledigt."
 
 msgid "Tomorrow"
 msgstr "Morgen"
