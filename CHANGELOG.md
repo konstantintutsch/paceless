@@ -4,7 +4,7 @@
 
 ### Added
 
-- An open task of today that isn't being worked on can be completed in the task editor with Done, entering from when to when it was worked on today, e.g. 9:00 to 10:30, at the latest until now. The time counts like time tracked with the timer and the task is done at its end
+- An open task of today can be completed with Done or D in today's list, which opens a dialog to enter from when to when it was worked on today, e.g. 9:00 to 10:30, at the latest until now. The time counts like time tracked with the timer and the task is done at its end
 
 ## [0.14.0] - 2026-11-23
 
