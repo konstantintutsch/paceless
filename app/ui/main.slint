@@ -5,11 +5,12 @@ import { FocusView } from "focus.slint";
 import { TodayView } from "today.slint";
 import { PlanView } from "plan.slint";
 import { TaskEditor, Draft } from "editor.slint";
+import { CompleteDialog } from "complete.slint";
 import { StatisticsView } from "statistics.slint";
 import { GoalsView } from "goals.slint";
 import { GoalEditor } from "goal.slint";
 import { SettingsPopup } from "settings.slint";
-import { Store, Preferences, Account, Names, About, Updater, Goal } from "store.slint";
+import { Store, Preferences, Account, Names, About, Updater, Goal, Task } from "store.slint";
 
 export { Store, Preferences, Account, Names, About, Updater }
 import { QuickAdd } from "quickadd.slint";
@@ -62,6 +63,9 @@ export component AppWindow inherits Window {
     // Task or recurring task in the editor
     property <bool> drafting: false;
     property <Draft> draft;
+    // Task completed with the time worked on it
+    property <bool> completing: false;
+    property <Task> completed;
     // Goal in the goal editor
     property <bool> goal-editing: false;
     property <Goal> goal;
@@ -145,7 +149,7 @@ export component AppWindow inherits Window {
     }
 
     // Nothing is open over the views, so the menu takes the keys only while no field or popup needs them.
-    property <bool> idle: !root.adding && !root.drafting && !root.goal-editing && !root.settings && Updater.state == 0
+    property <bool> idle: !root.adding && !root.drafting && !root.completing && !root.goal-editing && !root.settings && Updater.state == 0
         && !today-view.picking && !focus-view.reading;
     // The view that has the keys. A new task in today's list keeps the keys that move it.
     property <bool> days: root.idle && !root.working && root.tab == 0;
@@ -343,6 +347,15 @@ export component AppWindow inherits Window {
                 }
             }
 
+            MenuItem {
+                title: @tr("Done…");
+                shortcut: @keys("d");
+                enabled: root.listing && today-view.completable;
+                activated => {
+                    today-view.complete();
+                }
+            }
+
             MenuSeparator { }
 
             MenuItem {
@@ -521,6 +534,10 @@ export component AppWindow inherits Window {
                     root.draft = draft;
                     root.drafting = true;
                 }
+                complete-task(task) => {
+                    root.completed = task;
+                    root.completing = true;
+                }
             }
 
             statistics-view := StatisticsView {
@@ -646,6 +663,39 @@ export component AppWindow inherits Window {
             draft: root.draft;
             close => {
                 root.drafting = false;
+                root.focus-tab();
+            }
+        }
+    }
+
+    if root.completing: completing-layer := Rectangle {
+        // Set once created, so the popup fades and slides in
+        property <bool> shown;
+
+        init => {
+            self.shown = true;
+        }
+
+        background: self.shown ? #00000038 : transparent;
+        animate background { duration: Theme.slow; easing: ease-out; }
+
+        TouchArea {
+            clicked => {
+                root.completing = false;
+                root.focus-tab();
+            }
+        }
+
+        CompleteDialog {
+            x: (parent.width - self.width) / 2;
+            y: (parent.height - self.height) / 2 + (completing-layer.shown ? 0 : 8px);
+            opacity: completing-layer.shown ? 1 : 0;
+            animate y, opacity { duration: Theme.slow; easing: ease-out; }
+            width: Math.min(parent.width - (root.mobile ? 32px : 64px), 480px);
+            height: self.preferred-height;
+            task: root.completed;
+            close => {
+                root.completing = false;
                 root.focus-tab();
             }
         }

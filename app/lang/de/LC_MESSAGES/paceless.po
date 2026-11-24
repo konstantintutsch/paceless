@@ -141,6 +141,9 @@ msgstr "Deaktivieren"
 msgid "Done"
 msgstr "Erledigt"
 
+msgid "Done…"
+msgstr "Erledigt…"
+
 msgid "Downloading Paceless {}…"
 msgstr "Lade Paceless {} herunter …"
 
@@ -263,9 +266,6 @@ msgstr "Jun"
 
 msgid "June"
 msgstr "Juni"
-
-msgid "Keep open"
-msgstr "Offen lassen"
 
 msgid "Language"
 msgstr "Sprache"

@@ -11,6 +11,8 @@ export component TodayView inherits FocusScope {
     out property <int> offset: Store.day.offset;
     // Past days can't be changed
     out property <bool> changeable: self.offset >= 0;
+    // The selected task is an open one of today
+    out property <bool> completable: self.offset == 0 && self.selected >= Store.current && self.selected < Store.count;
     // Time worked on the day, or how far it is ahead
     property <string> summary: self.offset > 0 ? Names.day(Store.day) : @tr("{} worked", Names.duration(Store.worked));
     // The calendar navigator is open to choose a day
@@ -37,6 +39,8 @@ export component TodayView inherits FocusScope {
     callback start-task;
     // Opens the editor
     callback edit-task(Draft);
+    // Opens the dialog to complete a task with the time worked on it
+    callback complete-task(Task);
     // Opens the quick add bar, from the actions on mobile
     callback add-task;
 
@@ -125,6 +129,13 @@ export component TodayView inherits FocusScope {
                 weekdays: Math.pow(2, day.weekday),
                 day: day.offset,
             });
+        }
+    }
+
+    // Completes the selected task with the time worked on it
+    public function complete() {
+        if (self.completable) {
+            self.complete-task(Store.tasks[self.selected]);
         }
     }
 
@@ -458,6 +469,14 @@ export component TodayView inherits FocusScope {
                     label: @tr("Edit");
                     clicked => {
                         root.edit();
+                    }
+                }
+
+                if root.completable: Action {
+                    key: "d";
+                    label: @tr("Done");
+                    clicked => {
+                        root.complete();
                     }
                 }
 

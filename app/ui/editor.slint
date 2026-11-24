@@ -223,7 +223,7 @@ export component TaskEditor inherits FocusScope {
     in property <Draft> draft;
     // Shows the calendar for the day of a task, or of a monthly or yearly recurring task, next to the
     // fields
-    out property <bool> wide: self.recurring ? self.repeat >= 3 : self.draft.dated && !self.completing;
+    out property <bool> wide: self.recurring ? self.repeat >= 3 : self.draft.dated;
     callback close;
 
     property <string> title;
@@ -242,21 +242,9 @@ export component TaskEditor inherits FocusScope {
     // Days from today of the due day
     property <int> due;
     property <bool> due-early;
-    // An open task of today that isn't worked on can be completed with the time worked on it
-    property <bool> completable: self.draft.id != "" && self.draft.dated && self.draft.offset == 0 && !self.recurring
-        && !(Store.working && Store.focus.id == self.draft.id);
-    property <bool> completing;
-    // From when to when it was worked on, like `9:30`
-    property <string> started;
-    property <string> ended;
-    property <int> started-minutes: Store.clock(self.started);
-    property <int> ended-minutes: Store.clock(self.ended);
-    // Not after now
-    property <bool> worked: self.started-minutes >= 0 && self.ended-minutes > self.started-minutes
-        && self.ended-minutes <= Math.floor(Store.now * 60);
     // A variant was added, its field takes the focus
     property <bool> adding;
-    property <bool> valid: self.title != "" && Store.active-goals > 0 && (!self.completing || self.worked);
+    property <bool> valid: self.title != "" && Store.active-goals > 0;
 
     pure function on(weekday: int) -> bool {
         return Math.mod(Math.floor(self.weekdays / Math.pow(2, weekday)), 2) == 1;
@@ -269,13 +257,6 @@ export component TaskEditor inherits FocusScope {
         } else if (self.weekdays != Math.pow(2, weekday)) {
             self.weekdays -= Math.pow(2, weekday);
         }
-    }
-
-    // Starts completing the task, until now
-    function complete() {
-        let minute = Math.floor(Store.now * 60);
-        self.ended = Math.floor(minute / 60) + ":" + (Math.mod(minute, 60) < 10 ? "0" : "") + Math.mod(minute, 60);
-        self.completing = true;
     }
 
     function save() {
@@ -311,10 +292,7 @@ export component TaskEditor inherits FocusScope {
                 due: { offset: self.due },
                 due-early: self.due-early,
                 goal-id: goal.id,
-            }, self.completing ? self.draft.offset : self.offset);
-            if (self.completing) {
-                Store.complete(self.draft.id, self.started-minutes, self.ended-minutes);
-            }
+            }, self.offset);
         }
         self.close();
     }
@@ -467,59 +445,6 @@ export component TaskEditor inherits FocusScope {
                                         on: root.recurring;
                                         toggled => {
                                             root.recurring = !root.recurring;
-                                            root.completing = false;
-                                        }
-                                    }
-                                }
-                            }
-
-                            if root.completing: VerticalLayout {
-                                spacing: 10px;
-
-                                Label {
-                                    text: @tr("Time worked");
-                                    detail: @tr("Today from when to when, e.g. 9:00 to 10:30. The task is done at the end.");
-                                }
-
-                                HorizontalLayout {
-                                    spacing: 10px;
-
-                                    Field {
-                                        horizontal-stretch: 1;
-                                        text <=> root.started;
-                                        placeholder: @tr("From");
-                                        init => {
-                                            self.focus-text();
-                                        }
-                                        accepted => {
-                                            root.save();
-                                        }
-                                    }
-
-                                    Text {
-                                        text: "–";
-                                        font-size: Theme.compact;
-                                        color: Theme.muted;
-                                        vertical-alignment: center;
-                                    }
-
-                                    Field {
-                                        horizontal-stretch: 1;
-                                        text <=> root.ended;
-                                        placeholder: @tr("To");
-                                        accepted => {
-                                            root.save();
-                                        }
-                                    }
-                                }
-
-                                HorizontalLayout {
-                                    alignment: start;
-
-                                    Button {
-                                        text: @tr("Keep open");
-                                        clicked => {
-                                            root.completing = false;
                                         }
                                     }
                                 }
@@ -701,13 +626,6 @@ export component TaskEditor inherits FocusScope {
                     text: @tr("Delete");
                     clicked => {
                         root.remove();
-                    }
-                }
-
-                if root.completable && !root.completing: Button {
-                    text: @tr("Done");
-                    clicked => {
-                        root.complete();
                     }
                 }
 

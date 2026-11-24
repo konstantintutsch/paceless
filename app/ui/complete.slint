@@ -1,0 +1,145 @@
+import { Theme } from "theme.slint";
+import { Store, Task } from "store.slint";
+import { Field, Button } from "components.slint";
+import { Label } from "editor.slint";
+
+// Completes an open task of today with the time worked on it, from when to when today, at the
+// latest until now. The task is done at the end.
+export component CompleteDialog inherits FocusScope {
+    in property <Task> task;
+    callback close;
+
+    // Like `9:30`
+    property <string> started;
+    property <string> ended;
+    property <int> started-minutes: Store.clock(self.started);
+    property <int> ended-minutes: Store.clock(self.ended);
+    property <bool> valid: self.started-minutes >= 0 && self.ended-minutes > self.started-minutes
+        && self.ended-minutes <= Math.floor(Store.now * 60);
+
+    function save() {
+        if (!self.valid) {
+            return;
+        }
+        Store.complete(self.task.id, self.started-minutes, self.ended-minutes);
+        self.close();
+    }
+
+    // Worked until now, unless changed
+    init => {
+        let minute = Math.floor(Store.now * 60);
+        self.ended = Math.floor(minute / 60) + ":" + (Math.mod(minute, 60) < 10 ? "0" : "") + Math.mod(minute, 60);
+        started-field.focus-text();
+    }
+
+    key-pressed(event) => {
+        if (event.text == Key.Escape) {
+            self.close();
+            return accept;
+        }
+        if (event.modifiers.control && event.text == Key.Return) {
+            self.save();
+            return accept;
+        }
+        reject
+    }
+
+    Rectangle {
+        border-radius: 12px;
+        border-width: 1px;
+        border-color: Theme.border;
+        background: Theme.surface;
+        drop-shadow-blur: 32px;
+        drop-shadow-offset-y: 10px;
+        drop-shadow-color: #00000028;
+
+        // Clicks between the fields stay in the form.
+        TouchArea { }
+
+        VerticalLayout {
+            padding: Theme.mobile ? 20px : 28px;
+            spacing: 22px;
+
+            VerticalLayout {
+                spacing: 4px;
+
+                Text {
+                    text: @tr("Done");
+                    font-size: Theme.heading;
+                    font-weight: Theme.semibold;
+                    color: Theme.text;
+                }
+
+                Text {
+                    text: root.task.title;
+                    font-size: Theme.compact;
+                    color: Theme.muted;
+                    overflow: elide;
+                }
+            }
+
+            VerticalLayout {
+                spacing: 10px;
+
+                Label {
+                    text: @tr("Time worked");
+                    detail: @tr("Today from when to when, e.g. 9:00 to 10:30. The task is done at the end.");
+                }
+
+                HorizontalLayout {
+                    spacing: 10px;
+
+                    started-field := Field {
+                        horizontal-stretch: 1;
+                        text <=> root.started;
+                        placeholder: @tr("From");
+                        accepted => {
+                            root.save();
+                        }
+                    }
+
+                    Text {
+                        text: "–";
+                        font-size: Theme.compact;
+                        color: Theme.muted;
+                        vertical-alignment: center;
+                    }
+
+                    Field {
+                        horizontal-stretch: 1;
+                        text <=> root.ended;
+                        placeholder: @tr("To");
+                        accepted => {
+                            root.save();
+                        }
+                    }
+                }
+            }
+
+            HorizontalLayout {
+                spacing: 10px;
+
+                Rectangle {
+                    horizontal-stretch: 1;
+                }
+
+                Button {
+                    text: @tr("Cancel");
+                    clicked => {
+                        root.close();
+                    }
+                }
+
+                Button {
+                    primary: true;
+                    text: @tr("Done");
+                    opacity: root.valid ? 1 : 0.5;
+                    animate opacity { duration: Theme.fast; }
+                    clicked => {
+                        root.save();
+                    }
+                }
+            }
+        }
+    }
+}
