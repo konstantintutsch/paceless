@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Fixed
+
+- `just deploy` and `just cross` cross-compile the Linux app and the sync server for the target platform instead of building them under emulation, which took over an hour on a Mac with Apple silicon
+
 ## [0.16.0] - 2026-11-27
 
 ### Added
