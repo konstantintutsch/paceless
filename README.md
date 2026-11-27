@@ -6,12 +6,12 @@ Paceless works fully offline and without an account. An optional account on a sy
 
 ## Components
 
-| Directory  | Contents                                                                          |
-| ---------- | --------------------------------------------------------------------------------- |
-| `app/`     | Mac and web app, written in Rust with Slint, stores its data locally              |
-| `web/`     | Page and container that serve the app in the browser, built with Trunk and Caddy  |
-| `backend/` | Sync server, written in Rust with axum, stores data in PostgreSQL                 |
-| `shared/`  | Types shared by the apps and the sync server                                      |
+| Directory  | Contents                                                                             |
+| ---------- | ------------------------------------------------------------------------------------ |
+| `app/`     | Mac, Linux, Windows and web app, written in Rust with Slint, stores its data locally |
+| `web/`     | Page and container that serve the app in the browser, built with Trunk and Caddy     |
+| `backend/` | Sync server, written in Rust with axum, stores data in PostgreSQL                    |
+| `shared/`  | Types shared by the apps and the sync server                                         |
 
 The apps and the sync server always share the same version, see `CHANGELOG.md`.
 
@@ -21,6 +21,8 @@ Requirements: Rust, [just](https://just.systems), Docker for the sync server and
 
 ```sh
 just mac      # run the Mac app
+just linux    # run the Linux app, on Linux
+just windows  # run the Windows app, on Windows
 just web      # build the web app's image and serve it on http://localhost:8080, also to other devices on the network
 just backend  # start the sync server and its database, configured in backend/.env
 just down     # stop the sync server and its database
@@ -29,7 +31,10 @@ just fmt      # format the code
 just check    # check formatting, lints and tests
 just check-web  # check the lints of the web app
 just dmg      # build Paceless.app, Paceless-<version>.dmg and Paceless-<version>.zip in target/release and sign them
-just deploy host:directory  # build them and copy the .zip, .dmg and their signatures to a directory on a server, and load the images of the sync server and the web app into Docker on that host
+just linux-release    # build Paceless-<version>-linux-<architecture>.tar.gz in target/release, on Linux
+just windows-release  # build Paceless-<version>-windows-<architecture>.zip in target/release, on Windows
+just cross    # build the Linux app for linux/amd64 and the Windows app for x86_64 in Docker, as those archives in target/release, and sign them
+just deploy host:directory  # build the Mac, Linux and Windows apps and copy the Mac app's .zip, .dmg and their signatures and the archives of the Linux and Windows apps to a directory on a server, and load the images of the sync server and the web app into Docker on that host
 ```
 
 The apps sync with the server in `PACELESS_SERVER` at build time, `sync.paceless.one` by default, e.g. `PACELESS_SERVER=http://localhost:60100 just mac` or `PACELESS_SERVER=http://localhost:60100 just web`.
@@ -74,7 +79,7 @@ cp backend/.env.example backend/.env
 Edit `backend/.env`:
 
 | Variable             | Production value                                                                                                   |
-| -------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| ---------- | ------------------------------------------------------------------------------------ |
 | `POSTGRES_DB`        | Name of the database, e.g. `paceless`                                                                              |
 | `POSTGRES_USER`      | Database user, e.g. `paceless`                                                                                     |
 | `POSTGRES_PASSWORD`  | A random password, see below. It is part of `DATABASE_URL`, so it must not contain characters that need URL escaping |
@@ -205,13 +210,13 @@ The Mac apps that use the sync server update themselves to its version. On a Mac
 just deploy host:paceless/backend/releases
 ```
 
-The destination is any `scp` destination, e.g. `user@host:/path`. Besides the update archive `Paceless-<version>.zip` and its signature `Paceless-<version>.zip.minisig`, it copies the disk image `Paceless-<version>.dmg` and its signature `Paceless-<version>.dmg.minisig`.
+The destination is any `scp` destination, e.g. `user@host:/path`. Besides the update archive `Paceless-<version>.zip` and its signature `Paceless-<version>.zip.minisig`, it copies the disk image `Paceless-<version>.dmg`, the archives of the Linux and Windows apps for x86_64 `Paceless-<version>-linux-x86_64.tar.gz` and `Paceless-<version>-windows-x86_64.zip`, and the signatures of all three, named like them with `.minisig` added.
 
 The server removes the files of versions older than its own from `RELEASE_DIRECTORY` at the start and every hour, but keeps those of the newest version there, so at least one release stays.
 
 Apps check `GET /release` at launch, after signing in and every hour. When the server is newer, they download the signature from `GET /release/mac/signature` and the archive from `GET /release/mac`, replace their `Paceless.app` and open again. Until both are there, the server answers `404 Not Found` and the apps try again later.
 
-The website links `GET /download/mac` instead, the disk image of the newest version in the release directory. While the disk image of the server's version is missing, it answers the one of an older version.
+The website links `GET /download/mac` instead, the disk image of the newest version in the release directory, and `GET /download/linux` and `GET /download/windows`, the archives of the Linux and Windows apps. While a file of the server's version is missing, they answer the one of an older version.
 
 The apps only install an archive signed with the key of `app/bundle/minisign.pub`, which is built into them, and whose trusted comment is `Paceless <version>` of the version the server announces. A server that hands out a forged archive or an older signed one cannot replace the app. The app needs write access to the directory it is installed in, e.g. `/Applications`.
 
@@ -262,6 +267,10 @@ minisign -V -p app/bundle/minisign.pub -m Paceless-<version>.dmg
 ```
 
 The signature `Paceless-<version>.dmg.minisig` is expected next to the disk image. The output ends with `Trusted comment: Paceless <version>`.
+
+## Linux and Windows App
+
+On Linux, `just linux-release` builds the app as `target/release/Paceless-<version>-linux-<architecture>.tar.gz` with the executable `paceless`. On Windows, `just windows-release` builds `target\release\Paceless-<version>-windows-<architecture>.zip` with `paceless.exe`, its recipes run in PowerShell. On any system with Docker, `just cross` builds both archives in Docker, the Linux app for `linux/amd64` or the platform it is given, e.g. `just cross linux/arm64`, and the Windows app for x86_64 with MinGW, and signs them with the key of the Mac app, see Signing Key; `just deploy` builds them too. Check an archive like the disk image, e.g. `minisign -V -p app/bundle/minisign.pub -m Paceless-<version>-linux-x86_64.tar.gz`. On Linux, building needs the development files of fontconfig and xkbcommon, e.g. `libfontconfig1-dev` and `libxkbcommon-dev` on Debian and Ubuntu. These apps don't update themselves.
 
 ## License
 
