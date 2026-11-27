@@ -2,6 +2,16 @@
 
 ## [Unreleased]
 
+### Added
+
+- Paceless runs on Linux and Windows. The window draws its own title bar with the tabs, the window buttons in the style of the system and, where the Mac has its traffic lights, the state of the sync, a menu button and the button for a new task. Instead of a menu bar, the button or F10 opens a menu with every action and its shortcut, whose entries are chosen with the arrow keys and Return. The data lives in `%APPDATA%\Paceless` on Windows and in `$XDG_DATA_HOME/paceless`, by default `~/.local/share/paceless`, on Linux
+- `GET /download/linux` and `GET /download/windows` answer the archive of the Linux and the Windows app for x86_64 of the newest version in `RELEASE_DIRECTORY`, `Paceless-<version>-linux-x86_64.tar.gz` and `Paceless-<version>-windows-x86_64.zip`, an older one while the server's version is missing. The server removes outdated ones and their signatures like those of the Mac app
+- `just deploy` also builds the Linux and Windows apps in Docker, signs their archives with minisign and copies them with their signatures to the server
+
+### Changed
+
+- The shortcut hints name the keys of the system, e.g. Ctrl+ and Alt+ instead of ⌘ and ⌥ outside of Apple devices, also in the browser. Outside of Apple devices, the Delete key removes the selection instead of Ctrl+Backspace
+
 ## [0.15.0] - 2026-11-24
 
 ### Added
