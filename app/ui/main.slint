@@ -1,5 +1,5 @@
 import { Palette } from "std-widgets.slint";
-import { Theme } from "theme.slint";
+import { Theme, Shortcuts } from "theme.slint";
 import { Tabs, TabBar } from "components.slint";
 import { FocusView } from "focus.slint";
 import { TodayView } from "today.slint";
@@ -15,6 +15,7 @@ import { Store, Preferences, Account, Names, About, Updater, Goal, Task } from "
 export { Store, Preferences, Account, Names, About, Updater }
 import { QuickAdd } from "quickadd.slint";
 import { UpdateDialog } from "update.slint";
+import { ActionMenu, MenuSection, WindowControls } from "menu.slint";
 import "../fonts/PacelessSans-Regular.ttf";
 import "../fonts/PacelessSans-Medium.ttf";
 import "../fonts/PacelessSans-SemiBold.ttf";
@@ -42,6 +43,45 @@ component ToolbarButton inherits Rectangle {
     }
 }
 
+// Adds a task
+component AddButton inherits ToolbarButton {
+    // Drawn, so it centers like the sync dot instead of sitting on the text baseline.
+    VerticalLayout {
+        alignment: center;
+
+        Path {
+            width: 14px;
+            height: 14px;
+            viewbox-width: 14;
+            viewbox-height: 14;
+            commands: "M 7 1 L 7 13 M 1 7 L 13 7";
+            stroke: Theme.muted;
+            stroke-width: 1.5px;
+        }
+    }
+}
+
+// State of the sync, opens the settings
+component SyncButton inherits ToolbarButton {
+    VerticalLayout {
+        alignment: center;
+
+        Rectangle {
+            width: 7px;
+            height: 7px;
+            border-radius: 3.5px;
+            background: Account.state == 3 ? #b0614f : Account.state == 0 ? Theme.border : #8c9a7c;
+        }
+    }
+
+    Text {
+        text: Account.state == 0 ? @tr("Local") : Account.state == 1 ? @tr("Syncing") : Account.state == 3 ? @tr("Sync failed") : @tr("Synced");
+        font-size: Theme.small;
+        color: Account.state == 3 ? #b0614f : Theme.muted;
+        vertical-alignment: center;
+    }
+}
+
 export component AppWindow inherits Window {
     // Set when the app runs in the browser, where the page decides the size of the window
     in property <bool> browser;
@@ -53,6 +93,13 @@ export component AppWindow inherits Window {
     min-height: root.browser ? 0 : 600px;
     background: Theme.background;
     default-font-family: "Paceless Sans";
+    no-frame: root.framed;
+    resize-border-width: root.framed && !root.maximized ? 6px : 0;
+
+    // Linux and Windows draw the title bar in the window, with the menu in a popup instead of a menu bar
+    property <bool> framed: !root.browser && (Platform.os == OperatingSystemType.linux || Platform.os == OperatingSystemType.windows);
+    property <bool> windows: Platform.os == OperatingSystemType.windows;
+    property <bool> menu: false;
 
     // Opens with today's list
     property <int> tab: 0;
@@ -149,7 +196,7 @@ export component AppWindow inherits Window {
     }
 
     // Nothing is open over the views, so the menu takes the keys only while no field or popup needs them.
-    property <bool> idle: !root.adding && !root.drafting && !root.completing && !root.goal-editing && !root.settings && Updater.state == 0
+    property <bool> idle: !root.menu && !root.adding && !root.drafting && !root.completing && !root.goal-editing && !root.settings && Updater.state == 0
         && !today-view.picking && !focus-view.reading;
     // The view that has the keys. A new task in today's list keeps the keys that move it.
     property <bool> days: root.idle && !root.working && root.tab == 0;
@@ -160,279 +207,406 @@ export component AppWindow inherits Window {
     property <bool> goal-list: root.idle && !root.working && root.tab == 4;
     property <bool> goal-selected: root.goal-list && Store.goals.length > 0;
 
-    // Every shortcut of the app, native on the Mac and hidden in the browser. The menu takes its keys
-    // before the views, whichever element has the focus, so they also work in the browser. Plain keys
-    // instead of ⌘, which the browser keeps for itself.
+    // Actions of the menus, numbered in their order, so the menu bar and the popup of windows
+    // without it share them
+    property <[MenuSection]> sections: [
+        { title: @tr("File"), actions: [0, 1, -1, 2] },
+        { title: @tr("View"), actions: [3, 4, 5, 6, 7] },
+        { title: @tr("Go"), actions: [8, 9, -1, 10, 11, 12, 13] },
+        { title: @tr("Timer"), actions: [14, 15] },
+        { title: @tr("Selection"), actions: [16, 17, -1, 18, 19, 20, 21, -1, 22] },
+    ];
+    property <[string]> tabs: [@tr("Today"), @tr("Focus"), @tr("Statistics"), @tr("Plan"), @tr("Goals")];
+
+    pure function label(action: int) -> string {
+        if (action == 0) {
+            return @tr("New Task");
+        } else if (action == 1) {
+            return @tr("New Goal");
+        } else if (action == 2) {
+            return @tr("Settings…");
+        } else if (action <= 7) {
+            return root.tabs[action - 3];
+        } else if (action == 8) {
+            return root.tab == 3 ? @tr("Previous Day") : root.tab == 4 ? @tr("Previous Goal") : @tr("Previous Task");
+        } else if (action == 9) {
+            return root.tab == 3 ? @tr("Next Day") : root.tab == 4 ? @tr("Next Goal") : @tr("Next Task");
+        } else if (action == 10) {
+            return root.tab == 2 ? @tr("Previous Period") : root.tab == 3 ? @tr("Previous Recurring Task") : @tr("Previous Day");
+        } else if (action == 11) {
+            return root.tab == 2 ? @tr("Next Period") : root.tab == 3 ? @tr("Next Recurring Task") : @tr("Next Day");
+        } else if (action == 12) {
+            return @tr("Today");
+        } else if (action == 13) {
+            return @tr("Calendar…");
+        } else if (action == 14) {
+            return root.tab == 1 && Store.working ? @tr("Pause") : root.tab == 1 && Store.elapsed > 0 ? @tr("Resume") : @tr("Start");
+        } else if (action == 15) {
+            return @tr("Done");
+        } else if (action == 16) {
+            return root.tab == 3 && plan-view.routine < 0 ? @tr("Add") : @tr("Edit");
+        } else if (action == 17) {
+            return @tr("Done…");
+        } else if (action == 18) {
+            return @tr("Move Up");
+        } else if (action == 19) {
+            return @tr("Move Down");
+        } else if (action == 20) {
+            return @tr("Move Left");
+        } else if (action == 21) {
+            return @tr("Move Right");
+        }
+        return root.tab != 4 ? @tr("Delete")
+            : goals-view.selected < Store.goals.length && Store.goals[goals-view.selected].archived ? @tr("Restore") : @tr("Archive");
+    }
+
+    pure function available(action: int) -> bool {
+        if (action == 0) {
+            return root.idle;
+        } else if (action <= 7) {
+            return root.idle && !root.working;
+        } else if (action <= 9) {
+            return root.listing || root.planning || root.goal-list;
+        } else if (action <= 11) {
+            return root.days || root.periods || root.planning;
+        } else if (action <= 13) {
+            return root.days;
+        } else if (action == 14) {
+            return Store.has-focus && (root.timing || (root.days && today-view.offset == 0));
+        } else if (action == 15) {
+            return Store.has-focus && root.timing;
+        } else if (action == 16) {
+            return (root.listing && today-view.changeable) || root.planning || root.goal-selected;
+        } else if (action == 17) {
+            return root.listing && today-view.completable;
+        } else if (action <= 19) {
+            return (root.listing && today-view.changeable) || (root.planning && plan-view.routine >= 0) || root.goal-selected;
+        } else if (action <= 21) {
+            return root.planning && plan-view.routine >= 0;
+        }
+        return (root.days && today-view.changeable) || (root.planning && plan-view.routine >= 0) || root.goal-selected;
+    }
+
+    // Shortcut shown in the popup, followed by the drawn return key for `return-key`
+    pure function key(action: int) -> string {
+        if (action == 0) {
+            return "N";
+        } else if (action == 1) {
+            return Shortcuts.shift + "N";
+        } else if (action == 2) {
+            return ",";
+        } else if (action <= 7) {
+            return action - 2;
+        } else if (action <= 11) {
+            return ["↑", "↓", "←", "→"][action - 8];
+        } else if (action == 12) {
+            return "T";
+        } else if (action == 13) {
+            return "C";
+        } else if (action == 14) {
+            return @tr("Space");
+        } else if (action == 15) {
+            return Shortcuts.command;
+        } else if (action == 16) {
+            return "";
+        } else if (action == 17) {
+            return "D";
+        } else if (action <= 21) {
+            return Shortcuts.option + ["↑", "↓", "←", "→"][action - 18];
+        }
+        return Shortcuts.delete;
+    }
+
+    pure function return-key(action: int) -> bool {
+        return action == 15 || action == 16;
+    }
+
+    function run(action: int) {
+        if (action == 0) {
+            today-view.settle();
+            root.add-task();
+        } else if (action == 1) {
+            today-view.settle();
+            root.tab = 4;
+            goals-view.new-goal();
+        } else if (action == 2) {
+            today-view.settle();
+            root.settings-page = 0;
+            root.settings = true;
+        } else if (action <= 7) {
+            today-view.settle();
+            root.tab = action - 3;
+        } else if (action <= 9) {
+            if (root.tab == 0) {
+                today-view.step(action == 8 ? -1 : 1);
+            } else if (root.tab == 3) {
+                plan-view.step-day(action == 8 ? -1 : 1);
+            } else {
+                goals-view.step(action == 8 ? -1 : 1);
+            }
+        } else if (action <= 11) {
+            if (root.tab == 0) {
+                today-view.turn(action == 10 ? -1 : 1);
+            } else if (root.tab == 2) {
+                Store.statistics-turn(action == 10 ? -1 : 1);
+            } else {
+                plan-view.step-routine(action == 10 ? -1 : 1);
+            }
+        } else if (action == 12) {
+            today-view.show(0);
+        } else if (action == 13) {
+            today-view.open-calendar();
+        } else if (action == 14) {
+            if (root.tab == 1) {
+                Store.toggle();
+            } else {
+                today-view.settle();
+                today-view.start-top();
+            }
+        } else if (action == 15) {
+            focus-view.done();
+        } else if (action == 16) {
+            if (root.tab == 0) {
+                today-view.edit();
+            } else if (root.tab == 3) {
+                plan-view.edit();
+            } else {
+                goals-view.edit();
+            }
+        } else if (action == 17) {
+            today-view.complete();
+        } else if (action <= 19) {
+            if (root.tab == 0) {
+                today-view.reorder(action == 18 ? -1 : 1);
+            } else if (root.tab == 3) {
+                plan-view.move-to(plan-view.day + (action == 18 ? -1 : 1));
+            } else {
+                goals-view.reorder(action == 18 ? -1 : 1);
+            }
+        } else if (action <= 21) {
+            plan-view.reorder(action == 20 ? -1 : 1);
+        } else if (root.tab == 0) {
+            today-view.settle();
+            today-view.remove();
+        } else if (root.tab == 3) {
+            plan-view.remove();
+        } else {
+            goals-view.archive();
+        }
+    }
+
+    // Every shortcut of the app, native on the Mac and hidden in the browser, on Linux and on Windows,
+    // which show the menu in a popup instead. The menu takes its keys before the views, whichever
+    // element has the focus, so they also work while it is hidden. Plain keys instead of ⌘, which the
+    // browser keeps for itself.
     MenuBar {
-        visible: !root.browser;
+        visible: !root.browser && !root.framed;
 
         Menu {
-            title: @tr("File");
+            title: root.sections[0].title;
 
             MenuItem {
-                title: @tr("New Task");
+                title: root.label(0);
                 shortcut: @keys("n");
+                enabled: root.available(0);
+                activated => {
+                    root.run(0);
+                }
+            }
+
+            MenuItem {
+                title: root.label(1);
+                shortcut: @keys(Shift + "n");
+                enabled: root.available(1);
+                activated => {
+                    root.run(1);
+                }
+            }
+
+            MenuSeparator { }
+
+            MenuItem {
+                title: root.label(2);
+                shortcut: @keys(",");
+                enabled: root.available(2);
+                activated => {
+                    root.run(2);
+                }
+            }
+
+            // Opens the popup of the menu, like F10 opens the menu bar on Linux and Windows
+            if root.framed: MenuItem {
+                title: @tr("Show Menu");
+                shortcut: @keys(F10);
                 enabled: root.idle;
                 activated => {
-                    today-view.settle();
-                    root.add-task();
-                }
-            }
-
-            MenuItem {
-                title: @tr("New Goal");
-                shortcut: @keys(Shift + "n");
-                enabled: root.idle && !root.working;
-                activated => {
-                    today-view.settle();
-                    root.tab = 4;
-                    goals-view.new-goal();
-                }
-            }
-
-            MenuSeparator { }
-
-            MenuItem {
-                title: @tr("Settings…");
-                shortcut: @keys(",");
-                enabled: root.idle && !root.working;
-                activated => {
-                    today-view.settle();
-                    root.settings-page = 0;
-                    root.settings = true;
+                    root.menu = true;
                 }
             }
         }
 
         Menu {
-            title: @tr("View");
+            title: root.sections[1].title;
 
-            for item[i] in [@tr("Today"), @tr("Focus"), @tr("Statistics"), @tr("Plan"), @tr("Goals")]: MenuItem {
-                title: item;
-                shortcut: i == 0 ? @keys("1") : i == 1 ? @keys("2") : i == 2 ? @keys("3") : i == 3 ? @keys("4") : @keys("5");
-                enabled: root.idle && !root.working;
+            for action in [3, 4, 5, 6, 7]: MenuItem {
+                title: root.label(action);
+                shortcut: action == 3 ? @keys("1") : action == 4 ? @keys("2") : action == 5 ? @keys("3") : action == 6 ? @keys("4") : @keys("5");
+                enabled: root.available(action);
                 activated => {
-                    today-view.settle();
-                    root.tab = i;
+                    root.run(action);
                 }
             }
         }
 
         Menu {
-            title: @tr("Go");
+            title: root.sections[2].title;
 
-            MenuItem {
-                title: root.tab == 3 ? @tr("Previous Day") : root.tab == 4 ? @tr("Previous Goal") : @tr("Previous Task");
-                shortcut: @keys(UpArrow);
-                enabled: root.listing || root.planning || root.goal-list;
+            for action in [8, 9]: MenuItem {
+                title: root.label(action);
+                shortcut: action == 8 ? @keys(UpArrow) : @keys(DownArrow);
+                enabled: root.available(action);
                 activated => {
-                    if (root.tab == 0) {
-                        today-view.step(-1);
-                    } else if (root.tab == 3) {
-                        plan-view.step-day(-1);
-                    } else {
-                        goals-view.step(-1);
-                    }
-                }
-            }
-
-            MenuItem {
-                title: root.tab == 3 ? @tr("Next Day") : root.tab == 4 ? @tr("Next Goal") : @tr("Next Task");
-                shortcut: @keys(DownArrow);
-                enabled: root.listing || root.planning || root.goal-list;
-                activated => {
-                    if (root.tab == 0) {
-                        today-view.step(1);
-                    } else if (root.tab == 3) {
-                        plan-view.step-day(1);
-                    } else {
-                        goals-view.step(1);
-                    }
+                    root.run(action);
                 }
             }
 
             MenuSeparator { }
 
-            MenuItem {
-                title: root.tab == 2 ? @tr("Previous Period") : root.tab == 3 ? @tr("Previous Recurring Task") : @tr("Previous Day");
-                shortcut: @keys(LeftArrow);
-                enabled: root.days || root.periods || root.planning;
+            for action in [10, 11, 12, 13]: MenuItem {
+                title: root.label(action);
+                shortcut: action == 10 ? @keys(LeftArrow) : action == 11 ? @keys(RightArrow) : action == 12 ? @keys("t") : @keys("c");
+                enabled: root.available(action);
                 activated => {
-                    if (root.tab == 0) {
-                        today-view.turn(-1);
-                    } else if (root.tab == 2) {
-                        Store.statistics-turn(-1);
-                    } else {
-                        plan-view.step-routine(-1);
-                    }
-                }
-            }
-
-            MenuItem {
-                title: root.tab == 2 ? @tr("Next Period") : root.tab == 3 ? @tr("Next Recurring Task") : @tr("Next Day");
-                shortcut: @keys(RightArrow);
-                enabled: root.days || root.periods || root.planning;
-                activated => {
-                    if (root.tab == 0) {
-                        today-view.turn(1);
-                    } else if (root.tab == 2) {
-                        Store.statistics-turn(1);
-                    } else {
-                        plan-view.step-routine(1);
-                    }
-                }
-            }
-
-            MenuItem {
-                title: @tr("Today");
-                shortcut: @keys("t");
-                enabled: root.days;
-                activated => {
-                    today-view.show(0);
-                }
-            }
-
-            MenuItem {
-                title: @tr("Calendar…");
-                shortcut: @keys("c");
-                enabled: root.days;
-                activated => {
-                    today-view.open-calendar();
+                    root.run(action);
                 }
             }
         }
 
         Menu {
-            title: @tr("Timer");
+            title: root.sections[3].title;
 
-            MenuItem {
-                title: root.tab == 1 && Store.working ? @tr("Pause") : root.tab == 1 && Store.elapsed > 0 ? @tr("Resume") : @tr("Start");
-                shortcut: @keys(Space);
-                enabled: Store.has-focus && (root.timing || (root.days && today-view.offset == 0));
+            for action in [14, 15]: MenuItem {
+                title: root.label(action);
+                shortcut: action == 14 ? @keys(Space) : @keys(Control + Return);
+                enabled: root.available(action);
                 activated => {
-                    if (root.tab == 1) {
-                        Store.toggle();
-                    } else {
-                        today-view.settle();
-                        today-view.start-top();
-                    }
-                }
-            }
-
-            MenuItem {
-                title: @tr("Done");
-                shortcut: @keys(Control + Return);
-                enabled: Store.has-focus && root.timing;
-                activated => {
-                    focus-view.done();
+                    root.run(action);
                 }
             }
         }
 
         Menu {
-            title: @tr("Selection");
+            title: root.sections[4].title;
 
-            MenuItem {
-                title: root.tab == 3 && plan-view.routine < 0 ? @tr("Add") : @tr("Edit");
-                shortcut: @keys(Return);
-                enabled: (root.listing && today-view.changeable) || root.planning || root.goal-selected;
+            for action in [16, 17]: MenuItem {
+                title: root.label(action);
+                shortcut: action == 16 ? @keys(Return) : @keys("d");
+                enabled: root.available(action);
                 activated => {
-                    if (root.tab == 0) {
-                        today-view.edit();
-                    } else if (root.tab == 3) {
-                        plan-view.edit();
-                    } else {
-                        goals-view.edit();
-                    }
-                }
-            }
-
-            MenuItem {
-                title: @tr("Done…");
-                shortcut: @keys("d");
-                enabled: root.listing && today-view.completable;
-                activated => {
-                    today-view.complete();
+                    root.run(action);
                 }
             }
 
             MenuSeparator { }
 
-            MenuItem {
-                title: @tr("Move Up");
-                shortcut: @keys(Alt + UpArrow);
-                enabled: (root.listing && today-view.changeable) || (root.planning && plan-view.routine >= 0) || root.goal-selected;
+            for action in [18, 19, 20, 21]: MenuItem {
+                title: root.label(action);
+                shortcut: action == 18 ? @keys(Alt + UpArrow) : action == 19 ? @keys(Alt + DownArrow) : action == 20 ? @keys(Alt + LeftArrow) : @keys(Alt + RightArrow);
+                enabled: root.available(action);
                 activated => {
-                    if (root.tab == 0) {
-                        today-view.reorder(-1);
-                    } else if (root.tab == 3) {
-                        plan-view.move-to(plan-view.day - 1);
-                    } else {
-                        goals-view.reorder(-1);
-                    }
-                }
-            }
-
-            MenuItem {
-                title: @tr("Move Down");
-                shortcut: @keys(Alt + DownArrow);
-                enabled: (root.listing && today-view.changeable) || (root.planning && plan-view.routine >= 0) || root.goal-selected;
-                activated => {
-                    if (root.tab == 0) {
-                        today-view.reorder(1);
-                    } else if (root.tab == 3) {
-                        plan-view.move-to(plan-view.day + 1);
-                    } else {
-                        goals-view.reorder(1);
-                    }
-                }
-            }
-
-            MenuItem {
-                title: @tr("Move Left");
-                shortcut: @keys(Alt + LeftArrow);
-                enabled: root.planning && plan-view.routine >= 0;
-                activated => {
-                    plan-view.reorder(-1);
-                }
-            }
-
-            MenuItem {
-                title: @tr("Move Right");
-                shortcut: @keys(Alt + RightArrow);
-                enabled: root.planning && plan-view.routine >= 0;
-                activated => {
-                    plan-view.reorder(1);
+                    root.run(action);
                 }
             }
 
             MenuSeparator { }
 
+            // ⌘⌫ like in the Finder, the Delete key elsewhere
             MenuItem {
-                title: root.tab != 4 ? @tr("Delete")
-                    : goals-view.selected < Store.goals.length && Store.goals[goals-view.selected].archived ? @tr("Restore") : @tr("Archive");
-                shortcut: @keys(Control + Backspace);
-                enabled: (root.days && today-view.changeable) || (root.planning && plan-view.routine >= 0) || root.goal-selected;
+                title: root.label(22);
+                shortcut: Shortcuts.apple ? @keys(Control + Backspace) : @keys(Delete);
+                enabled: root.available(22);
                 activated => {
-                    if (root.tab == 0) {
-                        today-view.settle();
-                        today-view.remove();
-                    } else if (root.tab == 3) {
-                        plan-view.remove();
-                    } else {
-                        goals-view.archive();
-                    }
+                    root.run(22);
                 }
             }
         }
     }
 
     VerticalLayout {
-        // Shares the row with the macOS traffic lights; drag it to move the window.
-        Rectangle {
+        // Shares the row with the macOS traffic lights or the window buttons of Linux and Windows; drag
+        // it to move the window.
+        title-bar := Rectangle {
             height: 52px;
 
-            WindowMoveArea { }
+            WindowMoveArea {
+                if root.framed: TouchArea {
+                    double-clicked => {
+                        root.maximized = !root.maximized;
+                    }
+                }
+            }
+
+            // Where the traffic lights are on the Mac, the toolbar of the Mac with the menu in between
+            if root.framed: HorizontalLayout {
+                padding-left: 16px;
+                padding-top: 9px;
+                padding-bottom: 9px;
+                spacing: 4px;
+                alignment: start;
+
+                if !root.working: SyncButton {
+                    clicked => {
+                        root.settings-page = 0;
+                        root.settings = true;
+                    }
+                }
+
+                ToolbarButton {
+                    clicked => {
+                        root.menu = !root.menu;
+                    }
+
+                    VerticalLayout {
+                        alignment: center;
+
+                        Path {
+                            width: 14px;
+                            height: 14px;
+                            viewbox-width: 14;
+                            viewbox-height: 14;
+                            commands: "M 1 3 L 13 3 M 1 7 L 13 7 M 1 11 L 13 11";
+                            stroke: Theme.muted;
+                            stroke-width: 1.5px;
+                        }
+                    }
+                }
+
+                if !root.working: AddButton {
+                    clicked => {
+                        root.add-task();
+                    }
+                }
+            }
+
+            // At the top edge on Windows, centered in the row elsewhere
+            if root.framed: controls := WindowControls {
+                x: parent.width - self.width - (root.windows ? 0 : 16px);
+                y: root.windows ? 0 : (parent.height - 24px) / 2;
+                width: self.preferred-width;
+                height: root.windows ? parent.height : 24px;
+                windows: root.windows;
+                bar: parent.height;
+                maximized: root.maximized;
+                minimize => {
+                    root.minimized = true;
+                }
+                maximize => {
+                    root.maximized = !root.maximized;
+                }
+                close => {
+                    root.close();
+                }
+            }
 
             // Centered on the window itself, independent of the controls on either side.
             if !root.working && !root.mobile: Tabs {
@@ -443,7 +617,8 @@ export component AppWindow inherits Window {
                 current <=> root.tab;
             }
 
-            if !root.working: HorizontalLayout {
+            // Next to the menu on Linux and Windows
+            if !root.working && !root.framed: HorizontalLayout {
                 padding-right: 16px;
                 padding-top: 9px;
                 padding-bottom: 9px;
@@ -453,49 +628,16 @@ export component AppWindow inherits Window {
                     spacing: 4px;
 
                     // Next to the actions of today's list on mobile
-                    if !root.mobile: ToolbarButton {
+                    if !root.mobile: AddButton {
                         clicked => {
                             root.add-task();
                         }
-
-                        // Drawn, so it centers like the sync dot instead of sitting on the text baseline.
-                        VerticalLayout {
-                            alignment: center;
-
-                            Path {
-                                width: 14px;
-                                height: 14px;
-                                viewbox-width: 14;
-                                viewbox-height: 14;
-                                commands: "M 7 1 L 7 13 M 1 7 L 13 7";
-                                stroke: Theme.muted;
-                                stroke-width: 1.5px;
-                            }
-                        }
                     }
 
-                    ToolbarButton {
+                    SyncButton {
                         clicked => {
                             root.settings-page = 0;
                             root.settings = true;
-                        }
-
-                        VerticalLayout {
-                            alignment: center;
-
-                            Rectangle {
-                                width: 7px;
-                                height: 7px;
-                                border-radius: 3.5px;
-                                background: Account.state == 3 ? #b0614f : Account.state == 0 ? Theme.border : #8c9a7c;
-                            }
-                        }
-
-                        Text {
-                            text: Account.state == 0 ? @tr("Local") : Account.state == 1 ? @tr("Syncing") : Account.state == 3 ? @tr("Sync failed") : @tr("Synced");
-                            font-size: Theme.small;
-                            color: Account.state == 3 ? #b0614f : Theme.muted;
-                            vertical-alignment: center;
                         }
                     }
                 }
@@ -589,6 +731,50 @@ export component AppWindow inherits Window {
                 root.settings = false;
                 root.tab = tab;
                 root.focus-tab();
+            }
+        }
+    }
+
+    if root.menu: Rectangle {
+        TouchArea {
+            clicked => {
+                root.menu = false;
+                root.focus-tab();
+            }
+        }
+
+        // Below the button that opens it
+        action-menu := ActionMenu {
+            x: 12px;
+            y: title-bar.height - 4px;
+            width: Math.min(parent.width - 24px, 360px);
+            height: Math.min(self.natural-height, parent.height - self.y - 12px);
+            sections: root.sections;
+            count: 23;
+            label(action) => {
+                root.label(action)
+            }
+            available(action) => {
+                root.available(action)
+            }
+            key(action) => {
+                root.key(action)
+            }
+            return-key(action) => {
+                root.return-key(action)
+            }
+            // Popups opened by the action take the focus from the view
+            run(action) => {
+                root.menu = false;
+                root.focus-tab();
+                root.run(action);
+            }
+            close => {
+                root.menu = false;
+                root.focus-tab();
+            }
+            init => {
+                self.focus();
             }
         }
     }

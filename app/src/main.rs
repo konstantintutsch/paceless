@@ -1,3 +1,6 @@
+// No console window next to the app on Windows, except for debug builds
+#![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
+
 #[cfg(not(target_arch = "wasm32"))]
 use slint::ComponentHandle;
 #[cfg(not(target_arch = "wasm32"))]
@@ -32,6 +35,18 @@ fn main() -> Result<(), slint::PlatformError> {
                 .with_titlebar_transparent(true)
                 .with_fullsize_content_view(true)
                 .with_title_hidden(true)
+        })
+        .select()?;
+    // The window draws its own title bar, the shadow and the rounded corners stay those of Windows
+    #[cfg(target_os = "windows")]
+    slint::BackendSelector::new()
+        .with_winit_window_attributes_hook(|attributes| {
+            use slint::winit_030::winit::platform::windows::{
+                CornerPreference, WindowAttributesExtWindows,
+            };
+            attributes
+                .with_undecorated_shadow(true)
+                .with_corner_preference(CornerPreference::Round)
         })
         .select()?;
 
@@ -69,15 +84,35 @@ fn database_path() -> PathBuf {
         return PathBuf::from(path);
     }
 
-    let home = PathBuf::from(std::env::var_os("HOME").expect("HOME is not set"));
-    let directory = match cfg!(target_os = "macos") {
-        true => home.join("Library/Application Support/Paceless"),
-        false => home.join(".local/share/paceless"),
-    };
+    let directory = data_directory();
     std::fs::create_dir_all(&directory)
         .unwrap_or_else(|err| panic!("Failed to create {}: {err}", directory.display()));
 
     directory.join("paceless.sqlite")
+}
+
+#[cfg(target_os = "macos")]
+fn data_directory() -> PathBuf {
+    home().join("Library/Application Support/Paceless")
+}
+
+#[cfg(target_os = "windows")]
+fn data_directory() -> PathBuf {
+    PathBuf::from(std::env::var_os("APPDATA").expect("APPDATA is not set")).join("Paceless")
+}
+
+/// `XDG_DATA_HOME`, by default ~/.local/share
+#[cfg(not(any(target_os = "macos", target_os = "windows", target_arch = "wasm32")))]
+fn data_directory() -> PathBuf {
+    std::env::var_os("XDG_DATA_HOME")
+        .filter(|data| !data.is_empty())
+        .map_or_else(|| home().join(".local/share"), PathBuf::from)
+        .join("paceless")
+}
+
+#[cfg(not(any(target_os = "windows", target_arch = "wasm32")))]
+fn home() -> PathBuf {
+    PathBuf::from(std::env::var_os("HOME").expect("HOME is not set"))
 }
 
 // An empty unified toolbar makes the title bar as tall as the tab row and centers the traffic lights in it.

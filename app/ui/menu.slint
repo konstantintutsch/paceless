@@ -1,0 +1,254 @@
+import { Theme } from "theme.slint";
+import { KeyCap, Scroller } from "components.slint";
+
+// Menu of the menu bar in the popup
+export struct MenuSection {
+    title: string,
+    // Actions of the window, -1 for a separator
+    actions: [int],
+}
+
+// Entry of the popup, an action of the window with its shortcut
+component MenuRow inherits Rectangle {
+    in property <string> label;
+    in property <string> key;
+    in property <bool> return-key;
+    in property <bool> enabled;
+    in property <bool> selected;
+    callback clicked;
+    callback hovered;
+
+    height: 34px;
+    border-radius: 6px;
+    background: root.selected ? Theme.hover : Theme.clear;
+    animate background { duration: Theme.fast; }
+
+    HorizontalLayout {
+        padding-left: 10px;
+        padding-right: 4px;
+        spacing: 16px;
+
+        Text {
+            text: root.label;
+            font-size: Theme.compact;
+            color: root.enabled ? Theme.text : Theme.muted.with-alpha(0.6);
+            vertical-alignment: center;
+            overflow: elide;
+            horizontal-stretch: 1;
+        }
+
+        if root.key != "" || root.return-key: VerticalLayout {
+            alignment: center;
+            opacity: root.enabled ? 1 : 0.6;
+
+            KeyCap {
+                key: root.key;
+                return-key: root.return-key;
+            }
+        }
+    }
+
+    touch := TouchArea {
+        enabled: root.enabled;
+        clicked => {
+            root.clicked();
+        }
+        changed has-hover => {
+            if (self.has-hover) {
+                root.hovered();
+            }
+        }
+    }
+}
+
+// Popup with every action of the menu bar and its shortcut, for windows that hide the menu bar.
+// The arrow keys select an entry, also a disabled one like in the menus of Windows, Return runs it.
+export component ActionMenu inherits FocusScope {
+    in property <[MenuSection]> sections;
+    // Number of actions, numbered from 0 in the order of the sections
+    in property <int> count;
+    pure callback label(action: int) -> string;
+    pure callback available(action: int) -> bool;
+    pure callback key(action: int) -> string;
+    pure callback return-key(action: int) -> bool;
+    callback run(action: int);
+    callback close;
+    // Height of all entries, the popup scrolls when it is lower
+    out property <length> natural-height: content.preferred-height + 12px;
+    // Selected with the arrow keys or the pointer, -1 for none
+    property <int> current: -1;
+
+    function activate(action: int) {
+        if (root.available(action)) {
+            root.run(action);
+        }
+    }
+
+    key-pressed(event) => {
+        if (event.text == Key.Escape || event.text == Key.F10) {
+            root.close();
+            return accept;
+        }
+        if (event.text == Key.UpArrow) {
+            root.current = root.current <= 0 ? root.count - 1 : root.current - 1;
+            return accept;
+        }
+        if (event.text == Key.DownArrow) {
+            root.current = root.current < 0 || root.current >= root.count - 1 ? 0 : root.current + 1;
+            return accept;
+        }
+        if (event.text == Key.Return || event.text == Key.Space) {
+            if (root.current >= 0) {
+                root.activate(root.current);
+            }
+            return accept;
+        }
+        // The menu stays open until it is closed, so its shortcuts don't run behind it
+        accept
+    }
+
+    panel := Rectangle {
+        border-radius: Theme.radius + 2px;
+        border-width: 1px;
+        border-color: Theme.border;
+        background: Theme.surface;
+        drop-shadow-blur: 24px;
+        drop-shadow-offset-y: 8px;
+        drop-shadow-color: #00000028;
+        clip: true;
+
+        scroller := Scroller {
+            x: 6px;
+            y: 6px;
+            width: parent.width - 12px;
+            height: parent.height - 12px;
+            gap: 6px;
+
+            content := VerticalLayout {
+                for section in root.sections: VerticalLayout {
+                    HorizontalLayout {
+                        height: 30px;
+                        padding-left: 10px;
+
+                        Text {
+                            text: section.title;
+                            font-size: Theme.caption;
+                            font-weight: Theme.medium;
+                            color: Theme.muted;
+                            vertical-alignment: center;
+                        }
+                    }
+
+                    for action in section.actions: VerticalLayout {
+                        if action < 0: Rectangle {
+                            height: 9px;
+
+                            Rectangle {
+                                x: 10px;
+                                width: parent.width - 20px;
+                                height: 1px;
+                                background: Theme.border;
+                            }
+                        }
+
+                        if action >= 0: row := MenuRow {
+                            label: root.label(action);
+                            key: root.key(action);
+                            return-key: root.return-key(action);
+                            enabled: root.available(action);
+                            selected: root.current == action;
+                            changed selected => {
+                                if (self.selected) {
+                                    scroller.reveal(self.absolute-position.y - content.absolute-position.y, self.height);
+                                }
+                            }
+                            hovered => {
+                                root.current = action;
+                            }
+                            clicked => {
+                                root.activate(action);
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+// Minimize, maximize and close button of a window that draws its own title bar
+component WindowButton inherits Rectangle {
+    in property <string> commands;
+    // The close button turns red on Windows
+    in property <bool> closing;
+    in property <bool> windows;
+    // Height of the title bar, which the buttons span on Windows
+    in property <length> bar;
+    callback clicked;
+
+    width: root.windows ? 46px : 24px;
+    height: root.windows ? root.bar : 24px;
+    border-radius: root.windows ? 0 : self.height / 2;
+    background: root.windows ? (touch.has-hover ? (root.closing ? #c42b1c : Theme.hover) : Theme.clear)
+        : touch.pressed ? Theme.border : touch.has-hover ? Theme.border.with-alpha(0.7) : Theme.hover;
+    animate background { duration: Theme.fast; }
+
+    Path {
+        width: 10px;
+        height: 10px;
+        viewbox-width: 10;
+        viewbox-height: 10;
+        commands: root.commands;
+        stroke: root.windows && root.closing && touch.has-hover ? white : Theme.text;
+        stroke-width: 1px;
+    }
+
+    touch := TouchArea {
+        clicked => {
+            root.clicked();
+        }
+    }
+}
+
+// Window buttons in the style of the system: wide ones at the top edge on Windows, round ones like
+// GNOME elsewhere
+export component WindowControls inherits HorizontalLayout {
+    in property <bool> windows;
+    in property <bool> maximized;
+    in property <length> bar;
+    callback minimize;
+    callback maximize;
+    callback close;
+
+    spacing: root.windows ? 0 : 12px;
+    alignment: start;
+
+    WindowButton {
+        windows: root.windows;
+        bar: root.bar;
+        commands: "M 0 5 L 10 5";
+        clicked => {
+            root.minimize();
+        }
+    }
+
+    WindowButton {
+        windows: root.windows;
+        bar: root.bar;
+        // Two overlapping windows restore a maximized one
+        commands: root.maximized ? "M 0 2.5 L 7.5 2.5 L 7.5 10 L 0 10 Z M 2.5 2.5 L 2.5 0 L 10 0 L 10 7.5 L 7.5 7.5" : "M 0.5 0.5 L 9.5 0.5 L 9.5 9.5 L 0.5 9.5 Z";
+        clicked => {
+            root.maximize();
+        }
+    }
+
+    WindowButton {
+        windows: root.windows;
+        bar: root.bar;
+        closing: true;
+        commands: "M 0.5 0.5 L 9.5 9.5 M 9.5 0.5 L 0.5 9.5";
+        clicked => {
+            root.close();
+        }
+    }
+}
