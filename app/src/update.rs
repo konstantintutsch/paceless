@@ -17,8 +17,20 @@ use crate::sync::{self, SERVER};
 const INTERVAL: Duration = Duration::from_secs(60 * 60);
 /// Largest app archive downloaded
 const ARCHIVE_LIMIT: u64 = 500 * 1024 * 1024;
-/// Signs the archives in `just dmg`, the app only installs archives signed with its key
+/// Signs the archives in `just dmg` and `just cross`, the app only installs archives signed with its key
 const PUBLIC_KEY: &str = include_str!("../bundle/minisign.pub");
+/// System in the paths of the server's archives, `/release/<system>`
+#[cfg(target_os = "macos")]
+const SYSTEM: &str = "mac";
+#[cfg(target_os = "windows")]
+const SYSTEM: &str = "windows";
+#[cfg(not(any(target_os = "macos", target_os = "windows")))]
+const SYSTEM: &str = "linux";
+/// Executable in the archives of the Linux and Windows apps
+#[cfg(target_os = "windows")]
+const EXECUTABLE: &str = "paceless.exe";
+#[cfg(not(any(target_os = "macos", target_os = "windows")))]
+const EXECUTABLE: &str = "paceless";
 
 /// States of the update dialog, `Updater.state`
 const CLOSED: i32 = 0;
@@ -33,13 +45,19 @@ pub struct Update {
     running: Cell<bool>,
     /// Version put off with Later, offered again at the next launch
     declined: RefCell<Option<String>>,
-    /// The new version replaced the bundle, so the app opens it once it quits
+    /// The new version replaced the bundle or the executable, so the app opens it once it quits
     relaunch: Cell<Option<PathBuf>>,
     interval: slint::Timer,
 }
 
 impl Update {
     pub fn start(&self, app: &Rc<App>) {
+        // The executable replaced by the last update, which Windows keeps while it runs
+        #[cfg(target_os = "windows")]
+        if let Some(executable) = installed() {
+            let _ = std::fs::remove_file(executable.with_extension("exe.old"));
+        }
+
         let window = app.window();
         let updater = window.global::<Updater>();
         let weak = Rc::downgrade(app);
@@ -73,8 +91,8 @@ impl Update {
 
     /// Asks the server for its version and offers it if it is newer
     pub fn check(&self, app: &App) {
-        // `cargo run` has no bundle to replace
-        if bundle().is_none() {
+        // `cargo run` has nothing to replace
+        if installed().is_none() {
             return;
         }
         // The dialog is open
@@ -125,7 +143,7 @@ impl Update {
     fn install(&self, app: &App) {
         let window = app.window();
         let updater = window.global::<Updater>();
-        let Some(bundle) = bundle() else {
+        let Some(installed) = installed() else {
             updater.set_state(CLOSED);
             return;
         };
@@ -141,7 +159,7 @@ impl Update {
             })
             .and_then(|archive| {
                 show(|updater| updater.set_state(INSTALLING));
-                replace(&bundle, &version, archive)
+                replace(&installed, &version, archive)
             });
 
             slint::invoke_from_event_loop(move || {
@@ -150,7 +168,7 @@ impl Update {
 
                     match result {
                         Ok(()) => {
-                            app.update.relaunch.set(Some(bundle));
+                            app.update.relaunch.set(Some(installed));
                             slint::quit_event_loop().expect("Event loop has stopped");
                         }
                         Err(error) => {
@@ -169,19 +187,28 @@ impl Update {
 
     /// Opens the new version after the event loop has stopped
     pub fn relaunch(&self) {
-        if let Some(bundle) = self.relaunch.take() {
-            // `open` returns once the new version has launched
+        let Some(installed) = self.relaunch.take() else {
+            return;
+        };
+
+        // `open` returns once the new version has launched
+        #[cfg(target_os = "macos")]
+        {
             let status = Command::new("open")
                 .arg("-n")
-                .arg(&bundle)
+                .arg(&installed)
                 .status()
-                .unwrap_or_else(|err| panic!("Failed to open {}: {err}", bundle.display()));
+                .unwrap_or_else(|err| panic!("Failed to open {}: {err}", installed.display()));
             assert!(
                 status.success(),
                 "Failed to open {}: {status}",
-                bundle.display()
+                installed.display()
             );
         }
+        #[cfg(not(target_os = "macos"))]
+        Command::new(&installed)
+            .spawn()
+            .unwrap_or_else(|err| panic!("Failed to open {}: {err}", installed.display()));
     }
 }
 
@@ -192,12 +219,24 @@ fn show(f: impl FnOnce(&Updater<'_>) + Send + 'static) {
 }
 
 /// `Paceless.app` the app runs from
-fn bundle() -> Option<PathBuf> {
+#[cfg(target_os = "macos")]
+fn installed() -> Option<PathBuf> {
     let executable = std::env::current_exe().expect("Failed to get the path of the app");
     // Paceless.app/Contents/MacOS/paceless
     let bundle = executable.ancestors().nth(3)?;
 
     (bundle.extension()? == "app").then(|| bundle.to_path_buf())
+}
+
+/// Executable the app runs from, only of release builds for x86_64, the architecture of the
+/// server's archives
+#[cfg(not(target_os = "macos"))]
+fn installed() -> Option<PathBuf> {
+    if cfg!(debug_assertions) || !cfg!(target_arch = "x86_64") {
+        return None;
+    }
+
+    std::env::current_exe().ok()
 }
 
 /// Version of the server if it is newer than the app
@@ -216,13 +255,13 @@ fn download(server: &str, version: &str, progress: impl Fn(f32)) -> Result<Vec<u
     let agent = sync::agent();
 
     let signature = agent
-        .get(format!("{server}/release/mac/signature"))
+        .get(format!("{server}/release/{SYSTEM}/signature"))
         .call()
         .and_then(|mut response| response.body_mut().read_to_string())
         .map_err(|err| format!("get the signature of version {version}: {err}"))?;
 
     let mut response = agent
-        .get(format!("{server}/release/mac"))
+        .get(format!("{server}/release/{SYSTEM}"))
         .call()
         .map_err(|err| format!("download version {version}: {err}"))?;
     let total = response.body().content_length().filter(|&total| total > 0);
@@ -259,6 +298,7 @@ fn download(server: &str, version: &str, progress: impl Fn(f32)) -> Result<Vec<u
 }
 
 /// Replaces `bundle` with the app in `archive`
+#[cfg(target_os = "macos")]
 fn replace(bundle: &Path, version: &str, archive: Vec<u8>) -> Result<(), String> {
     // next to the bundle, so the new bundle moves into place on the same volume
     let parent = bundle.parent().expect("The bundle is in a directory");
@@ -297,6 +337,73 @@ fn replace(bundle: &Path, version: &str, archive: Vec<u8>) -> Result<(), String>
     remove(&staging)?;
 
     Ok(())
+}
+
+/// Replaces `executable` with the one in `archive`, which the running app keeps until it quits
+#[cfg(not(target_os = "macos"))]
+fn replace(executable: &Path, version: &str, archive: Vec<u8>) -> Result<(), String> {
+    // next to the executable, so the new one moves into place on the same volume
+    let parent = executable
+        .parent()
+        .expect("The executable is in a directory");
+    let staging = parent.join(format!(".Paceless-{version}"));
+    remove(&staging)?;
+    std::fs::create_dir(&staging).map_err(|err| format!("create {}: {err}", staging.display()))?;
+
+    let file = staging.join("Paceless.archive");
+    std::fs::write(&file, archive).map_err(|err| format!("write {}: {err}", file.display()))?;
+    let status = Command::new(tar())
+        .arg("-x")
+        .arg("-f")
+        .arg(&file)
+        .arg("-C")
+        .arg(&staging)
+        .status()
+        .map_err(|err| format!("run tar: {err}"))?;
+    if !status.success() {
+        return Err(format!(
+            "unpack {}: tar exited with {status}",
+            file.display()
+        ));
+    }
+
+    let new = staging.join(EXECUTABLE);
+    // Windows can't replace a running executable, but move it away
+    #[cfg(target_os = "windows")]
+    {
+        let old = executable.with_extension("exe.old");
+        let _ = std::fs::remove_file(&old);
+        std::fs::rename(executable, &old)
+            .map_err(|err| format!("move {} away: {err}", executable.display()))?;
+        std::fs::rename(&new, executable).map_err(|err| {
+            // keep the running version in place
+            let restored = std::fs::rename(&old, executable);
+            format!(
+                "move {} into place: {err}, restored: {restored:?}",
+                new.display()
+            )
+        })?;
+    }
+    #[cfg(not(target_os = "windows"))]
+    std::fs::rename(&new, executable)
+        .map_err(|err| format!("move {} into place: {err}", new.display()))?;
+    remove(&staging)?;
+
+    Ok(())
+}
+
+/// tar of Windows 10 and newer, which also unpacks zip archives, not one of another program on the path
+#[cfg(target_os = "windows")]
+fn tar() -> PathBuf {
+    std::env::var_os("SystemRoot").map_or_else(
+        || PathBuf::from("tar"),
+        |root| PathBuf::from(root).join("System32").join("tar.exe"),
+    )
+}
+
+#[cfg(not(any(target_os = "macos", target_os = "windows")))]
+fn tar() -> PathBuf {
+    PathBuf::from("tar")
 }
 
 /// Checks that `archive` is signed with `key` as version `version`, so neither a forged archive
