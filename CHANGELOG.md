@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.16.0] - 2026-11-27
+
 ### Added
 
 - Paceless runs on Linux and Windows. The window draws its own title bar with the tabs, the window buttons in the style of the system and, where the Mac has its traffic lights, the state of the sync, a menu button and the button for a new task. Instead of a menu bar, the button or F10 opens a menu with every action and its shortcut, whose entries are chosen with the arrow keys and Return. The data lives in `%APPDATA%\Paceless` on Windows and in `$XDG_DATA_HOME/paceless`, by default `~/.local/share/paceless`, on Linux
