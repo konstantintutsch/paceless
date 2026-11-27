@@ -24,6 +24,43 @@ component ReturnGlyph inherits Path {
     stroke-width: 1.5px;
 }
 
+// Key of a shortcut, followed by the drawn return key if `return-key` is set
+export component KeyCap inherits Rectangle {
+    in property <string> key;
+    in property <bool> return-key;
+
+    min-width: 24px;
+    min-height: 24px;
+    border-radius: 5px;
+    border-width: 1px;
+    border-color: Theme.border;
+    background: Theme.surface;
+
+    HorizontalLayout {
+        padding-left: 7px;
+        padding-right: 7px;
+        padding-top: 2px;
+        padding-bottom: 2px;
+        spacing: 2px;
+        alignment: center;
+
+        if root.key != "": Text {
+            text: root.key;
+            min-width: self.preferred-width;
+            font-size: Theme.small;
+            color: Theme.muted;
+            horizontal-alignment: center;
+            vertical-alignment: center;
+        }
+
+        if root.return-key: VerticalLayout {
+            alignment: center;
+
+            ReturnGlyph { }
+        }
+    }
+}
+
 // Clickable keyboard hint: every shortcut is also a button. On mobile it is a plain button with
 // its label, or its key as the symbol of an action without one.
 export component Action inherits Rectangle {
@@ -64,37 +101,9 @@ export component Action inherits Rectangle {
         padding-right: root.label == "" ? 4px : 8px;
         spacing: 6px;
 
-        Rectangle {
-            min-width: 24px;
-            min-height: 24px;
-            border-radius: 5px;
-            border-width: 1px;
-            border-color: Theme.border;
-            background: Theme.surface;
-
-            HorizontalLayout {
-                padding-left: 7px;
-                padding-right: 7px;
-                padding-top: 2px;
-                padding-bottom: 2px;
-                spacing: 2px;
-                alignment: center;
-
-                if root.key != "": Text {
-                    text: root.key;
-                    min-width: self.preferred-width;
-                    font-size: Theme.small;
-                    color: Theme.muted;
-                    horizontal-alignment: center;
-                    vertical-alignment: center;
-                }
-
-                if root.return-key: VerticalLayout {
-                    alignment: center;
-
-                    ReturnGlyph { }
-                }
-            }
+        KeyCap {
+            key: root.key;
+            return-key: root.return-key;
         }
 
         if root.label != "": Text {
