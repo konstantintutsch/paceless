@@ -202,9 +202,9 @@ docker compose --file backend/compose.yaml up --build --detach
 
 The sync server applies new migrations on start.
 
-### Mac App Updates
+### App Updates
 
-The Mac apps that use the sync server update themselves to its version. On a Mac, check out the tag of the release, then build the Mac app and copy it to `backend/releases/` on the host, before or right after starting the new version:
+The Mac, Linux and Windows apps that use the sync server update themselves to its version. On a Mac, check out the tag of the release, then build the Mac app and copy it to `backend/releases/` on the host, before or right after starting the new version:
 
 ```sh
 just deploy host:paceless/backend/releases
@@ -214,7 +214,7 @@ The destination is any `scp` destination, e.g. `user@host:/path`. Besides the up
 
 The server removes the files of versions older than its own from `RELEASE_DIRECTORY` at the start and every hour, but keeps those of the newest version there, so at least one release stays.
 
-Apps check `GET /release` at launch, after signing in and every hour. When the server is newer, they download the signature from `GET /release/mac/signature` and the archive from `GET /release/mac`, replace their `Paceless.app` and open again. Until both are there, the server answers `404 Not Found` and the apps try again later.
+Apps check `GET /release` at launch, after signing in and every hour. When the server is newer, they download the signature from `GET /release/<system>/signature` and the archive from `GET /release/<system>`, where the system is `mac`, `linux` or `windows`, replace their `Paceless.app` or their executable and open again. The Linux and Windows apps unpack the archive with `tar`, on Windows the one of the system, which comes with Windows 10 and newer. Until both are there, the server answers `404 Not Found` and the apps try again later.
 
 The website links `GET /download/mac` instead, the disk image of the newest version in the release directory, and `GET /download/linux` and `GET /download/windows`, the archives of the Linux and Windows apps. While a file of the server's version is missing, they answer the one of an older version.
 
@@ -270,7 +270,7 @@ The signature `Paceless-<version>.dmg.minisig` is expected next to the disk imag
 
 ## Linux and Windows App
 
-On Linux, `just linux-release` builds the app as `target/release/Paceless-<version>-linux-<architecture>.tar.gz` with the executable `paceless`. On Windows, `just windows-release` builds `target\release\Paceless-<version>-windows-<architecture>.zip` with `paceless.exe`, its recipes run in PowerShell. On any system with Docker, `just cross` builds both archives in Docker, the Linux app for `linux/amd64` or the platform it is given, e.g. `just cross linux/arm64`, and the Windows app for x86_64 with MinGW, and signs them with the key of the Mac app, see Signing Key; `just deploy` builds them too. Check an archive like the disk image, e.g. `minisign -V -p app/bundle/minisign.pub -m Paceless-<version>-linux-x86_64.tar.gz`. On Linux, building needs the development files of fontconfig and xkbcommon, e.g. `libfontconfig1-dev` and `libxkbcommon-dev` on Debian and Ubuntu. These apps don't update themselves.
+On Linux, `just linux-release` builds the app as `target/release/Paceless-<version>-linux-<architecture>.tar.gz` with the executable `paceless`. On Windows, `just windows-release` builds `target\release\Paceless-<version>-windows-<architecture>.zip` with `paceless.exe`, its recipes run in PowerShell. On any system with Docker, `just cross` builds both archives in Docker, the Linux app for `linux/amd64` or the platform it is given, e.g. `just cross linux/arm64`, and the Windows app for x86_64 with MinGW, and signs them with the key of the Mac app, see Signing Key; `just deploy` builds them too. Check an archive like the disk image, e.g. `minisign -V -p app/bundle/minisign.pub -m Paceless-<version>-linux-x86_64.tar.gz`. On Linux, building needs the development files of fontconfig and xkbcommon, e.g. `libfontconfig1-dev` and `libxkbcommon-dev` on Debian and Ubuntu. Release builds for x86_64 update themselves like the Mac app, see App Updates, if they may write to the directory of their executable.
 
 ## License
 
