@@ -205,7 +205,9 @@ impl Update {
                 installed.display()
             );
         }
+        // The app quits right after, the new version outlives it
         #[cfg(not(target_os = "macos"))]
+        #[allow(clippy::zombie_processes)]
         Command::new(&installed)
             .spawn()
             .unwrap_or_else(|err| panic!("Failed to open {}: {err}", installed.display()));
