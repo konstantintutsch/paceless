@@ -1,4 +1,4 @@
-import { Theme } from "theme.slint";
+import { Theme, Shortcuts } from "theme.slint";
 import { Store, Preferences } from "store.slint";
 import { GoalDot, Action } from "components.slint";
 
@@ -161,7 +161,7 @@ export component FocusView inherits FocusScope {
         }
 
         Action {
-            key: "⌘";
+            key: Shortcuts.command;
             return-key: true;
             label: @tr("Done");
             clicked => {

@@ -38,3 +38,14 @@ export global Theme {
     // Views and popups appearing
     out property <duration> slow: 180ms;
 }
+
+// Names of the keys in the shortcut hints. Slint maps Control to ⌘ on Apple platforms, whose
+// keyboards name the modifiers with symbols, others with words.
+export global Shortcuts {
+    out property <bool> apple: Platform.os == OperatingSystemType.macos || Platform.os == OperatingSystemType.ios;
+    out property <string> command: apple ? "⌘" : "Ctrl+";
+    out property <string> option: apple ? "⌥" : "Alt+";
+    out property <string> shift: apple ? "⇧" : "Shift+";
+    // Deletes the selection, ⌘⌫ like in the Finder and the Delete key elsewhere
+    out property <string> delete: apple ? "⌘⌫" : "Del";
+}

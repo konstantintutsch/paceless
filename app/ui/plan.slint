@@ -1,4 +1,4 @@
-import { Theme } from "theme.slint";
+import { Theme, Shortcuts } from "theme.slint";
 import { Store, Routine, Names } from "store.slint";
 import { GoalDot, Action, DragTouch, DropLine, Scroller } from "components.slint";
 import { Draft } from "editor.slint";
@@ -420,12 +420,12 @@ export component PlanView inherits FocusScope {
             }
 
             if root.routine >= 0 && !Theme.mobile: Action {
-                key: "⌥↑↓←→";
+                key: Shortcuts.option + "↑↓←→";
                 label: @tr("Move");
             }
 
             if root.routine >= 0: Action {
-                key: "⌘⌫";
+                key: Shortcuts.delete;
                 label: @tr("Delete");
                 clicked => {
                     root.remove();

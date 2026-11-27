@@ -1,4 +1,4 @@
-import { Theme } from "theme.slint";
+import { Theme, Shortcuts } from "theme.slint";
 import { Store, Goal, Names } from "store.slint";
 import { GoalDot, Action, DragTouch, DropLine } from "components.slint";
 
@@ -200,7 +200,7 @@ export component GoalsView inherits FocusScope {
                 spacing: 8px;
 
                 Action {
-                    key: "⇧N";
+                    key: Shortcuts.shift + "N";
                     label: @tr("New goal");
                     clicked => {
                         root.new-goal();
@@ -209,7 +209,7 @@ export component GoalsView inherits FocusScope {
 
                 // Only a shortcut, hidden on mobile
                 if Store.goals.length > 0 && !Theme.mobile: Action {
-                    key: "⌥↑↓";
+                    key: Shortcuts.option + "↑↓";
                     label: @tr("Reorder");
                 }
 
@@ -222,7 +222,7 @@ export component GoalsView inherits FocusScope {
                 }
 
                 if Store.goals.length > 0: Action {
-                    key: "⌘⌫";
+                    key: Shortcuts.delete;
                     label: root.selected < Store.goals.length && Store.goals[root.selected].archived ? @tr("Restore") : @tr("Archive");
                     clicked => {
                         root.archive();

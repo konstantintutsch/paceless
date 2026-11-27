@@ -1,4 +1,4 @@
-import { Theme } from "theme.slint";
+import { Theme, Shortcuts } from "theme.slint";
 import { Store, Task, Date, Names, Preferences } from "store.slint";
 import { Action, TaskRow, Timeline, Scroller } from "components.slint";
 import { Draft } from "editor.slint";
@@ -460,7 +460,7 @@ export component TodayView inherits FocusScope {
 
                 // Only a shortcut, rows are dragged on touch screens
                 if root.changeable && !Theme.mobile: Action {
-                    key: "⌥↑↓";
+                    key: Shortcuts.option + "↑↓";
                     label: @tr("Reorder");
                 }
 
@@ -481,7 +481,7 @@ export component TodayView inherits FocusScope {
                 }
 
                 if root.changeable: Action {
-                    key: "⌘⌫";
+                    key: Shortcuts.delete;
                     label: @tr("Delete");
                     clicked => {
                         root.remove();
