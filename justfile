@@ -1,6 +1,31 @@
+# Recipes for Windows run in PowerShell, the others need a Unix shell
+set windows-shell := ["powershell.exe", "-NoLogo", "-NoProfile", "-Command"]
+
 # Run the Mac app on a test database in target, leaving the real data untouched
 mac:
     PACELESS_DATABASE=target/paceless.sqlite cargo run --package paceless
+
+# Run the Linux app on a test database in target, leaving the real data untouched
+[linux]
+linux:
+    PACELESS_DATABASE=target/paceless.sqlite cargo run --package paceless
+
+# Run the Windows app on a test database in target, leaving the real data untouched
+[windows]
+windows:
+    $env:PACELESS_DATABASE = 'target/paceless.sqlite'; cargo run --package paceless
+
+# Build the Linux app as Paceless-<version>-linux-<architecture>.tar.gz in target/release
+[linux]
+linux-release:
+    cargo build --release --package paceless
+    version=$(cargo pkgid --package paceless | sed 's/.*@//') && tar --create --gzip --file "target/release/Paceless-$version-linux-$(uname -m).tar.gz" --directory target/release paceless
+
+# Build the Windows app as Paceless-<version>-windows-<architecture>.zip in target/release
+[windows]
+windows-release:
+    cargo build --release --package paceless
+    $version = (cargo pkgid --package paceless) -replace '.*@', ''; $architecture = @{ AMD64 = 'x86_64'; ARM64 = 'aarch64' }[$env:PROCESSOR_ARCHITECTURE]; Compress-Archive -Force -Path target/release/paceless.exe -DestinationPath "target/release/Paceless-$version-windows-$architecture.zip"
 
 # Build the image of the web app and serve it on port 8080 of every interface, e.g. http://localhost:8080, until stopped with Ctrl-C
 web:
