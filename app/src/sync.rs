@@ -229,11 +229,20 @@ fn answer(app: &Rc<App>, token: Option<Option<String>>, reply: Reply) {
 
 #[cfg(not(target_arch = "wasm32"))]
 fn user_agent() -> String {
-    // the server names the device of a session from it
-    format!(
-        "Paceless/{} (Macintosh; Intel Mac OS X)",
-        env!("CARGO_PKG_VERSION")
-    )
+    // the server names the device of a session and its system from it, as in the user agents of
+    // browsers on the system
+    let system = if cfg!(target_os = "macos") {
+        "Macintosh; Intel Mac OS X".to_string()
+    } else if cfg!(target_os = "windows") {
+        match std::env::consts::ARCH {
+            "aarch64" => "Windows NT 10.0; ARM64".to_string(),
+            _ => "Windows NT 10.0; Win64; x64".to_string(),
+        }
+    } else {
+        format!("X11; Linux {}", std::env::consts::ARCH)
+    };
+
+    format!("Paceless/{} ({system})", env!("CARGO_PKG_VERSION"))
 }
 
 #[derive(Default)]
