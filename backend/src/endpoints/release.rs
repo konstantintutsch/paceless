@@ -17,6 +17,8 @@ pub fn router() -> OpenApiRouter<AppState> {
         .routes(routes!(mac))
         .routes(routes!(mac_signature))
         .routes(routes!(download_mac))
+        .routes(routes!(download_linux))
+        .routes(routes!(download_windows))
 }
 
 #[utoipa::path(
@@ -73,24 +75,50 @@ pub async fn mac_signature() -> ApiResult<impl IntoResponse> {
     )
 )]
 pub async fn download_mac() -> ApiResult<impl IntoResponse> {
+    download(config::MAC_DISK_IMAGE_FILE, "application/x-apple-diskimage").await
+}
+
+#[utoipa::path(
+    get,
+    path = "/download/linux",
+    responses(
+        (status = OK, description = "Archive of the Linux app for x86_64 of the newest version in the release directory, an older one while the server's version is missing, for downloads from the website", content_type = "application/gzip"),
+        (status = NOT_FOUND, description = "The release directory has no archive of the Linux app"),
+    )
+)]
+pub async fn download_linux() -> ApiResult<impl IntoResponse> {
+    download(config::LINUX_ARCHIVE_FILE, "application/gzip").await
+}
+
+#[utoipa::path(
+    get,
+    path = "/download/windows",
+    responses(
+        (status = OK, description = "Archive of the Windows app for x86_64 of the newest version in the release directory, an older one while the server's version is missing, for downloads from the website", content_type = "application/zip"),
+        (status = NOT_FOUND, description = "The release directory has no archive of the Windows app"),
+    )
+)]
+pub async fn download_windows() -> ApiResult<impl IntoResponse> {
+    download(config::WINDOWS_ARCHIVE_FILE, "application/zip").await
+}
+
+/// Answers the release file `file` of the newest version in the release directory as an attachment
+async fn download(file: &str, content_type: &str) -> ApiResult<impl IntoResponse + use<>> {
     let names = release_files().await?;
 
-    let version = newest_version(&names).ok_or(AppError::NotFound)?;
-    let name = config::MAC_DISK_IMAGE_FILE.replace(config::RELEASE_VERSION_KEY, &version);
-    let disk_image = tokio::fs::read(config::get().release_directory.join(&name)).await?;
+    let version = newest_version(&names, file).ok_or(AppError::NotFound)?;
+    let name = file.replace(config::RELEASE_VERSION_KEY, &version);
+    let content = tokio::fs::read(config::get().release_directory.join(&name)).await?;
 
     Ok((
         [
-            (
-                header::CONTENT_TYPE,
-                "application/x-apple-diskimage".to_string(),
-            ),
+            (header::CONTENT_TYPE, content_type.to_string()),
             (
                 header::CONTENT_DISPOSITION,
                 format!("attachment; filename=\"{name}\""),
             ),
         ],
-        disk_image,
+        content,
     ))
 }
 
@@ -123,14 +151,9 @@ fn newest<'a>(versions: impl Iterator<Item = &'a str>) -> Option<&'a str> {
     })
 }
 
-/// The newest `MAJOR.MINOR.PATCH` of the Mac app's disk images among the file `names`
-fn newest_version(names: &[String]) -> Option<String> {
-    newest(
-        names
-            .iter()
-            .filter_map(|name| version(config::MAC_DISK_IMAGE_FILE, name)),
-    )
-    .map(str::to_string)
+/// The newest `MAJOR.MINOR.PATCH` of the release file `file` among the file `names`
+fn newest_version(names: &[String], file: &str) -> Option<String> {
+    newest(names.iter().filter_map(|name| version(file, name))).map(str::to_string)
 }
 
 /// Release files among `names` of versions older than `current`, except those of the newest
@@ -205,14 +228,64 @@ mod tests {
             "Paceless-0.11.0.zip",
         ]);
 
-        assert_eq!(newest_version(&names), Some("0.10.0".to_string()));
+        assert_eq!(
+            newest_version(&names, config::MAC_DISK_IMAGE_FILE),
+            Some("0.10.0".to_string())
+        );
+    }
+
+    #[test]
+    fn picks_the_newest_archive_of_each_system() {
+        let names = names(&[
+            "Paceless-0.10.0.dmg",
+            "Paceless-0.10.0.zip",
+            "Paceless-0.9.0-linux-x86_64.tar.gz",
+            "Paceless-0.10.0-linux-aarch64.tar.gz",
+            "Paceless-0.10.0-windows-x86_64.zip",
+        ]);
+
+        assert_eq!(
+            newest_version(&names, config::LINUX_ARCHIVE_FILE),
+            Some("0.9.0".to_string())
+        );
+        assert_eq!(
+            newest_version(&names, config::WINDOWS_ARCHIVE_FILE),
+            Some("0.10.0".to_string())
+        );
+        // The Windows app's archive is no update archive of the Mac app
+        assert_eq!(
+            newest_version(&names, config::MAC_RELEASE_FILE),
+            Some("0.10.0".to_string())
+        );
+    }
+
+    #[test]
+    fn removes_linux_and_windows_releases_older_than_the_server() {
+        let names = names(&[
+            "Paceless-0.7.4-linux-x86_64.tar.gz",
+            "Paceless-0.7.4-linux-x86_64.tar.gz.minisig",
+            "Paceless-0.7.4-windows-x86_64.zip",
+            "Paceless-0.7.4-windows-x86_64.zip.minisig",
+            "Paceless-0.8.0-linux-x86_64.tar.gz",
+            "Paceless-0.8.0-windows-x86_64.zip",
+        ]);
+
+        assert_eq!(
+            outdated(&names, "0.8.0"),
+            [
+                "Paceless-0.7.4-linux-x86_64.tar.gz",
+                "Paceless-0.7.4-linux-x86_64.tar.gz.minisig",
+                "Paceless-0.7.4-windows-x86_64.zip",
+                "Paceless-0.7.4-windows-x86_64.zip.minisig",
+            ]
+        );
     }
 
     #[test]
     fn ignores_other_files() {
         let names = names(&["Paceless-latest.dmg", "Paceless-1.0.dmg", ".DS_Store"]);
 
-        assert_eq!(newest_version(&names), None);
+        assert_eq!(newest_version(&names, config::MAC_DISK_IMAGE_FILE), None);
     }
 
     #[test]

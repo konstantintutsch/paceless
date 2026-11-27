@@ -92,13 +92,25 @@ pub const MAC_SIGNATURE_FILE: &str = "Paceless-{version}.zip.minisig";
 pub const MAC_DISK_IMAGE_FILE: &str = "Paceless-{version}.dmg";
 /// minisign signature of the disk image
 pub const MAC_DISK_IMAGE_SIGNATURE_FILE: &str = "Paceless-{version}.dmg.minisig";
+/// Archive of the Linux app for x86_64 in the release directory, built by `just cross`, which the website links
+pub const LINUX_ARCHIVE_FILE: &str = "Paceless-{version}-linux-x86_64.tar.gz";
+/// minisign signature of the Linux app's archive
+pub const LINUX_ARCHIVE_SIGNATURE_FILE: &str = "Paceless-{version}-linux-x86_64.tar.gz.minisig";
+/// Archive of the Windows app for x86_64 in the release directory, built by `just cross`, which the website links
+pub const WINDOWS_ARCHIVE_FILE: &str = "Paceless-{version}-windows-x86_64.zip";
+/// minisign signature of the Windows app's archive
+pub const WINDOWS_ARCHIVE_SIGNATURE_FILE: &str = "Paceless-{version}-windows-x86_64.zip.minisig";
 pub const RELEASE_VERSION_KEY: &str = "{version}";
 /// Files of a release, those of versions older than the server's are removed
-pub const RELEASE_FILES: [&str; 4] = [
+pub const RELEASE_FILES: [&str; 8] = [
     MAC_RELEASE_FILE,
     MAC_SIGNATURE_FILE,
     MAC_DISK_IMAGE_FILE,
     MAC_DISK_IMAGE_SIGNATURE_FILE,
+    LINUX_ARCHIVE_FILE,
+    LINUX_ARCHIVE_SIGNATURE_FILE,
+    WINDOWS_ARCHIVE_FILE,
+    WINDOWS_ARCHIVE_SIGNATURE_FILE,
 ];
 /// How often the release directory is cleaned up, so releases copied after the start go too
 pub const RELEASE_CLEANUP_MINUTES: u64 = 60;
