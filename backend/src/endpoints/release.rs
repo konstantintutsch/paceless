@@ -16,6 +16,10 @@ pub fn router() -> OpenApiRouter<AppState> {
         .routes(routes!(release))
         .routes(routes!(mac))
         .routes(routes!(mac_signature))
+        .routes(routes!(linux))
+        .routes(routes!(linux_signature))
+        .routes(routes!(windows))
+        .routes(routes!(windows_signature))
         .routes(routes!(download_mac))
         .routes(routes!(download_linux))
         .routes(routes!(download_windows))
@@ -62,6 +66,62 @@ pub async fn mac() -> ApiResult<impl IntoResponse> {
 )]
 pub async fn mac_signature() -> ApiResult<impl IntoResponse> {
     let signature = read(config::MAC_SIGNATURE_FILE).await?;
+
+    Ok(([(header::CONTENT_TYPE, "text/plain")], signature))
+}
+
+#[utoipa::path(
+    get,
+    path = "/release/linux",
+    responses(
+        (status = OK, description = "Archive of the Linux app for x86_64 of the server's version", content_type = "application/gzip"),
+        (status = NOT_FOUND, description = "The archive is missing from the release directory"),
+    )
+)]
+pub async fn linux() -> ApiResult<impl IntoResponse> {
+    let archive = read(config::LINUX_ARCHIVE_FILE).await?;
+
+    Ok(([(header::CONTENT_TYPE, "application/gzip")], archive))
+}
+
+#[utoipa::path(
+    get,
+    path = "/release/linux/signature",
+    responses(
+        (status = OK, description = "minisign signature of the archive of `/release/linux`, its trusted comment is `Paceless <version>`", content_type = "text/plain"),
+        (status = NOT_FOUND, description = "The signature is missing from the release directory"),
+    )
+)]
+pub async fn linux_signature() -> ApiResult<impl IntoResponse> {
+    let signature = read(config::LINUX_ARCHIVE_SIGNATURE_FILE).await?;
+
+    Ok(([(header::CONTENT_TYPE, "text/plain")], signature))
+}
+
+#[utoipa::path(
+    get,
+    path = "/release/windows",
+    responses(
+        (status = OK, description = "Zip archive of the Windows app for x86_64 of the server's version", content_type = "application/zip"),
+        (status = NOT_FOUND, description = "The archive is missing from the release directory"),
+    )
+)]
+pub async fn windows() -> ApiResult<impl IntoResponse> {
+    let archive = read(config::WINDOWS_ARCHIVE_FILE).await?;
+
+    Ok(([(header::CONTENT_TYPE, "application/zip")], archive))
+}
+
+#[utoipa::path(
+    get,
+    path = "/release/windows/signature",
+    responses(
+        (status = OK, description = "minisign signature of the archive of `/release/windows`, its trusted comment is `Paceless <version>`", content_type = "text/plain"),
+        (status = NOT_FOUND, description = "The signature is missing from the release directory"),
+    )
+)]
+pub async fn windows_signature() -> ApiResult<impl IntoResponse> {
+    let signature = read(config::WINDOWS_ARCHIVE_SIGNATURE_FILE).await?;
 
     Ok(([(header::CONTENT_TYPE, "text/plain")], signature))
 }
