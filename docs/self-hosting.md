@@ -12,12 +12,12 @@ In the app, open the settings, enter your server, e.g. `sync.example.com`, while
 
 ## 1. Get the Configuration
 
-Download the Compose file and the example configuration of a release into a directory of their own:
+Download the Compose file and the example configuration into a directory of their own:
 
 ```sh
 mkdir paceless && cd paceless
-curl --fail --location --output compose.yaml https://raw.githubusercontent.com/konstantintutsch/paceless/v0.17.0/backend/compose.yaml
-curl --fail --location --output .env https://raw.githubusercontent.com/konstantintutsch/paceless/v0.17.0/backend/.env.example
+curl --fail --location --output compose.yaml https://raw.githubusercontent.com/konstantintutsch/paceless/main/backend/compose.yaml
+curl --fail --location --output .env https://raw.githubusercontent.com/konstantintutsch/paceless/main/backend/.env.example
 chmod 600 .env
 ```
 
@@ -89,7 +89,7 @@ Admins cannot take the role from themselves or delete their own account, so one 
 
 ## Update
 
-Read the release's section in `CHANGELOG.md` and back up the database. Then download the `compose.yaml` of the new tag as in step 1, set its version in `compose.override.yaml` and pull and start again as in step 3.
+Read the release's section in `CHANGELOG.md` and back up the database. Then download `compose.yaml` again as in step 1, set its version in `compose.override.yaml` and pull and start again as in step 3.
 
 ## Backup and Restore
 
