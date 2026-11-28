@@ -174,14 +174,8 @@ msgstr "E-Mail"
 msgid "Enable"
 msgstr "Aktivieren"
 
-msgid "Enter a title of up to 200 characters and a message of up to 10,000."
-msgstr "Gib einen Titel mit bis zu 200 Zeichen und eine Nachricht mit bis zu 10.000 ein."
-
 msgid "Enter a valid email address and a password of at least 8 characters."
 msgstr "Gib eine gültige E-Mail-Adresse und ein Passwort mit mindestens 8 Zeichen ein."
-
-msgid "Enter a valid email address, a title of up to 200 characters and a message of up to 10,000."
-msgstr "Gib eine gültige E-Mail-Adresse, einen Titel mit bis zu 200 Zeichen und eine Nachricht mit bis zu 10.000 ein."
 
 msgid "Enter the code sent to your email address and a new password."
 msgstr "Gib den Code aus der E-Mail und ein neues Passwort ein."
@@ -225,12 +219,6 @@ msgstr "Von"
 msgid "From its due day, the task moves up right below the recurring tasks"
 msgstr "Ab ihrem Fälligkeitstag rückt die Aufgabe direkt unter die wiederkehrenden Aufgaben"
 
-msgid "Give feedback"
-msgstr "Feedback geben"
-
-msgid "Give feedback…"
-msgstr "Feedback geben…"
-
 msgid "Go"
 msgstr "Gehe zu"
 
@@ -239,9 +227,6 @@ msgstr "Ziel"
 
 msgid "Goals"
 msgstr "Ziele"
-
-msgid "Ideas, problems or praise"
-msgstr "Ideen, Probleme oder Lob"
 
 msgid "Install"
 msgstr "Installieren"
@@ -287,9 +272,6 @@ msgstr "März"
 
 msgid "May"
 msgstr "Mai"
-
-msgid "Message"
-msgstr "Nachricht"
 
 msgid "Mon"
 msgstr "Mo"
@@ -399,6 +381,12 @@ msgstr "Oktober"
 msgid "Nothing planned"
 msgstr "Nichts geplant"
 
+msgid "Open an issue"
+msgstr "Issue eröffnen"
+
+msgid "Open source under the GNU AGPL 3.0"
+msgstr "Open Source unter der GNU AGPL 3.0"
+
 msgid "Paceless works fully offline. Sign in to sync between devices."
 msgstr "Paceless funktioniert vollständig offline. Melde dich an, um zwischen Geräten zu synchronisieren."
 
@@ -434,6 +422,9 @@ msgstr "Vorherige Aufgabe"
 
 msgid "Privacy policy"
 msgstr "Datenschutzerklärung"
+
+msgid "Problems and ideas, as issues on GitHub"
+msgstr "Probleme und Ideen, als Issues auf GitHub"
 
 msgid "Range shown next to today's list"
 msgstr "Zeitraum neben der Tagesliste"
@@ -489,14 +480,8 @@ msgstr "Auswählen"
 msgid "Selection"
 msgstr "Auswahl"
 
-msgid "Send"
-msgstr "Senden"
-
 msgid "Send code"
 msgstr "Code senden"
-
-msgid "Sending…"
-msgstr "Wird gesendet…"
 
 msgid "Sep"
 msgstr "Sep"
@@ -530,6 +515,9 @@ msgstr "Abmelden"
 
 msgid "Signed in"
 msgstr "Angemeldet"
+
+msgid "Source code"
+msgstr "Quellcode"
 
 msgid "Space"
 msgstr "Leertaste"
@@ -581,12 +569,6 @@ msgstr "System"
 
 msgid "Task"
 msgstr "Aufgabe"
-
-msgid "Tell us what you like, what is missing or what does not work."
-msgstr "Sag uns, was dir gefällt, was fehlt oder was nicht funktioniert."
-
-msgid "Thank you for your feedback!"
-msgstr "Danke für dein Feedback!"
 
 msgid "The server cannot be reached."
 msgstr "Der Server ist nicht erreichbar."

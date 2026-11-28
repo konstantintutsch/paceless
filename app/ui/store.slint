@@ -355,7 +355,7 @@ export global Account {
     in property <int> synced-minutes: -1;
     // 0: none, 1: wrong credentials, 2: server unreachable, 3: server error, 4: account exists,
     // 5: invalid email address or too short password, 6: signed out by the server, 7: wrong code,
-    // 8: empty or too long feedback, or an invalid email address with it, 9: too many requests
+    // 9: too many requests
     in property <int> error;
     // A request is running
     in property <bool> busy;
@@ -392,8 +392,6 @@ export global Account {
     callback totp-disable(string);
     callback revoke(string);
     callback delete-account(string);
-    // (title, body, email), the email address only when signed out
-    callback send-feedback(string, string, string);
     // (server), stores the server the account requests go to
     callback change-server(string);
     // Loads the account details and devices

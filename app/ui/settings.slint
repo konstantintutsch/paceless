@@ -24,8 +24,6 @@ component Problem inherits Text {
         : Account.error == 5 ? @tr("Enter a valid email address and a password of at least 8 characters.")
         : Account.error == 6 ? @tr("You were signed out by the server. Sign in again to keep syncing.")
         : Account.error == 7 ? @tr("Wrong code.")
-        : Account.error == 8 && Account.signed-in ? @tr("Enter a title of up to 200 characters and a message of up to 10,000.")
-        : Account.error == 8 ? @tr("Enter a valid email address, a title of up to 200 characters and a message of up to 10,000.")
         : Account.error == 9 ? @tr("Too many attempts. Try again later.")
         : "";
     font-size: Theme.small;
@@ -630,98 +628,7 @@ component AppearancePage inherits VerticalLayout {
     }
 }
 
-// Feedback to the admins of the sync server, with the account when signed in or an email address
-component FeedbackPage inherits VerticalLayout {
-    callback close;
-    callback sent;
-    property <string> title;
-    property <string> body;
-    property <string> email;
-    property <int> succeeded: Account.succeeded;
-
-    changed succeeded => {
-        self.sent();
-    }
-
-    init => {
-        Account.dismiss();
-    }
-
-    alignment: start;
-    spacing: 12px;
-
-    Text {
-        text: @tr("Give feedback");
-        font-size: Theme.title;
-        font-weight: Theme.semibold;
-        color: Theme.text;
-    }
-
-    Text {
-        text: @tr("Tell us what you like, what is missing or what does not work.");
-        font-size: Theme.compact;
-        color: Theme.muted;
-        wrap: word-wrap;
-    }
-
-    Rectangle {
-        height: 8px;
-    }
-
-    if !Account.signed-in: Field {
-        placeholder: @tr("Email");
-        // `<=>` inside `if` leaves the property empty in Slint 1.19
-        text: root.email;
-        edited(text) => {
-            root.email = text;
-        }
-    }
-
-    Field {
-        placeholder: @tr("Title");
-        text <=> root.title;
-    }
-
-    Field {
-        placeholder: @tr("Message");
-        multiline: true;
-        text <=> root.body;
-    }
-
-    if Account.error != 0: Problem { }
-
-    HorizontalLayout {
-        alignment: start;
-        spacing: 10px;
-
-        Button {
-            text: @tr("Send");
-            primary: true;
-            clicked => {
-                if (!Account.busy) {
-                    Account.send-feedback(root.title, root.body, root.email);
-                }
-            }
-        }
-
-        Button {
-            text: @tr("Cancel");
-            clicked => {
-                Account.dismiss();
-                root.close();
-            }
-        }
-    }
-
-    if Account.busy: Hint {
-        text: @tr("Sending…");
-    }
-}
-
-component AboutInfo inherits VerticalLayout {
-    in property <bool> thanked;
-    callback give-feedback;
-
+component AboutPage inherits VerticalLayout {
     alignment: start;
     spacing: 6px;
     padding-top: 24px;
@@ -797,41 +704,30 @@ component AboutInfo inherits VerticalLayout {
 
     Section {
         Row {
-            label: @tr("Feedback");
-            detail: root.thanked ? @tr("Thank you for your feedback!") : @tr("Ideas, problems or praise");
-            last: true;
+            label: @tr("Source code");
+            detail: @tr("Open source under the GNU AGPL 3.0");
 
             Button {
-                text: @tr("Give feedback…");
+                text: "GitHub";
+                external: true;
                 clicked => {
-                    root.give-feedback();
+                    Platform.open-url("https://github.com/konstantintutsch/paceless");
                 }
             }
         }
-    }
-}
 
-component AboutPage inherits VerticalLayout {
-    property <bool> giving-feedback;
-    property <bool> thanked;
+        Row {
+            label: @tr("Feedback");
+            detail: @tr("Problems and ideas, as issues on GitHub");
+            last: true;
 
-    alignment: start;
-
-    if !root.giving-feedback: AboutInfo {
-        thanked: root.thanked;
-        give-feedback => {
-            root.thanked = false;
-            root.giving-feedback = true;
-        }
-    }
-
-    if root.giving-feedback: FeedbackPage {
-        close => {
-            root.giving-feedback = false;
-        }
-        sent => {
-            root.giving-feedback = false;
-            root.thanked = true;
+            Button {
+                text: @tr("Open an issue");
+                external: true;
+                clicked => {
+                    Platform.open-url("https://github.com/konstantintutsch/paceless/issues/new");
+                }
+            }
         }
     }
 }
