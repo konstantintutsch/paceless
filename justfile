@@ -50,17 +50,17 @@ deploy destination platform="linux/amd64": dmg cross
 
 # Start the sync server and its database, configured in backend/.env
 backend:
-    docker compose --file backend/compose.yaml up --build --detach
+    docker compose --file backend/docker-compose.yaml up --build --detach
 
 # Stop the sync server and its database
 down:
-    docker compose --file backend/compose.yaml down
+    docker compose --file backend/docker-compose.yaml down
 
 # Run the sync server on http://localhost:60100 for the apps of `PACELESS_SERVER=http://localhost:60100 just mac` or `just web`, with a throwaway database and the admin admin@example.com with the password password123, until stopped with Ctrl-C. It logs emails instead of sending them, e.g. the code to confirm a registration.
 test-backend:
     #!/usr/bin/env bash
     set -euo pipefail
-    compose="docker compose --file backend/compose.test.yaml"
+    compose="docker compose --file backend/docker-compose.test.yaml"
     $compose up --detach --wait
     trap '[ -n "${pid:-}" ] && kill "$pid" 2>/dev/null; $compose down' EXIT
     trap 'exit 130' INT TERM

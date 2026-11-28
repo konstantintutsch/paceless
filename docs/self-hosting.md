@@ -16,7 +16,7 @@ Download the Compose file and the example configuration into a directory of thei
 
 ```sh
 mkdir paceless && cd paceless
-curl --fail --location --output compose.yaml https://raw.githubusercontent.com/konstantintutsch/paceless/main/backend/compose.yaml
+curl --fail --location --output docker-compose.yaml https://raw.githubusercontent.com/konstantintutsch/paceless/main/backend/docker-compose.yaml
 curl --fail --location --output .env https://raw.githubusercontent.com/konstantintutsch/paceless/main/backend/.env.example
 chmod 600 .env
 ```
@@ -79,7 +79,7 @@ Admins cannot take the role from themselves or delete their own account, so one 
 
 ## Update
 
-Read the release's section in `CHANGELOG.md` and back up the database. Then download `compose.yaml` again as in step 1 and pull and start again as in step 3.
+Read the release's section in `CHANGELOG.md` and back up the database. Then download `docker-compose.yaml` again as in step 1 and pull and start again as in step 3.
 
 ## Backup and Restore
 

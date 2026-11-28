@@ -41,7 +41,7 @@ Code:
 - Crates: jsonwebtoken for access tokens, argon2 for password hashes, totp-rs for two-factor authentication, ua-parser to name the devices of sessions, tower_governor to rate-limit requests that check credentials (not tokens), lettre for emails.
 - PostgreSQL through Diesel, diesel_migrations applies pending migrations on start. IDs are UUIDs, unless every row of a table is unrestricted data, then sequential IDs are allowed.
 - Data that is a file is stored on disk in `<data volume>/<table>/[<what the file is, e.g. profile>/]<row id>`, always belonging to a row.
-- Runs in Docker, configured in `backend/compose.yaml` with its database, always behind a Caddy reverse proxy outside of Docker.
+- Runs in Docker, configured in `backend/docker-compose.yaml` with its database, always behind a Caddy reverse proxy outside of Docker.
 - Code structure:
   - `src/` holds `main.rs` and the root modules. A module that grows is split into `src/<module>/<...>.rs`, and `src/<module>.rs` then only declares them, without logic unless it merges them. `mod.rs` files are never used.
   - `endpoints`: one `<root path>.rs` per root path, e.g. `users` for `GET /users/me`, each with its own router, which may be split further for special layers. `endpoints.rs` merges them.
