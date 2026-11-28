@@ -1,19 +1,13 @@
 # Self-Hosting
 
-The sync server, its PostgreSQL database and, optionally, the web app run with Docker Compose on one host. Caddy runs on the host outside of Docker, terminates TLS and proxies to the containers, which only listen on `127.0.0.1`.
+The sync server, its PostgreSQL database and, optionally, the web app run with Docker Compose on one host, from the images on GitHub. They only listen on `127.0.0.1`, behind a reverse proxy on the host that terminates TLS.
 
-```
-App ─────HTTPS──▶ Caddy (host) ──▶ 127.0.0.1:API_PUBLISHED_PORT ──▶ backend (container) ──▶ db (container)
-Browser ─HTTPS──▶ Caddy (host) ──▶ 127.0.0.1:WEB_PUBLISHED_PORT ──▶ web (container)
-```
-
-In the app, open the settings, enter your server, e.g. `sync.example.com`, while signed out and create an account. Without a scheme, the app uses `https://`. The apps keep updating from paceless.one, so keep the sync server on the version of the apps. The web app at app.paceless.one can use your server too once `WEB_ORIGINS` includes `https://app.paceless.one`.
+In the app, open the settings, enter your server, e.g. `sync.example.com`, while signed out and create an account. Without a scheme, the app uses `https://`. The apps keep updating from paceless.one, so keep the sync server on the version of the apps.
 
 ## Requirements
 
 - A Linux host with Docker and the Docker Compose plugin
-- [Caddy](https://caddyserver.com) on the host
-- A domain for the sync server, e.g. `sync.example.com`, and optionally one for the web app, e.g. `app.example.com`
+- A reverse proxy on the host, e.g. [Caddy](https://caddyserver.com), and a domain for the sync server, e.g. `sync.example.com`, and optionally one for the web app, e.g. `app.example.com`
 - Optionally an SMTP account for the codes that confirm email addresses and reset passwords. Without one, the server logs the emails instead
 
 ## 1. Get the Repository
@@ -35,25 +29,24 @@ chmod 600 backend/.env
 
 Edit `backend/.env`:
 
-| Variable             | Value                                                                                                                       |
-| -------------------- | --------------------------------------------------------------------------------------------------------------------------- |
-| `POSTGRES_DB`        | Name of the database, e.g. `paceless`                                                                                       |
-| `POSTGRES_USER`      | Database user, e.g. `paceless`                                                                                              |
-| `POSTGRES_PASSWORD`  | A random password. It is part of `DATABASE_URL`, so it must not contain characters that need URL escaping                   |
-| `DATABASE_HOST`      | Keep `db`                                                                                                                   |
-| `DATABASE_URL`       | Keep it, it is built from the variables above                                                                               |
-| `API_HOST`           | Keep `0.0.0.0`                                                                                                              |
-| `API_PORT`           | Keep `8000`                                                                                                                 |
-| `API_PUBLISHED_PORT` | Port on `127.0.0.1` of the host that Caddy proxies to, e.g. `60100`                                                         |
-| `JWT_SECRET`         | A long random secret that signs access tokens. Changing it invalidates all access tokens                                    |
-| `SMTP_URL`           | e.g. `smtps://user:password@smtp.example.com`, `@` in the user escaped as `%40`. Empty to log the emails instead            |
-| `MAIL_FROM`          | Sender of the emails, e.g. `Paceless <paceless@example.com>`                                                                |
-| `TOTP_ISSUER`        | Name shown in authenticator apps, e.g. `Paceless`                                                                           |
-| `TOTP_KEY`           | 32 random bytes in base64 that encrypt the two-factor secrets. Changing it locks out users with two-factor authentication   |
-| `OPENAPI`            | `false`, disables the OpenAPI document and the Swagger UI                                                                   |
-| `WEB_ORIGINS`        | Origins of the web apps that may use the server, comma-separated, e.g. `https://app.example.com`                            |
-| `WEB_PUBLISHED_PORT` | Port on `127.0.0.1` of the host that Caddy proxies the web app to, e.g. `60101`                                             |
-| `PACELESS_SERVER`    | Sync server the web app offers, e.g. `sync.example.com`, none if missing. Only read when building the image                  |
+| Variable             | Value                                                                                                                     |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| `POSTGRES_DB`        | Name of the database, e.g. `paceless`                                                                                     |
+| `POSTGRES_USER`      | Database user, e.g. `paceless`                                                                                            |
+| `POSTGRES_PASSWORD`  | A random password. It is part of `DATABASE_URL`, so it must not contain characters that need URL escaping                 |
+| `DATABASE_HOST`      | Keep `db`                                                                                                                 |
+| `DATABASE_URL`       | Keep it, it is built from the variables above                                                                             |
+| `API_HOST`           | Keep `0.0.0.0`                                                                                                            |
+| `API_PORT`           | Keep `8000`                                                                                                               |
+| `API_PUBLISHED_PORT` | Port on `127.0.0.1` of the host that the reverse proxy forwards the sync server to, e.g. `60100`                          |
+| `JWT_SECRET`         | A long random secret that signs access tokens. Changing it invalidates all access tokens                                  |
+| `SMTP_URL`           | e.g. `smtps://user:password@smtp.example.com`, `@` in the user escaped as `%40`. Empty to log the emails instead          |
+| `MAIL_FROM`          | Sender of the emails, e.g. `Paceless <paceless@example.com>`                                                              |
+| `TOTP_ISSUER`        | Name shown in authenticator apps, e.g. `Paceless`                                                                         |
+| `TOTP_KEY`           | 32 random bytes in base64 that encrypt the two-factor secrets. Changing it locks out users with two-factor authentication |
+| `OPENAPI`            | `false`, disables the OpenAPI document and the Swagger UI                                                                 |
+| `WEB_ORIGINS`        | Origins of the web apps that may use the server, comma-separated, e.g. `https://app.example.com`                          |
+| `WEB_PUBLISHED_PORT` | Port on `127.0.0.1` of the host that the reverse proxy forwards the web app to, e.g. `60101`                              |
 
 Generate the secrets, e.g.:
 
@@ -67,13 +60,7 @@ The sync server does not start if a variable is missing or invalid.
 
 ## 3. Start
 
-```sh
-docker compose --file backend/compose.yaml up --build --detach
-```
-
-This builds the images `paceless/backend` and `paceless/web`, starts the database, the web app and, once the database is healthy, the sync server, which applies pending migrations. The containers restart automatically, the database keeps its data in `backend/postgres/`.
-
-Instead of building, you can use the images of CI, `latest`, a version such as `0.17.0` or `main`, in `backend/compose.override.yaml`. The web image of CI has no sync server set, so users enter yours in its settings.
+Use the images of the release in `backend/compose.override.yaml`. Besides versions such as `0.17.0`, there are `latest` and `main`:
 
 ```yaml
 services:
@@ -88,31 +75,11 @@ docker compose --file backend/compose.yaml --file backend/compose.override.yaml 
 docker compose --file backend/compose.yaml --file backend/compose.override.yaml up --detach
 ```
 
-## 4. Set Up Caddy
+This starts the database, the web app and, once the database is healthy, the sync server, which applies pending migrations. The containers restart automatically, the database keeps its data in `backend/postgres/`. The web app has no sync server set, so its users enter yours in its settings.
 
-```caddy
-sync.example.com {
-    reverse_proxy 127.0.0.1:60100
-}
+## 4. Reverse Proxy
 
-app.example.com {
-    reverse_proxy 127.0.0.1:60101
-}
-```
-
-```sh
-sudo systemctl reload caddy
-```
-
-Caddy gets the TLS certificates and sets `X-Forwarded-For`, by which the sync server rate-limits requests that check credentials. The server is only reachable through Caddy, so clients cannot forge it.
-
-## 5. Check
-
-```sh
-curl --fail https://sync.example.com/health
-docker compose --file backend/compose.yaml ps
-docker compose --file backend/compose.yaml logs --follow backend
-```
+Forward the domains to `API_PUBLISHED_PORT` and `WEB_PUBLISHED_PORT` on `127.0.0.1`. The proxy must set `X-Forwarded-For` to the address of the client: the sync server rate-limits requests that check credentials by it. Caddy's `reverse_proxy` does so by default.
 
 ## Admin Dashboard
 
@@ -126,27 +93,18 @@ Admins cannot take the role from themselves or delete their own account, so one 
 
 ## Update
 
-Read the release's section in `CHANGELOG.md`, back up the database, then:
-
-```sh
-git fetch --tags
-git checkout v0.18.0
-docker compose --file backend/compose.yaml up --build --detach
-```
+Read the release's section in `CHANGELOG.md` and back up the database. Then check out the new tag, set its version in `backend/compose.override.yaml` and pull and start again as in step 3.
 
 ## Backup and Restore
 
+Dump the database:
+
 ```sh
 docker exec paceless-db sh -c 'pg_dump --username "$POSTGRES_USER" --format custom "$POSTGRES_DB"' > paceless-$(date +%F).dump
-docker exec --interactive paceless-db sh -c 'pg_restore --username "$POSTGRES_USER" --dbname "$POSTGRES_DB" --clean --if-exists' < paceless-2026-11-18.dump
 ```
 
-Also keep a copy of `backend/.env`.
-
-## Stop
+Restore a dump into the running database:
 
 ```sh
-docker compose --file backend/compose.yaml down
+docker exec --interactive paceless-db sh -c 'pg_restore --username "$POSTGRES_USER" --dbname "$POSTGRES_DB" --clean --if-exists' < paceless-2026-11-18.dump
 ```
-
-This keeps the data in `backend/postgres/`.
