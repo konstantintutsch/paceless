@@ -17,7 +17,7 @@ WORKDIR /usr/src/paceless
 COPY . .
 
 # Sync server the app uses, e.g. `sync.example.com`
-ARG PACELESS_SERVER=sync.paceless.one
+ARG PACELESS_SERVER
 RUN --mount=type=cache,target=/usr/local/cargo/registry,id=cargo-windows \
     --mount=type=cache,target=/usr/src/paceless/target,id=paceless-windows \
     cargo build --release --locked --package paceless --target x86_64-pc-windows-gnu \
@@ -46,7 +46,7 @@ RUN case "$TARGETARCH" in amd64) architecture=x86_64 ;; arm64) architecture=aarc
 WORKDIR /usr/src/paceless
 COPY . .
 
-ARG PACELESS_SERVER=sync.paceless.one
+ARG PACELESS_SERVER
 ARG TARGETPLATFORM
 RUN --mount=type=cache,target=/usr/local/cargo/registry,id=cargo-$TARGETPLATFORM \
     --mount=type=cache,target=/usr/src/paceless/target,id=paceless-$TARGETPLATFORM \

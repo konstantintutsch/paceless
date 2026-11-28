@@ -14,8 +14,8 @@ RUN curl --proto '=https' --tlsv1.2 -sSfL "https://github.com/trunk-rs/trunk/rel
 WORKDIR /usr/src/paceless
 COPY . .
 
-# Sync server the web app uses, e.g. `sync.example.com`
-ARG PACELESS_SERVER=sync.paceless.one
+# Sync server the web app offers, e.g. `sync.example.com`, none by default
+ARG PACELESS_SERVER
 ENV TRUNK_SKIP_VERSION_CHECK=true
 RUN cd web && trunk build --release=true
 
