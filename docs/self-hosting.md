@@ -53,7 +53,7 @@ Edit `backend/.env`:
 | `OPENAPI`            | `false`, disables the OpenAPI document and the Swagger UI                                                                   |
 | `WEB_ORIGINS`        | Origins of the web apps that may use the server, comma-separated, e.g. `https://app.example.com`                            |
 | `WEB_PUBLISHED_PORT` | Port on `127.0.0.1` of the host that Caddy proxies the web app to, e.g. `60101`                                             |
-| `PACELESS_SERVER`    | Sync server built into the web app, e.g. `sync.example.com`, `sync.paceless.one` if missing. Only read when building the image |
+| `PACELESS_SERVER`    | Sync server the web app offers, e.g. `sync.example.com`, none if missing. Only read when building the image                  |
 
 Generate the secrets, e.g.:
 
@@ -73,7 +73,7 @@ docker compose --file backend/compose.yaml up --build --detach
 
 This builds the images `paceless/backend` and `paceless/web`, starts the database, the web app and, once the database is healthy, the sync server, which applies pending migrations. The containers restart automatically, the database keeps its data in `backend/postgres/`.
 
-Instead of building, you can use the images of CI, `latest`, a version such as `0.17.0` or `main`, in `backend/compose.override.yaml`. The web image of CI uses `sync.paceless.one`; for another server, build the web app yourself.
+Instead of building, you can use the images of CI, `latest`, a version such as `0.17.0` or `main`, in `backend/compose.override.yaml`. The web image of CI has no sync server set, so users enter yours in its settings.
 
 ```yaml
 services:

@@ -19,7 +19,7 @@ Paceless is a calm productivity app for Mac, Windows, Linux and the browser. Ord
 - **Recurring tasks.** Daily, weekly, monthly or yearly, e.g. your training sessions, with variants that take turns, such as LT2 and VO2max.
 - **Plan ahead.** Lay out the week, set due days, and unfinished tasks move to the top of tomorrow.
 - **Keyboard first.** Everything works without a single click, and just as well with the mouse.
-- **Yours.** Works fully offline and without an account. Sync between devices is optional, on sync.paceless.one or [your own server](docs/self-hosting.md).
+- **Yours.** Works fully offline and without an account. Sync between devices is optional, on a sync server [you host yourself](docs/self-hosting.md).
 
 ## Development
 
@@ -31,7 +31,7 @@ just test-backend   # run a throwaway sync server on http://localhost:60100
 just check          # formatting, lints and tests
 ```
 
-Contributions are welcome. [CONTRIBUTING.md](CONTRIBUTING.md) describes the structure, conventions and release process.
+Contributions are welcome, see [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## License
 
