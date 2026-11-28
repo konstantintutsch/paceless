@@ -10,24 +10,20 @@ In the app, open the settings, enter your server, e.g. `sync.example.com`, while
 - A reverse proxy on the host, e.g. [Caddy](https://caddyserver.com), and a domain for the sync server, e.g. `sync.example.com`, and optionally one for the web app, e.g. `app.example.com`
 - Optionally an SMTP account for the codes that confirm email addresses and reset passwords. Without one, the server logs the emails instead
 
-## 1. Get the Repository
+## 1. Get the Configuration
 
-Check out the tag of a release:
+Download the Compose file and the example configuration of a release into a directory of their own:
 
 ```sh
-git clone https://github.com/konstantintutsch/paceless.git
-cd paceless
-git checkout v0.17.0
+mkdir paceless && cd paceless
+curl --fail --location --output compose.yaml https://raw.githubusercontent.com/konstantintutsch/paceless/v0.17.0/backend/compose.yaml
+curl --fail --location --output .env https://raw.githubusercontent.com/konstantintutsch/paceless/v0.17.0/backend/.env.example
+chmod 600 .env
 ```
 
 ## 2. Configure
 
-```sh
-cp backend/.env.example backend/.env
-chmod 600 backend/.env
-```
-
-Edit `backend/.env`:
+Edit `.env`:
 
 | Variable             | Value                                                                                                                     |
 | -------------------- | ------------------------------------------------------------------------------------------------------------------------- |
@@ -60,7 +56,7 @@ The sync server does not start if a variable is missing or invalid.
 
 ## 3. Start
 
-Use the images of the release in `backend/compose.override.yaml`. Besides versions such as `0.17.0`, there are `latest` and `main`:
+Set the images of the release in `compose.override.yaml` next to `compose.yaml`, which Docker Compose reads with it. Besides versions such as `0.17.0`, there are `latest` and `main`:
 
 ```yaml
 services:
@@ -71,11 +67,11 @@ services:
 ```
 
 ```sh
-docker compose --file backend/compose.yaml --file backend/compose.override.yaml pull
-docker compose --file backend/compose.yaml --file backend/compose.override.yaml up --detach
+docker compose pull
+docker compose up --detach
 ```
 
-This starts the database, the web app and, once the database is healthy, the sync server, which applies pending migrations. The containers restart automatically, the database keeps its data in `backend/postgres/`. The web app has no sync server set, so its users enter yours in its settings.
+This starts the database, the web app and, once the database is healthy, the sync server, which applies pending migrations. The containers restart automatically, the database keeps its data in `postgres/`. The web app has no sync server set, so its users enter yours in its settings.
 
 ## 4. Reverse Proxy
 
@@ -86,14 +82,14 @@ Forward the domains to `API_PUBLISHED_PORT` and `WEB_PUBLISHED_PORT` on `127.0.0
 At `/admin`, e.g. `https://sync.example.com/admin`, admins see the accounts with their devices, sign out devices, disable two-factor authentication, grant or take away the admin role and delete accounts. Give the role to the first admin in the database:
 
 ```sh
-docker compose --file backend/compose.yaml exec db sh -c 'psql --username "$POSTGRES_USER" --dbname "$POSTGRES_DB" --command "UPDATE users SET admin = TRUE WHERE email = '"'"'admin@example.com'"'"'"'
+docker compose exec db sh -c 'psql --username "$POSTGRES_USER" --dbname "$POSTGRES_DB" --command "UPDATE users SET admin = TRUE WHERE email = '"'"'admin@example.com'"'"'"'
 ```
 
 Admins cannot take the role from themselves or delete their own account, so one admin always stays.
 
 ## Update
 
-Read the release's section in `CHANGELOG.md` and back up the database. Then check out the new tag, set its version in `backend/compose.override.yaml` and pull and start again as in step 3.
+Read the release's section in `CHANGELOG.md` and back up the database. Then download the `compose.yaml` of the new tag as in step 1, set its version in `compose.override.yaml` and pull and start again as in step 3.
 
 ## Backup and Restore
 
