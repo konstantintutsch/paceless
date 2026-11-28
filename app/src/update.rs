@@ -41,7 +41,7 @@ const DOWNLOADING: i32 = 2;
 const INSTALLING: i32 = 3;
 const FAILED: i32 = 4;
 
-/// `/releases/release.json` of the website, written by `just deploy` once the archives are there
+/// `/releases/release.json` of the website, written by each release once the archives are there
 #[derive(Deserialize)]
 struct Release {
     /// `MAJOR.MINOR.PATCH`

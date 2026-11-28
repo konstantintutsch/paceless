@@ -40,14 +40,6 @@ dmg:
 cross platform="linux/amd64":
     sh app/bundle/cross.sh "{{platform}}"
 
-# Build the Mac, Linux and Windows apps, copy their archives, the disk image and their signatures to the releases directory of the website on a server, e.g. `just deploy host:paceless/releases`, and publish them there with app/bundle/publish.sh, then build the images of the sync server and the web app for `platform` and load them into Docker on that host without starting them
-deploy destination platform="linux/amd64": dmg cross
-    version=$(cargo pkgid --package paceless | sed 's/.*@//') && scp "target/release/Paceless-$version.zip" "target/release/Paceless-$version.zip.minisig" "target/release/Paceless-$version.dmg" "target/release/Paceless-$version.dmg.minisig" "target/release/Paceless-$version-linux-x86_64.tar.gz" "target/release/Paceless-$version-linux-x86_64.tar.gz.minisig" "target/release/Paceless-$version-windows-x86_64.zip" "target/release/Paceless-$version-windows-x86_64.zip.minisig" "{{destination}}"
-    destination="{{destination}}" && version=$(cargo pkgid --package paceless | sed 's/.*@//') && ssh "${destination%%:*}" sh -s -- "${destination#*:}" "$version" < app/bundle/publish.sh
-    docker build --platform "{{platform}}" --file backend/Dockerfile --tag ghcr.io/konstantintutsch/paceless/backend:latest .
-    docker build --platform "{{platform}}" --file web/Dockerfile --build-arg PACELESS_SERVER --tag ghcr.io/konstantintutsch/paceless/web:latest .
-    destination="{{destination}}" && docker save ghcr.io/konstantintutsch/paceless/backend:latest ghcr.io/konstantintutsch/paceless/web:latest | gzip | ssh "${destination%%:*}" 'gunzip | docker load'
-
 # Build the images of the sync server and the web app from the repository, then start them and the database, configured in backend/.env
 backend:
     docker build --file backend/Dockerfile --tag ghcr.io/konstantintutsch/paceless/backend:latest .

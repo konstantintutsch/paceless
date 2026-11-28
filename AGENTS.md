@@ -74,14 +74,13 @@ just check-web      # check the lints of the web app
 just dmg            # build and sign Paceless.app, Paceless-<version>.dmg and the update archive Paceless-<version>.zip in target/release
 just cross          # build and sign the Linux (linux/amd64 or the given platform) and Windows (x86_64) archives in Docker
 just linux-release | windows-release  # build the archive natively, on Linux or Windows
-just deploy host:directory  # build all apps, publish them in the website's releases directory and load the images of the sync server and the web app on that host
 ```
 
 For a local sync server, copy `backend/.env.example` to `backend/.env`. With `OPENAPI=true`, the OpenAPI document is at `/openapi.json` and the Swagger UI at `/swaggerui`.
 
 ## Releases and Updates
 
-- `just deploy host:directory` copies the archives, the disk image and their signatures to the website's releases directory, e.g. `host:paceless/releases`, and runs `app/bundle/publish.sh` there. It links `Paceless.dmg`, `Paceless-linux-x86_64.tar.gz` and `Paceless-windows-x86_64.zip` to the release, which the website serves at `/download/<system>`, writes `release.json` with the version last and removes the files of other versions.
+- Releases are built with `just dmg` and `just cross` and published in the website's releases directory, which it serves at `/releases/` and `/download/<system>`.
 - The apps check `<website>/releases/release.json` at launch and every hour. When it is newer, they download `/releases/<archive>.minisig` and `/releases/<archive>`, replace their `Paceless.app` or executable and open again. Only release builds update; on Linux and Windows only those for x86_64, which need write access to the directory of their executable. The Linux and Windows apps unpack with `tar`, on Windows the one of the system.
 - The apps only install an archive signed with the key of `app/bundle/minisign.pub`, built into them, whose trusted comment is `Paceless <version>` of the announced version, so neither a forged archive nor an older signed one replaces the app.
 - Releases are signed with the secret key in `~/.minisign/paceless.key`, or the file in `PACELESS_SIGNING_KEY`. `just dmg` fails if it does not match `app/bundle/minisign.pub`. Without the key, the apps cannot update anymore and need a new installation; a new key pair takes effect for apps of the release that contains its public key. Create it once with `minisign -G -s ~/.minisign/paceless.key -p app/bundle/minisign.pub`.

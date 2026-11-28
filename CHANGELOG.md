@@ -9,7 +9,6 @@
 ### Changed
 
 - The Mac, Linux and Windows apps update to the newest version on the website instead of the version of their sync server, so a self-hosted sync server no longer serves releases. They read the version from `https://paceless.one/releases/release.json`, or the website in `PACELESS_WEBSITE` at build time, and download the archive and its signature from `/releases/` next to it
-- `just deploy host:directory` copies the release to the releases directory of the website, e.g. `host:paceless/releases`, and publishes it there: it links the downloads `Paceless.dmg`, `Paceless-linux-x86_64.tar.gz` and `Paceless-windows-x86_64.zip` to it, writes its version to `release.json` and removes the files of other versions
 - Feedback in the About tab of the settings opens a new issue on GitHub instead of a form that sends it to the sync server
 - The About tab of the settings links the source code on GitHub
 - CI runs on GitHub Actions and pushes the images of the sync server and the web app to `ghcr.io/konstantintutsch/paceless/backend` and `ghcr.io/konstantintutsch/paceless/web` instead of the Gitea container registry
@@ -18,10 +17,11 @@
 
 ### Fixed
 
-- `just deploy` and `just cross` cross-compile the Linux app and the sync server for the target platform instead of building them under emulation, which took over an hour on a Mac with Apple silicon
+- `just cross` cross-compiles the Linux app for the target platform instead of building it under emulation, which took over an hour on a Mac with Apple silicon
 
 ### Removed
 
+- `just deploy` is gone: `just dmg` and `just cross` still build the apps, and CI pushes the images of the sync server and the web app
 - The sync server no longer serves the apps: `GET /release`, `GET /release/{system}`, `GET /release/{system}/signature` and `GET /download/{system}` are gone, as are `RELEASE_DIRECTORY` and the mount of `backend/releases`. The website serves the releases instead
 - The sync server no longer takes feedback: `POST /feedback`, `GET /admin/feedback`, `PUT /admin/feedback/{id}/done` and the feedback page of the admin dashboard are gone, and a migration drops the table `feedback` with the feedback received so far
 
