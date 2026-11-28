@@ -31,7 +31,7 @@ just test-backend   # run a throwaway sync server on http://localhost:60100
 just check          # formatting, lints and tests
 ```
 
-`AGENTS.md` describes the structure, conventions and release process. Contributions are welcome, see [CONTRIBUTING.md](CONTRIBUTING.md).
+Contributions are welcome. [CONTRIBUTING.md](CONTRIBUTING.md) describes the structure, conventions and release process.
 
 ## License
 
