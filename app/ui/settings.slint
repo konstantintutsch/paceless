@@ -387,6 +387,15 @@ component SignedOutPage inherits VerticalLayout {
         height: 8px;
     }
 
+    if !root.resetting && !Account.registration-sent: Field {
+        placeholder: @tr("Sync server");
+        // `<=>` inside `if` leaves the property empty in Slint 1.19
+        text: Account.server;
+        edited(text) => {
+            Account.change-server(text);
+        }
+    }
+
     Field {
         placeholder: @tr("Email");
         text <=> root.email;

@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Added
+
+- The sync server is chosen in the account settings while signed out, e.g. `sync.example.com` for a self-hosted one, `https://` if no scheme is given. Without one, the apps use the server of the build, `sync.paceless.one` by default
+
 ### Changed
 
 - Paceless is open source under the GNU Affero General Public License 3.0, at https://github.com/konstantintutsch/paceless

@@ -24,8 +24,9 @@ const INTERVAL: Duration = Duration::from_secs(60);
 #[cfg(not(target_arch = "wasm32"))]
 const CONNECT_TIMEOUT: Duration = Duration::from_secs(10);
 
-/// Sync server, set by `PACELESS_SERVER` at build time
-pub const SERVER: &str = env!("PACELESS_SERVER_URL");
+/// Sync server of devices that have not chosen one, set by `PACELESS_SERVER` at build time
+pub const DEFAULT_SERVER: &str = env!("PACELESS_DEFAULT_SERVER");
+pub const SERVER_KEY: &str = "server";
 pub const EMAIL_KEY: &str = "email";
 pub const REFRESH_TOKEN_KEY: &str = "refresh_token";
 const CURSOR_KEY: &str = "cursor";
@@ -37,6 +38,14 @@ pub enum Error {
     Unauthorized,
     Status(u16),
     Network,
+}
+
+/// Address of `server`, `sync.example.com` becomes `https://sync.example.com`
+pub fn url(server: &str) -> String {
+    match server.contains("://") {
+        true => server.to_string(),
+        false => format!("https://{server}"),
+    }
 }
 
 /// HTTP client for the sync server
@@ -51,6 +60,8 @@ pub fn agent() -> ureq::Agent {
 pub struct Client {
     #[cfg(not(target_arch = "wasm32"))]
     agent: ureq::Agent,
+    /// Address of the sync server, changed in the settings while signed out
+    pub server: String,
     pub refresh_token: Option<String>,
     access_token: Option<String>,
 }
@@ -76,7 +87,7 @@ impl Client {
     ) -> Result<R, Error> {
         let mut request = ureq::http::Request::builder()
             .method(method)
-            .uri(format!("{SERVER}{path}"))
+            .uri(format!("{}{path}", self.server))
             .header("User-Agent", user_agent());
         if let Some(token) = token {
             request = request.header("Authorization", format!("Bearer {token}"));
@@ -116,7 +127,7 @@ impl Client {
         token: Option<&str>,
         body: Option<&B>,
     ) -> Result<R, Error> {
-        let mut request = gloo_net::http::RequestBuilder::new(&format!("{SERVER}{path}"))
+        let mut request = gloo_net::http::RequestBuilder::new(&format!("{}{path}", self.server))
             .method(method.parse().expect("Invalid HTTP method"));
         if let Some(token) = token {
             request = request.header("Authorization", &format!("Bearer {token}"));
@@ -264,6 +275,7 @@ impl Sync {
         let mut client = Client {
             #[cfg(not(target_arch = "wasm32"))]
             agent: agent(),
+            server: url(&app.server()),
             refresh_token: app.preference(REFRESH_TOKEN_KEY),
             access_token: None,
         };

@@ -12,7 +12,7 @@ use std::time::Duration;
 
 use crate::Updater;
 use crate::app::{self, App};
-use crate::sync::{self, SERVER};
+use crate::sync;
 
 const INTERVAL: Duration = Duration::from_secs(60 * 60);
 /// Largest app archive downloaded
@@ -103,8 +103,9 @@ impl Update {
             return;
         }
 
+        let server = sync::url(&app.server());
         std::thread::spawn(move || {
-            let result = newer(SERVER);
+            let result = newer(&server);
 
             slint::invoke_from_event_loop(move || {
                 app::with(|app| {
@@ -153,8 +154,9 @@ impl Update {
         let version = updater.get_version().to_string();
         updater.set_state(DOWNLOADING);
 
+        let server = sync::url(&app.server());
         std::thread::spawn(move || {
-            let result = download(SERVER, &version, |progress| {
+            let result = download(&server, &version, |progress| {
                 show(move |updater| updater.set_progress(progress))
             })
             .and_then(|archive| {

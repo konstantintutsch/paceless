@@ -347,7 +347,8 @@ export struct Device {
 export global Account {
     in property <bool> signed-in;
     in property <string> email;
-    in property <string> server;
+    // `sync.example.com` or a full address, chosen while signed out
+    in-out property <string> server;
     // 0: local only, 1: syncing, 2: synced, 3: failed
     in property <int> state;
     // Minutes since the last sync, -1 before the first one
@@ -393,6 +394,8 @@ export global Account {
     callback delete-account(string);
     // (title, body, email), the email address only when signed out
     callback send-feedback(string, string, string);
+    // (server), stores the server the account requests go to
+    callback change-server(string);
     // Loads the account details and devices
     callback load();
     // Forgets the last error

@@ -13,7 +13,7 @@ use std::rc::Rc;
 
 use crate::app::{App, model};
 use crate::database::manager::{entries, goals, routines, tasks};
-use crate::sync::{self, Client, EMAIL_KEY, Error, REFRESH_TOKEN_KEY};
+use crate::sync::{self, Client, DEFAULT_SERVER, EMAIL_KEY, Error, REFRESH_TOKEN_KEY, SERVER_KEY};
 use crate::{Account, Device};
 
 impl App {
@@ -257,6 +257,20 @@ impl App {
                 8,
             );
         });
+        on!(on_change_server, |app, server| {
+            let server = server.trim().trim_end_matches('/');
+            // the default is not stored, so the device follows the default of a new build
+            app.set_preference(
+                SERVER_KEY,
+                Some(server).filter(|server| !server.is_empty() && *server != DEFAULT_SERVER),
+            );
+            let url = sync::url(&app.server());
+            // queued before the requests of the account, which go to the new server
+            app.sync.run(async move |client| {
+                client.server = url;
+                |_: &Rc<App>| {}
+            });
+        });
         on!(on_load, |app| app.load_account());
         on!(on_dismiss, |app| {
             let window = app.window();
@@ -312,6 +326,12 @@ impl App {
         account.set_succeeded(account.get_succeeded() + 1);
     }
 
+    /// Sync server chosen in the settings, `sync.example.com` or a full address
+    pub fn server(&self) -> String {
+        self.preference(SERVER_KEY)
+            .unwrap_or_else(|| DEFAULT_SERVER.to_string())
+    }
+
     /// Shows the stored account
     pub fn show_account(&self) {
         let window = self.window();
@@ -319,7 +339,7 @@ impl App {
         let signed_in = self.preference(REFRESH_TOKEN_KEY).is_some();
 
         account.set_signed_in(signed_in);
-        account.set_server(sync::SERVER.into());
+        account.set_server(self.server().into());
         account.set_email(self.preference(EMAIL_KEY).unwrap_or_default().into());
         account.set_state(if signed_in { 2 } else { 0 });
     }

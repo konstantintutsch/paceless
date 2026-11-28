@@ -5,15 +5,11 @@ use std::process::Command;
 const DEFAULT_SERVER: &str = "sync.paceless.one";
 
 fn main() {
-    // `sync.example.com` becomes `https://sync.example.com`
+    // the sync server of devices that have not chosen one in the settings
     println!("cargo:rerun-if-env-changed=PACELESS_SERVER");
     let server = std::env::var("PACELESS_SERVER").unwrap_or_else(|_| DEFAULT_SERVER.to_string());
     let server = server.trim().trim_end_matches('/');
-    let server = match server.contains("://") {
-        true => server.to_string(),
-        false => format!("https://{server}"),
-    };
-    println!("cargo:rustc-env=PACELESS_SERVER_URL={server}");
+    println!("cargo:rustc-env=PACELESS_DEFAULT_SERVER={server}");
 
     let config = slint_build::CompilerConfiguration::new()
         .with_style("cupertino".into())
