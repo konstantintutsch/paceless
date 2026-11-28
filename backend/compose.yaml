@@ -25,7 +25,7 @@ services:
     build:
       context: ..
       dockerfile: web/Dockerfile
-      # Sync server the web app uses, e.g. `sync.example.com`, `sync.paceless.one` by default
+      # Sync server the web app offers, e.g. `sync.example.com`, none by default
       args:
         - PACELESS_SERVER
     container_name: paceless-web
