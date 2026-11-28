@@ -117,10 +117,6 @@ pub const RELEASE_CLEANUP_MINUTES: u64 = 60;
 
 pub const PASSWORD_MIN_LENGTH: usize = 8;
 
-/// In characters, so feedback stays readable in the admin dashboard
-pub const FEEDBACK_TITLE_MAX_LENGTH: usize = 200;
-pub const FEEDBACK_BODY_MAX_LENGTH: usize = 10_000;
-
 pub const ACCESS_TOKEN_EXPIRE_MINUTES: i64 = 15;
 /// Refreshing renews the session, so it only ends after this many days without use
 pub const SESSION_EXPIRE_DAYS: i64 = 90;
@@ -145,10 +141,6 @@ pub const TOTP_SECONDS: u64 = 30;
 /// Requests that check credentials: a burst of this many, then one more per replenish period
 pub const CREDENTIALS_RATE_LIMIT_SLOTS: u32 = 5;
 pub const CREDENTIALS_RATE_LIMIT_REPLENISH_SECONDS: u64 = 60;
-
-/// Feedback, which anyone may send: a burst of this many, then one more per replenish period
-pub const FEEDBACK_RATE_LIMIT_SLOTS: u32 = 3;
-pub const FEEDBACK_RATE_LIMIT_REPLENISH_SECONDS: u64 = 600;
 
 /// Rows per insert, Postgres takes at most 65535 bind parameters per statement
 pub const SYNC_BATCH_ROWS: usize = 1000;

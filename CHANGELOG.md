@@ -17,6 +17,10 @@
 
 - `just deploy` and `just cross` cross-compile the Linux app and the sync server for the target platform instead of building them under emulation, which took over an hour on a Mac with Apple silicon
 
+### Removed
+
+- The sync server no longer takes feedback: `POST /feedback`, `GET /admin/feedback`, `PUT /admin/feedback/{id}/done` and the feedback page of the admin dashboard are gone, and a migration drops the table `feedback` with the feedback received so far
+
 ## [0.16.0] - 2026-11-27
 
 ### Added

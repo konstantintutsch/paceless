@@ -3,7 +3,6 @@ use diesel::r2d2::{ConnectionManager, Pool};
 use diesel_migrations::{EmbeddedMigrations, MigrationHarness, embed_migrations};
 
 pub mod entries;
-pub mod feedback;
 pub mod goals;
 pub mod password_resets;
 pub mod registrations;

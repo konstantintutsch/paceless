@@ -1,6 +1,5 @@
-// Admin dashboard: signs in at /admin/login, manages the users with the endpoints under
-// /admin/users and the feedback with the ones under /admin/feedback. The tokens stay in the session storage
-// of the tab, so closing it signs out.
+// Admin dashboard: signs in at /admin/login and manages the users with the endpoints under
+// /admin/users. The tokens stay in the session storage of the tab, so closing it signs out.
 
 "use strict";
 
@@ -11,7 +10,6 @@ const ACTIVE_DAYS = 7;
 
 let tokens = load();
 let users = [];
-let feedback = [];
 let me = null;
 // One refresh at a time, the server replaces the refresh token on every refresh
 let refreshing = null;
@@ -137,7 +135,7 @@ function confirmAction({ title, text, action, danger }) {
 
 // Pages of the dashboard, chosen by the hash of the URL
 
-const PAGES = ["users", "feedback"];
+const PAGES = ["users"];
 
 function showPage() {
   const page = PAGES.includes(location.hash.slice(1)) ? location.hash.slice(1) : PAGES[0];
@@ -222,7 +220,7 @@ $("sign-out").addEventListener("click", async () => {
 
 async function openDashboard() {
   try {
-    const [meResponse] = await Promise.all([api("GET", "/users/me"), loadUsers(), loadFeedback()]);
+    const [meResponse] = await Promise.all([api("GET", "/users/me"), loadUsers()]);
     me = meResponse.ok ? await meResponse.json() : null;
     $("me").textContent = me ? me.email : "";
     // The rows mark the own account, which is only known now
@@ -241,15 +239,6 @@ async function loadUsers() {
   }
   users = await response.json();
   render();
-}
-
-async function loadFeedback() {
-  const response = await api("GET", "/admin/feedback");
-  if (!response.ok) {
-    throw new Error("The feedback could not be loaded.");
-  }
-  feedback = await response.json();
-  renderFeedback();
 }
 
 function handle(error) {
@@ -309,68 +298,6 @@ function render() {
   $("users").replaceChildren(...shown.map(row));
   $("empty").hidden = shown.length > 0;
   $("empty").textContent = users.length === 0 ? "No users yet." : "No user matches the search.";
-}
-
-function renderFeedback() {
-  const fresh = feedback.filter((item) => !item.done_at);
-  // Done feedback shows the one marked last first
-  const done = feedback
-    .filter((item) => item.done_at)
-    .sort((a, b) => new Date(b.done_at) - new Date(a.done_at));
-
-  $("feedback-new").replaceChildren(...fresh.map(feedbackCard));
-  $("feedback-new-empty").hidden = fresh.length > 0;
-  $("feedback-done").replaceChildren(...done.map(feedbackCard));
-  $("feedback-done-empty").hidden = done.length > 0;
-
-  $("feedback-count").textContent = fresh.length;
-  $("feedback-count").hidden = fresh.length === 0;
-}
-
-function feedbackCard(item) {
-  const created = new Date(item.created_at);
-  const meta = [
-    element("span", { className: "feedback-email", textContent: item.email }),
-    // Signed out, the sender entered the email address
-    element("span", { textContent: item.account ? "Account" : "No account" }),
-    element("span", { title: created.toLocaleString(), textContent: relative(created) }),
-  ];
-  if (item.done_at) {
-    const done = new Date(item.done_at);
-    meta.push(element("span", { title: done.toLocaleString(), textContent: `Done ${relative(done)}` }));
-  }
-
-  const button = element("button", {
-    type: "button",
-    className: "button",
-    textContent: item.done_at ? "Mark as new" : "Mark as done",
-  });
-  button.addEventListener("click", () => setFeedbackDone(item, !item.done_at, button));
-
-  return element("article", { className: "card feedback-item" }, [
-    element("div", { className: "feedback-head" }, [element("h3", { textContent: item.title }), button]),
-    element("p", { className: "feedback-meta muted" }, meta),
-    element("p", { className: "feedback-body", textContent: item.body }),
-  ]);
-}
-
-async function setFeedbackDone(item, done, button) {
-  button.disabled = true;
-  try {
-    const response = await api("PUT", `/admin/feedback/${item.id}/done`, { done });
-    if (response.status === 404) {
-      toast("This feedback no longer exists.");
-    } else if (!response.ok) {
-      toast("Something went wrong.");
-    } else {
-      toast(done ? "Marked as done." : "Marked as new.");
-    }
-    await loadFeedback();
-  } catch (error) {
-    handle(error);
-  } finally {
-    button.disabled = false;
-  }
 }
 
 function row(user) {

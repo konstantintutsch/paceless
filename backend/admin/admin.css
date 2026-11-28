@@ -290,18 +290,6 @@ label {
   outline-offset: 1px;
 }
 
-.count {
-  min-width: 20px;
-  padding: 0 6px;
-  border-radius: 999px;
-  background: var(--accent);
-  color: var(--background);
-  font-size: var(--caption);
-  font-weight: 600;
-  text-align: center;
-  font-variant-numeric: tabular-nums;
-}
-
 .bar-end {
   display: flex;
   align-items: center;
@@ -441,65 +429,6 @@ label {
   padding: 32px 16px;
   text-align: center;
   font-size: var(--compact);
-}
-
-/* Feedback */
-
-.feedback-list {
-  display: grid;
-  gap: 12px;
-}
-
-.feedback {
-  display: grid;
-  gap: 12px;
-}
-
-.feedback:empty {
-  display: none;
-}
-
-.feedback-item {
-  display: grid;
-  gap: 4px;
-  padding: 16px;
-}
-
-.feedback-head {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 16px;
-}
-
-.feedback-head h3 {
-  padding-top: 2px;
-  overflow-wrap: anywhere;
-}
-
-.feedback-head .button {
-  flex-shrink: 0;
-  min-height: 32px;
-  padding: 0 10px;
-  font-size: var(--small);
-}
-
-.feedback-meta {
-  display: flex;
-  flex-wrap: wrap;
-  column-gap: 12px;
-  font-size: var(--small);
-}
-
-.feedback-email {
-  word-break: break-all;
-}
-
-.feedback-body {
-  margin-top: 6px;
-  font-size: var(--compact);
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
 }
 
 /* Menu of a user's actions */

@@ -14,18 +14,6 @@ diesel::table! {
 }
 
 diesel::table! {
-    feedback (id) {
-        id -> Uuid,
-        user_id -> Nullable<Uuid>,
-        email -> Text,
-        title -> Text,
-        body -> Text,
-        created_at -> Timestamptz,
-        done_at -> Nullable<Timestamptz>,
-    }
-}
-
-diesel::table! {
     goals (id) {
         id -> Uuid,
         user_id -> Uuid,
@@ -122,7 +110,6 @@ diesel::table! {
 }
 
 diesel::joinable!(entries -> users (user_id));
-diesel::joinable!(feedback -> users (user_id));
 diesel::joinable!(goals -> users (user_id));
 diesel::joinable!(password_resets -> users (user_id));
 diesel::joinable!(routines -> users (user_id));
@@ -131,7 +118,6 @@ diesel::joinable!(tasks -> users (user_id));
 
 diesel::allow_tables_to_appear_in_same_query!(
     entries,
-    feedback,
     goals,
     password_resets,
     registrations,
