@@ -56,22 +56,12 @@ The sync server does not start if a variable is missing or invalid.
 
 ## 3. Start
 
-Set the images of the newest release in `compose.override.yaml` next to `compose.yaml`, which Docker Compose reads with it. To stay on one release, use its version instead of `latest`, e.g. `0.17.0`:
-
-```yaml
-services:
-  backend:
-    image: ghcr.io/konstantintutsch/paceless/backend:latest
-  web:
-    image: ghcr.io/konstantintutsch/paceless/web:latest
-```
-
 ```sh
 docker compose pull
 docker compose up --detach
 ```
 
-This starts the database, the web app and, once the database is healthy, the sync server, which applies pending migrations. The containers restart automatically, the database keeps its data in `postgres/`. The web app has no sync server set, so its users enter yours in its settings.
+This pulls the `latest` images from GitHub and starts the database, the web app and, once the database is healthy, the sync server, which applies pending migrations. The containers restart automatically, the database keeps its data in `postgres/`. The web app has no sync server set, so its users enter yours in its settings.
 
 ## 4. Reverse Proxy
 
