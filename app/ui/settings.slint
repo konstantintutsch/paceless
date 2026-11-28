@@ -25,6 +25,7 @@ component Problem inherits Text {
         : Account.error == 6 ? @tr("You were signed out by the server. Sign in again to keep syncing.")
         : Account.error == 7 ? @tr("Wrong code.")
         : Account.error == 9 ? @tr("Too many attempts. Try again later.")
+        : Account.error == 10 ? @tr("Enter the address of your sync server.")
         : "";
     font-size: Theme.small;
     color: #b0614f;
@@ -373,7 +374,7 @@ component SignedOutPage inherits VerticalLayout {
 
     Text {
         text: Account.registration-sent ? @tr("Enter the code sent to your email address to create your account.")
-            : !root.resetting ? @tr("Paceless works fully offline. Sign in to sync between devices.")
+            : !root.resetting ? @tr("Paceless works fully offline. Sign in to a sync server to sync between devices.")
             : Account.reset-sent ? @tr("Enter the code sent to your email address and a new password.")
             : @tr("You get a code by email to set a new password.");
         font-size: Theme.compact;
@@ -386,7 +387,7 @@ component SignedOutPage inherits VerticalLayout {
     }
 
     if !root.resetting && !Account.registration-sent: Field {
-        placeholder: @tr("Sync server");
+        placeholder: @tr("Sync server, e.g. sync.example.com");
         // `<=>` inside `if` leaves the property empty in Slint 1.19
         text: Account.server;
         edited(text) => {

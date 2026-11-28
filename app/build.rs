@@ -1,15 +1,13 @@
 use std::path::PathBuf;
 use std::process::Command;
 
-/// Sync server of builds without `PACELESS_SERVER`
-const DEFAULT_SERVER: &str = "sync.paceless.one";
 /// Website the apps of builds without `PACELESS_WEBSITE` update from
 const DEFAULT_WEBSITE: &str = "https://paceless.one";
 
 fn main() {
-    // the sync server of devices that have not chosen one in the settings
+    // the sync server of devices that have not chosen one in the settings, none if empty
     println!("cargo:rerun-if-env-changed=PACELESS_SERVER");
-    let server = std::env::var("PACELESS_SERVER").unwrap_or_else(|_| DEFAULT_SERVER.to_string());
+    let server = std::env::var("PACELESS_SERVER").unwrap_or_default();
     let server = server.trim().trim_end_matches('/');
     println!("cargo:rustc-env=PACELESS_DEFAULT_SERVER={server}");
 

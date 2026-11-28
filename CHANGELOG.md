@@ -4,7 +4,7 @@
 
 ### Added
 
-- The sync server is chosen in the account settings while signed out, e.g. `sync.example.com` for a self-hosted one, `https://` if no scheme is given. Without one, the apps use the server of the build, `sync.paceless.one` by default
+- The sync server is chosen in the account settings while signed out, e.g. `sync.example.com` for a self-hosted one, `https://` if no scheme is given. There is no public sync server anymore: without one chosen, the apps use `PACELESS_SERVER` of the build, none by default, and ask for a server before signing in
 
 ### Changed
 

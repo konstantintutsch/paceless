@@ -255,6 +255,10 @@ impl App {
     ) {
         let window = self.window();
         let account = window.global::<Account>();
+        if self.server().is_empty() {
+            account.set_error(10);
+            return;
+        }
         account.set_busy(true);
         account.set_error(0);
 

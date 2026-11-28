@@ -177,6 +177,9 @@ msgstr "Aktivieren"
 msgid "Enter a valid email address and a password of at least 8 characters."
 msgstr "Gib eine gültige E-Mail-Adresse und ein Passwort mit mindestens 8 Zeichen ein."
 
+msgid "Enter the address of your sync server."
+msgstr "Gib die Adresse deines Sync-Servers ein."
+
 msgid "Enter the code sent to your email address and a new password."
 msgstr "Gib den Code aus der E-Mail und ein neues Passwort ein."
 
@@ -387,8 +390,8 @@ msgstr "Issue eröffnen"
 msgid "Open source under the GNU AGPL 3.0"
 msgstr "Open Source unter der GNU AGPL 3.0"
 
-msgid "Paceless works fully offline. Sign in to sync between devices."
-msgstr "Paceless funktioniert vollständig offline. Melde dich an, um zwischen Geräten zu synchronisieren."
+msgid "Paceless works fully offline. Sign in to a sync server to sync between devices."
+msgstr "Paceless funktioniert vollständig offline. Melde dich bei einem Sync-Server an, um zwischen Geräten zu synchronisieren."
 
 msgid "Paceless {} could not be installed and is offered again later."
 msgstr "Paceless {} konnte nicht installiert werden und wird später erneut angeboten."
@@ -545,6 +548,9 @@ msgstr "Sync ist optional"
 
 msgid "Sync server"
 msgstr "Sync-Server"
+
+msgid "Sync server, e.g. sync.example.com"
+msgstr "Sync-Server, z. B. sync.example.com"
 
 msgid "Synced"
 msgstr "Synchronisiert"

@@ -24,7 +24,8 @@ const INTERVAL: Duration = Duration::from_secs(60);
 #[cfg(not(target_arch = "wasm32"))]
 const CONNECT_TIMEOUT: Duration = Duration::from_secs(10);
 
-/// Sync server of devices that have not chosen one, set by `PACELESS_SERVER` at build time
+/// Sync server of devices that have not chosen one, set by `PACELESS_SERVER` at build time, empty
+/// without one
 pub const DEFAULT_SERVER: &str = env!("PACELESS_DEFAULT_SERVER");
 pub const SERVER_KEY: &str = "server";
 pub const EMAIL_KEY: &str = "email";
