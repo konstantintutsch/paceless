@@ -8,6 +8,7 @@
 
 ### Changed
 
+- The Mac, Linux and Windows apps update to the newest version on the website instead of the version of their sync server, so a self-hosted sync server no longer serves releases. They read the version from `https://paceless.one/releases/release.json`, or the website in `PACELESS_WEBSITE` at build time, and download the archive and its signature from `/releases/` next to it
 - Paceless is open source under the GNU Affero General Public License 3.0, at https://github.com/konstantintutsch/paceless
 
 ### Fixed

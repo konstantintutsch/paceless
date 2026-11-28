@@ -48,7 +48,7 @@ pub fn url(server: &str) -> String {
     }
 }
 
-/// HTTP client for the sync server
+/// HTTP client for the sync server and the updates from the website
 #[cfg(not(target_arch = "wasm32"))]
 pub fn agent() -> ureq::Agent {
     ureq::Agent::config_builder()

@@ -3,6 +3,8 @@ use std::process::Command;
 
 /// Sync server of builds without `PACELESS_SERVER`
 const DEFAULT_SERVER: &str = "sync.paceless.one";
+/// Website the apps of builds without `PACELESS_WEBSITE` update from
+const DEFAULT_WEBSITE: &str = "https://paceless.one";
 
 fn main() {
     // the sync server of devices that have not chosen one in the settings
@@ -10,6 +12,13 @@ fn main() {
     let server = std::env::var("PACELESS_SERVER").unwrap_or_else(|_| DEFAULT_SERVER.to_string());
     let server = server.trim().trim_end_matches('/');
     println!("cargo:rustc-env=PACELESS_DEFAULT_SERVER={server}");
+
+    println!("cargo:rerun-if-env-changed=PACELESS_WEBSITE");
+    let website = std::env::var("PACELESS_WEBSITE").unwrap_or_else(|_| DEFAULT_WEBSITE.to_string());
+    println!(
+        "cargo:rustc-env=PACELESS_WEBSITE={}",
+        website.trim().trim_end_matches('/')
+    );
 
     let config = slint_build::CompilerConfiguration::new()
         .with_style("cupertino".into())

@@ -363,8 +363,6 @@ impl App {
         account.set_registration_sent(false);
         self.show_account();
         self.sync.now(self);
-        #[cfg(not(target_arch = "wasm32"))]
-        self.update.check(self);
         self.load_account();
     }
 

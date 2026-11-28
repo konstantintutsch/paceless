@@ -1,7 +1,7 @@
-//! Updates the app to the version of the sync server once the server is newer and the user agrees
+//! Updates the app to the newest version on the website once the user agrees
 
 use minisign_verify::{PublicKey, Signature};
-use shared::release::{self, Release};
+use serde::Deserialize;
 use slint::ComponentHandle;
 use std::cell::{Cell, RefCell};
 use std::io::Read;
@@ -19,13 +19,15 @@ const INTERVAL: Duration = Duration::from_secs(60 * 60);
 const ARCHIVE_LIMIT: u64 = 500 * 1024 * 1024;
 /// Signs the archives in `just dmg` and `just cross`, the app only installs archives signed with its key
 const PUBLIC_KEY: &str = include_str!("../bundle/minisign.pub");
-/// System in the paths of the server's archives, `/release/<system>`
+/// Website whose `/releases/` holds the newest version, set by `PACELESS_WEBSITE` at build time
+const WEBSITE: &str = env!("PACELESS_WEBSITE");
+/// Archive of the app in `/releases/` of the website, with `{version}` replaced
 #[cfg(target_os = "macos")]
-const SYSTEM: &str = "mac";
+const ARCHIVE: &str = "Paceless-{version}.zip";
 #[cfg(target_os = "windows")]
-const SYSTEM: &str = "windows";
+const ARCHIVE: &str = "Paceless-{version}-windows-x86_64.zip";
 #[cfg(not(any(target_os = "macos", target_os = "windows")))]
-const SYSTEM: &str = "linux";
+const ARCHIVE: &str = "Paceless-{version}-linux-x86_64.tar.gz";
 /// Executable in the archives of the Linux and Windows apps
 #[cfg(target_os = "windows")]
 const EXECUTABLE: &str = "paceless.exe";
@@ -38,6 +40,13 @@ const AVAILABLE: i32 = 1;
 const DOWNLOADING: i32 = 2;
 const INSTALLING: i32 = 3;
 const FAILED: i32 = 4;
+
+/// `/releases/release.json` of the website, written by `just deploy` once the archives are there
+#[derive(Deserialize)]
+struct Release {
+    /// `MAJOR.MINOR.PATCH`
+    version: String,
+}
 
 #[derive(Default)]
 pub struct Update {
@@ -89,7 +98,7 @@ impl Update {
         self.check(app);
     }
 
-    /// Asks the server for its version and offers it if it is newer
+    /// Asks the website for the newest version and offers it if it is newer
     pub fn check(&self, app: &App) {
         // `cargo run` has nothing to replace
         if installed().is_none() {
@@ -103,9 +112,8 @@ impl Update {
             return;
         }
 
-        let server = sync::url(&app.server());
         std::thread::spawn(move || {
-            let result = newer(&server);
+            let result = newer();
 
             slint::invoke_from_event_loop(move || {
                 app::with(|app| {
@@ -154,9 +162,8 @@ impl Update {
         let version = updater.get_version().to_string();
         updater.set_state(DOWNLOADING);
 
-        let server = sync::url(&app.server());
         std::thread::spawn(move || {
-            let result = download(&server, &version, |progress| {
+            let result = download(&version, |progress| {
                 show(move |updater| updater.set_progress(progress))
             })
             .and_then(|archive| {
@@ -233,7 +240,7 @@ fn installed() -> Option<PathBuf> {
 }
 
 /// Executable the app runs from, only of release builds for x86_64, the architecture of the
-/// server's archives
+/// website's archives
 #[cfg(not(target_os = "macos"))]
 fn installed() -> Option<PathBuf> {
     if cfg!(debug_assertions) || !cfg!(target_arch = "x86_64") {
@@ -243,29 +250,49 @@ fn installed() -> Option<PathBuf> {
     std::env::current_exe().ok()
 }
 
-/// Version of the server if it is newer than the app
-fn newer(server: &str) -> Result<Option<String>, String> {
+/// Newest version on the website if it is newer than the app
+fn newer() -> Result<Option<String>, String> {
     let release: Release = sync::agent()
-        .get(format!("{server}/release"))
+        .get(format!("{WEBSITE}/releases/release.json"))
         .call()
         .and_then(|mut response| response.body_mut().read_json())
-        .map_err(|err| format!("get the version of {server}: {err}"))?;
+        .map_err(|err| format!("get the newest version from {WEBSITE}: {err}"))?;
 
-    Ok(release::newer(&release.version, env!("CARGO_PKG_VERSION")).then_some(release.version))
+    Ok(is_newer(&release.version, env!("CARGO_PKG_VERSION")).then_some(release.version))
+}
+
+/// Whether `version` comes after `current`, both `MAJOR.MINOR.PATCH`
+fn is_newer(version: &str, current: &str) -> bool {
+    parse(version) > parse(current)
+}
+
+/// `MAJOR.MINOR.PATCH`, none for anything else, which is never newer
+fn parse(version: &str) -> Option<[u64; 3]> {
+    let parts: Vec<u64> = version
+        .split('.')
+        .map(str::parse)
+        .collect::<Result<_, _>>()
+        .ok()?;
+
+    parts.try_into().ok()
 }
 
 /// Downloads and verifies the archive of `version`, reporting the share downloaded from 0 to 1
-fn download(server: &str, version: &str, progress: impl Fn(f32)) -> Result<Vec<u8>, String> {
+fn download(version: &str, progress: impl Fn(f32)) -> Result<Vec<u8>, String> {
     let agent = sync::agent();
+    let url = format!(
+        "{WEBSITE}/releases/{}",
+        ARCHIVE.replace("{version}", version)
+    );
 
     let signature = agent
-        .get(format!("{server}/release/{SYSTEM}/signature"))
+        .get(format!("{url}.minisig"))
         .call()
         .and_then(|mut response| response.body_mut().read_to_string())
         .map_err(|err| format!("get the signature of version {version}: {err}"))?;
 
     let mut response = agent
-        .get(format!("{server}/release/{SYSTEM}"))
+        .get(&url)
         .call()
         .map_err(|err| format!("download version {version}: {err}"))?;
     let total = response.body().content_length().filter(|&total| total > 0);
@@ -486,6 +513,20 @@ TDeirJ9K0qQiTh4qOHypWfKjW5laTlMfOF5PrR0DJ7aqxeSUSUGbeLLyKhZSOVY/k5u46nBv2hGaiBLx
     fn rejects_changed_trusted_comment() {
         let signature = SIGNATURE.replace("Paceless 1.2.3", "Paceless 1.2.4");
         assert!(verify(KEY, b"archive", &signature, "1.2.4").is_err());
+    }
+
+    #[test]
+    fn compares_versions_numerically() {
+        assert!(is_newer("0.10.0", "0.9.9"));
+        assert!(is_newer("1.0.0", "0.99.99"));
+        assert!(is_newer("0.3.1", "0.3.0"));
+    }
+
+    #[test]
+    fn same_older_or_invalid_version_is_not_newer() {
+        assert!(!is_newer("0.3.0", "0.3.0"));
+        assert!(!is_newer("0.2.9", "0.3.0"));
+        assert!(!is_newer("1.0", "0.3.0"));
     }
 
     #[test]
