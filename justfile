@@ -63,14 +63,13 @@ test-backend:
     $compose up --detach --wait
     trap '[ -n "${pid:-}" ] && kill "$pid" 2>/dev/null; $compose down' EXIT
     trap 'exit 130' INT TERM
-    mkdir -p backend/releases
     cargo build --package backend
     API_HOST=127.0.0.1 API_PORT=60100 \
         DATABASE_URL=postgres://paceless:paceless@127.0.0.1:60110/paceless \
         JWT_SECRET=test-backend-jwt-secret \
         MAIL_FROM='Paceless <paceless@localhost>' \
         TOTP_ISSUER='Paceless Test' TOTP_KEY=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA= \
-        OPENAPI=true RELEASE_DIRECTORY=backend/releases WEB_ORIGINS=http://localhost:8080 \
+        OPENAPI=true WEB_ORIGINS=http://localhost:8080 \
         RUST_LOG="${RUST_LOG:-info}" target/debug/backend &
     pid=$!
     # the users table exists once the server has run the migrations

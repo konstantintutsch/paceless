@@ -3,7 +3,6 @@ use aes_gcm::aead::KeyInit;
 use axum::http::HeaderValue;
 use base64::prelude::*;
 use std::env;
-use std::path::PathBuf;
 use std::sync::OnceLock;
 
 /// Settings from the environment that the backend cannot run without, read once by `init`
@@ -20,8 +19,6 @@ pub struct Config {
     pub totp_cipher: Aes256Gcm,
     /// Serves the OpenAPI document and Swagger UI, disabled in production
     pub openapi: bool,
-    /// Holds the archives of the apps of this version, which older apps update to
-    pub release_directory: PathBuf,
     /// Origins of the web apps that may call the server from the browser
     pub web_origins: Vec<HeaderValue>,
 }
@@ -47,7 +44,6 @@ pub fn init() -> &'static Config {
         openapi: required(OPENAPI_KEY)
             .parse()
             .unwrap_or_else(|_| panic!("Failed to parse {OPENAPI_KEY} as true or false")),
-        release_directory: required(RELEASE_DIRECTORY_KEY).into(),
         web_origins: required(WEB_ORIGINS_KEY)
             .split(',')
             .map(str::trim)
@@ -81,39 +77,7 @@ pub const MAIL_FROM_KEY: &str = "MAIL_FROM";
 pub const TOTP_ISSUER_KEY: &str = "TOTP_ISSUER";
 pub const TOTP_KEY_KEY: &str = "TOTP_KEY";
 pub const OPENAPI_KEY: &str = "OPENAPI";
-pub const RELEASE_DIRECTORY_KEY: &str = "RELEASE_DIRECTORY";
 pub const WEB_ORIGINS_KEY: &str = "WEB_ORIGINS";
-
-/// Archive of `Paceless.app` in the release directory, built by `just dmg`
-pub const MAC_RELEASE_FILE: &str = "Paceless-{version}.zip";
-/// minisign signature of the archive, which the apps check before installing it
-pub const MAC_SIGNATURE_FILE: &str = "Paceless-{version}.zip.minisig";
-/// Disk image of `Paceless.app` in the release directory, built by `just dmg`, which the website links
-pub const MAC_DISK_IMAGE_FILE: &str = "Paceless-{version}.dmg";
-/// minisign signature of the disk image
-pub const MAC_DISK_IMAGE_SIGNATURE_FILE: &str = "Paceless-{version}.dmg.minisig";
-/// Archive of the Linux app for x86_64 in the release directory, built by `just cross`, which the website links
-pub const LINUX_ARCHIVE_FILE: &str = "Paceless-{version}-linux-x86_64.tar.gz";
-/// minisign signature of the Linux app's archive
-pub const LINUX_ARCHIVE_SIGNATURE_FILE: &str = "Paceless-{version}-linux-x86_64.tar.gz.minisig";
-/// Archive of the Windows app for x86_64 in the release directory, built by `just cross`, which the website links
-pub const WINDOWS_ARCHIVE_FILE: &str = "Paceless-{version}-windows-x86_64.zip";
-/// minisign signature of the Windows app's archive
-pub const WINDOWS_ARCHIVE_SIGNATURE_FILE: &str = "Paceless-{version}-windows-x86_64.zip.minisig";
-pub const RELEASE_VERSION_KEY: &str = "{version}";
-/// Files of a release, those of versions older than the server's are removed
-pub const RELEASE_FILES: [&str; 8] = [
-    MAC_RELEASE_FILE,
-    MAC_SIGNATURE_FILE,
-    MAC_DISK_IMAGE_FILE,
-    MAC_DISK_IMAGE_SIGNATURE_FILE,
-    LINUX_ARCHIVE_FILE,
-    LINUX_ARCHIVE_SIGNATURE_FILE,
-    WINDOWS_ARCHIVE_FILE,
-    WINDOWS_ARCHIVE_SIGNATURE_FILE,
-];
-/// How often the release directory is cleaned up, so releases copied after the start go too
-pub const RELEASE_CLEANUP_MINUTES: u64 = 60;
 
 pub const PASSWORD_MIN_LENGTH: usize = 8;
 

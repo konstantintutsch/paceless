@@ -19,6 +19,7 @@
 
 ### Removed
 
+- The sync server no longer serves the apps: `GET /release`, `GET /release/{system}`, `GET /release/{system}/signature` and `GET /download/{system}` are gone, as are `RELEASE_DIRECTORY` and the mount of `backend/releases`. The website serves the releases instead
 - The sync server no longer takes feedback: `POST /feedback`, `GET /admin/feedback`, `PUT /admin/feedback/{id}/done` and the feedback page of the admin dashboard are gone, and a migration drops the table `feedback` with the feedback received so far
 
 ## [0.16.0] - 2026-11-27

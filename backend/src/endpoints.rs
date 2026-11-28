@@ -12,7 +12,6 @@ use crate::config;
 
 pub mod admin;
 pub mod auth;
-pub mod release;
 pub mod sessions;
 pub mod sync;
 pub mod users;
@@ -23,7 +22,6 @@ pub fn router() -> OpenApiRouter<AppState> {
         .routes(routes!(health))
         .merge(admin::router())
         .merge(auth::router())
-        .merge(release::router())
         .merge(sessions::router())
         .merge(sync::router())
         .merge(users::router())
