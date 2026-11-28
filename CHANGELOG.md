@@ -12,6 +12,7 @@
 - `just deploy host:directory` copies the release to the releases directory of the website, e.g. `host:paceless/releases`, and publishes it there: it links the downloads `Paceless.dmg`, `Paceless-linux-x86_64.tar.gz` and `Paceless-windows-x86_64.zip` to it, writes its version to `release.json` and removes the files of other versions
 - Feedback in the About tab of the settings opens a new issue on GitHub instead of a form that sends it to the sync server
 - The About tab of the settings links the source code on GitHub
+- CI runs on GitHub Actions and pushes the images of the sync server and the web app to `ghcr.io/konstantintutsch/paceless/backend` and `ghcr.io/konstantintutsch/paceless/web` instead of the Gitea container registry
 - Paceless is open source under the GNU Affero General Public License 3.0, at https://github.com/konstantintutsch/paceless
 
 ### Fixed
