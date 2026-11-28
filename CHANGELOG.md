@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Changed
+
+- Paceless is open source under the GNU Affero General Public License 3.0, at https://github.com/konstantintutsch/paceless
+
 ### Fixed
 
 - `just deploy` and `just cross` cross-compile the Linux app and the sync server for the target platform instead of building them under emulation, which took over an hour on a Mac with Apple silicon

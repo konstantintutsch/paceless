@@ -1,1 +1,1 @@
-- `regexes.yaml`: https://github.com/ua-parser/uap-core/blob/master/regexes.yaml
+- `regexes.yaml`: https://github.com/ua-parser/uap-core/blob/master/regexes.yaml, licensed under the Apache License 2.0
