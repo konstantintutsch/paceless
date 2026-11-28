@@ -1,7 +1,7 @@
 #!/bin/sh
 # Builds the Linux app for the platform in $1, by default linux/amd64, and the Windows app for
 # x86_64 in Docker as target/release/Paceless-<version>-linux-<architecture>.tar.gz and
-# target/release/Paceless-<version>-windows-x86_64.zip, which the sync server hands to the website.
+# target/release/Paceless-<version>-windows-x86_64.zip, which the website offers and the apps update from.
 # Signs both with the minisign key in PACELESS_SIGNING_KEY, by default ~/.minisign/paceless.key
 set -eu
 

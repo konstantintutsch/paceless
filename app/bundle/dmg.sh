@@ -1,6 +1,6 @@
 #!/bin/sh
 # Builds target/release/Paceless.app and packs it into target/release/Paceless-<version>.dmg and
-# target/release/Paceless-<version>.zip, which the sync server hands to older apps as their update.
+# target/release/Paceless-<version>.zip, which older apps download from the website as their update.
 # Signs both with the minisign key in PACELESS_SIGNING_KEY, by default ~/.minisign/paceless.key
 set -eu
 
