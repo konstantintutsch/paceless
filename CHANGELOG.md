@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Fixed
+
+- A day in the plan grows with its recurring tasks when they wrap onto several lines, instead of overlapping the next day
+
 ## [0.17.0] - 2026-11-28
 
 ### Added
