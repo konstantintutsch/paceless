@@ -48,9 +48,11 @@ deploy destination platform="linux/amd64": dmg cross
     docker build --platform "{{platform}}" --file web/Dockerfile --build-arg PACELESS_SERVER --tag ghcr.io/konstantintutsch/paceless/web:latest .
     destination="{{destination}}" && docker save ghcr.io/konstantintutsch/paceless/backend:latest ghcr.io/konstantintutsch/paceless/web:latest | gzip | ssh "${destination%%:*}" 'gunzip | docker load'
 
-# Start the sync server and its database, configured in backend/.env
+# Build the images of the sync server and the web app from the repository, then start them and the database, configured in backend/.env
 backend:
-    docker compose --file backend/docker-compose.yaml up --build --detach
+    docker build --file backend/Dockerfile --tag ghcr.io/konstantintutsch/paceless/backend:latest .
+    docker build --file web/Dockerfile --build-arg PACELESS_SERVER --tag ghcr.io/konstantintutsch/paceless/web:latest .
+    docker compose --file backend/docker-compose.yaml up --detach
 
 # Stop the sync server and its database
 down:
