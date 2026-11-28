@@ -56,14 +56,14 @@ The sync server does not start if a variable is missing or invalid.
 
 ## 3. Start
 
-Set the images of the release in `compose.override.yaml` next to `compose.yaml`, which Docker Compose reads with it. Besides versions such as `0.17.0`, there are `latest` and `main`:
+Set the images of the newest release in `compose.override.yaml` next to `compose.yaml`, which Docker Compose reads with it. To stay on one release, use its version instead of `latest`, e.g. `0.17.0`:
 
 ```yaml
 services:
   backend:
-    image: ghcr.io/konstantintutsch/paceless/backend:0.17.0
+    image: ghcr.io/konstantintutsch/paceless/backend:latest
   web:
-    image: ghcr.io/konstantintutsch/paceless/web:0.17.0
+    image: ghcr.io/konstantintutsch/paceless/web:latest
 ```
 
 ```sh
@@ -89,7 +89,7 @@ Admins cannot take the role from themselves or delete their own account, so one 
 
 ## Update
 
-Read the release's section in `CHANGELOG.md` and back up the database. Then download `compose.yaml` again as in step 1, set its version in `compose.override.yaml` and pull and start again as in step 3.
+Read the release's section in `CHANGELOG.md` and back up the database. Then download `compose.yaml` again as in step 1 and pull and start again as in step 3.
 
 ## Backup and Restore
 
