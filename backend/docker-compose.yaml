@@ -1,10 +1,6 @@
 services:
   backend:
-    # The image of CI, `--build` builds it from the repository instead
     image: ghcr.io/konstantintutsch/paceless/backend:latest
-    build:
-      context: ..
-      dockerfile: backend/Dockerfile
     container_name: paceless-backend
     restart: always
     env_file: .env
@@ -23,12 +19,6 @@ services:
 
   web:
     image: ghcr.io/konstantintutsch/paceless/web:latest
-    build:
-      context: ..
-      dockerfile: web/Dockerfile
-      # Sync server the web app offers, e.g. `sync.example.com`, none by default
-      args:
-        - PACELESS_SERVER
     container_name: paceless-web
     restart: always
     # Caddy on the host proxies to this port
