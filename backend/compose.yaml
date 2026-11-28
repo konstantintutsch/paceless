@@ -1,6 +1,7 @@
 services:
   backend:
-    image: paceless/backend:latest
+    # The image of CI, `--build` builds it from the repository instead
+    image: ghcr.io/konstantintutsch/paceless/backend:latest
     build:
       context: ..
       dockerfile: backend/Dockerfile
@@ -21,7 +22,7 @@ services:
       retries: 3
 
   web:
-    image: paceless/web:latest
+    image: ghcr.io/konstantintutsch/paceless/web:latest
     build:
       context: ..
       dockerfile: web/Dockerfile
