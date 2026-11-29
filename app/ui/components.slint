@@ -1,5 +1,5 @@
 import { Theme } from "theme.slint";
-import { Task, Block, Names, Store } from "store.slint";
+import { Task, Block, Names, Store, MarkdownKind } from "store.slint";
 
 export component GoalDot inherits VerticalLayout {
     in property <color> color;
@@ -367,6 +367,95 @@ export component DropLine inherits Rectangle {
     background: Theme.accent;
 }
 
+// Description in Markdown, whose check boxes report their index when clicked. Where clicks on the
+// text belong to an area below it, one Markdown draws the text without the check boxes and another
+// one above the area the check boxes without the text.
+export component Markdown inherits VerticalLayout {
+    in property <string> source;
+    in property <length> font-size: Theme.body;
+    in property <color> color: Theme.text;
+    in property <bool> show-text: true;
+    in property <bool> show-checks: true;
+    callback check(int);
+
+    spacing: root.font-size * 0.25;
+
+    for block in Store.markdown(root.source): HorizontalLayout {
+        padding-left: block.depth * root.font-size * 1.25;
+        spacing: root.font-size * 0.5;
+
+        if block.quote: Rectangle {
+            width: 2px;
+            visible: root.show-text;
+            background: Theme.border;
+        }
+
+        if block.marker != "": Text {
+            text: block.marker;
+            visible: root.show-text;
+            font-size: root.font-size;
+            color: Theme.muted;
+        }
+
+        // In line with the middle of the first line of the text
+        if block.check >= 0: VerticalLayout {
+            padding-top: root.font-size * 0.2;
+            alignment: start;
+
+            Rectangle {
+                width: root.font-size * 0.9;
+                height: self.width;
+                visible: root.show-checks;
+                border-radius: 3px;
+                border-width: block.checked ? 0 : 1.5px;
+                border-color: box.has-hover ? Theme.muted : Theme.border;
+                background: block.checked ? Theme.accent : Theme.clear;
+                animate background, border-color { duration: Theme.fast; }
+
+                if block.checked: Path {
+                    width: 70%;
+                    height: 70%;
+                    viewbox-width: 10;
+                    viewbox-height: 10;
+                    commands: "M 1.5 5.2 L 4 7.5 L 8.5 2.5";
+                    stroke: Theme.surface;
+                    stroke-width: 1.5px;
+                }
+
+                box := TouchArea {
+                    mouse-cursor: pointer;
+                    clicked => {
+                        root.check(block.check);
+                    }
+                }
+            }
+        }
+
+        if block.kind == MarkdownKind.rule: Rectangle {
+            height: root.font-size;
+
+            Rectangle {
+                height: 1px;
+                visible: root.show-text;
+                background: Theme.border;
+            }
+        }
+
+        // Headings a little larger the higher they are, done items faded
+        if block.kind != MarkdownKind.rule: StyledText {
+            horizontal-stretch: 1;
+            text: block.text;
+            visible: root.show-text;
+            default-font-size: block.kind != MarkdownKind.heading ? root.font-size : block.level == 1 ? root.font-size * 1.3 : block.level == 2 ? root.font-size * 1.15 : root.font-size;
+            default-color: block.checked ? Theme.muted : root.color;
+            link-color: root.color;
+            link-clicked(link) => {
+                Platform.open-url(link);
+            }
+        }
+    }
+}
+
 export component TaskRow inherits Rectangle {
     in property <int> index;
     in property <Task> task;
@@ -400,7 +489,7 @@ export component TaskRow inherits Rectangle {
         // A bit more space below the description
         padding-bottom: root.task.description != "" ? 14px : 0;
         alignment: center;
-        spacing: 2px;
+        spacing: root.task.description != "" ? 2px : 0;
 
         // The number, goal and labels in line with the title
         HorizontalLayout {
@@ -462,15 +551,15 @@ export component TaskRow inherits Rectangle {
         }
 
         // Below the title, in line with it
-        if root.task.description != "": HorizontalLayout {
+        HorizontalLayout {
             // The number, the goal dot and their spacing
             padding-left: 24px + 10px + 10px + 10px;
 
-            Text {
-                text: root.task.description;
+            description := Markdown {
+                source: root.task.description;
                 font-size: Theme.compact;
                 color: Theme.muted;
-                wrap: word-wrap;
+                show-checks: false;
             }
         }
     }
@@ -488,6 +577,19 @@ export component TaskRow inherits Rectangle {
         }
         dropped => {
             root.dropped();
+        }
+    }
+
+    // The check boxes of the description over the row, which takes the clicks on its text
+    if root.task.description != "": Markdown {
+        x: description.absolute-position.x - root.absolute-position.x;
+        y: description.absolute-position.y - root.absolute-position.y;
+        width: description.width;
+        source: root.task.description;
+        font-size: Theme.compact;
+        show-text: false;
+        check(index) => {
+            Store.check(root.task.id, index);
         }
     }
 

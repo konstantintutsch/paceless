@@ -5,8 +5,9 @@ use diesel::prelude::*;
 use slint::{ComponentHandle, Model, SharedString, VecModel};
 use std::rc::Rc;
 
-use crate::app::{App, PALETTE, date, hex};
+use crate::app::{App, PALETTE, date, hex, model};
 use crate::database::manager::{entries, goals, routines, tasks};
+use crate::markdown;
 use crate::models::entries::Entry;
 use crate::models::goals::Goal;
 use crate::models::routines::{BIWEEKLY, MONTHLY_ROW, Routine, WEEKLY, YEARLY_ROW, bit};
@@ -34,6 +35,8 @@ impl App {
             .into());
         on!(on_edit, |app, task, offset| app.edit(&task, offset));
         on!(on_remove, |app, id| app.remove(&id));
+        store.on_markdown(|source| model(markdown::blocks(&source)));
+        on!(on_check, |app, id, index| app.check(&id, index as usize));
         on!(on_move, |app, from, to| app
             .move_task(from as usize, to as usize));
         on!(on_toggle, |app| app.toggle());
@@ -245,6 +248,18 @@ impl App {
             let mut task = tasks::get(conn, id)?;
             stop(conn, Some(id))?;
             task.deleted = true;
+            tasks::save(conn, task)
+        });
+    }
+
+    /// Ticks or unticks a check box of the task's description, none for an index past its boxes
+    fn check(self: &Rc<Self>, id: &str, index: usize) {
+        self.change(|conn| {
+            let mut task = tasks::get(conn, id)?;
+            let Some(description) = markdown::check(&task.description, index) else {
+                return Ok(());
+            };
+            task.description = description;
             tasks::save(conn, task)
         });
     }

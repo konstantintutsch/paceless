@@ -153,6 +153,24 @@ export struct Month {
     days: [MonthDay],
 }
 
+export enum MarkdownKind { paragraph, heading, item, rule }
+
+// Block of a description in Markdown
+export struct MarkdownBlock {
+    kind: MarkdownKind,
+    text: styled-text,
+    // Of a heading, from 1
+    level: int,
+    // Nesting in lists
+    depth: int,
+    quote: bool,
+    // Bullet or number of an item
+    marker: string,
+    // Index of the check box of an item among those of the description, -1 for none
+    check: int,
+    checked: bool,
+}
+
 export global Store {
     // Active goals first, then archived ones
     in property <[Goal]> goals;
@@ -207,6 +225,10 @@ export global Store {
     // from today; an open task moved to another coming day goes to its end
     callback edit(Task, int);
     callback remove(string);
+    // Blocks of a description in Markdown
+    pure callback markdown(string) -> [MarkdownBlock];
+    // Ticks or unticks a check box of a task's description by the task's ID and the box's index
+    callback check(string, int);
     // Moves a task of the day's list so it ends up at the second index
     callback move(int, int);
     // Shows the day so many days from today

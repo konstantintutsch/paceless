@@ -10,6 +10,7 @@ mod account;
 mod actions;
 mod app;
 mod database;
+mod markdown;
 #[cfg(target_os = "macos")]
 mod menubar;
 mod models;
