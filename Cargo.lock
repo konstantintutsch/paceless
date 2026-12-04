@@ -607,7 +607,7 @@ dependencies = [
 
 [[package]]
 name = "backend"
-version = "0.18.0"
+version = "0.18.1"
 dependencies = [
  "aes-gcm",
  "argon2",
@@ -4660,7 +4660,7 @@ dependencies = [
 
 [[package]]
 name = "paceless"
-version = "0.18.0"
+version = "0.18.1"
 dependencies = [
  "async-channel",
  "chrono",
@@ -5877,7 +5877,7 @@ dependencies = [
 
 [[package]]
 name = "shared"
-version = "0.18.0"
+version = "0.18.1"
 dependencies = [
  "chrono",
  "serde",
