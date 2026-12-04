@@ -397,35 +397,46 @@ export component Markdown inherits VerticalLayout {
             color: Theme.muted;
         }
 
-        // In line with the middle of the first line of the text
+        // As high as the first line of the text, with the box in its middle
         if block.check >= 0: VerticalLayout {
-            padding-top: root.font-size * 0.2;
             alignment: start;
 
             Rectangle {
                 width: root.font-size * 0.9;
-                height: self.width;
-                visible: root.show-checks;
-                border-radius: 3px;
-                border-width: block.checked ? 0 : 1.5px;
-                border-color: box.has-hover ? Theme.muted : Theme.border;
-                background: block.checked ? Theme.accent : Theme.clear;
-                animate background, border-color { duration: Theme.fast; }
+                height: line.preferred-height;
 
-                if block.checked: Path {
-                    width: 70%;
-                    height: 70%;
-                    viewbox-width: 10;
-                    viewbox-height: 10;
-                    commands: "M 1.5 5.2 L 4 7.5 L 8.5 2.5";
-                    stroke: Theme.surface;
-                    stroke-width: 1.5px;
+                line := Text {
+                    text: " ";
+                    visible: false;
+                    font-size: root.font-size;
                 }
 
-                box := TouchArea {
-                    mouse-cursor: pointer;
-                    clicked => {
-                        root.check(block.check);
+                Rectangle {
+                    width: parent.width;
+                    height: self.width;
+                    y: (parent.height - self.height) / 2;
+                    visible: root.show-checks;
+                    border-radius: 3px;
+                    border-width: block.checked ? 0 : 1.5px;
+                    border-color: box.has-hover ? Theme.muted : Theme.border;
+                    background: block.checked ? Theme.accent : Theme.clear;
+                    animate background, border-color { duration: Theme.fast; }
+
+                    if block.checked: Path {
+                        width: 70%;
+                        height: 70%;
+                        viewbox-width: 10;
+                        viewbox-height: 10;
+                        commands: "M 1.5 5.2 L 4 7.5 L 8.5 2.5";
+                        stroke: Theme.surface;
+                        stroke-width: 1.5px;
+                    }
+
+                    box := TouchArea {
+                        mouse-cursor: pointer;
+                        clicked => {
+                            root.check(block.check);
+                        }
                     }
                 }
             }
@@ -585,6 +596,7 @@ export component TaskRow inherits Rectangle {
         x: description.absolute-position.x - root.absolute-position.x;
         y: description.absolute-position.y - root.absolute-position.y;
         width: description.width;
+        height: description.height;
         source: root.task.description;
         font-size: Theme.compact;
         show-text: false;

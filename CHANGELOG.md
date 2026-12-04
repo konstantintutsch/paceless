@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Fixed
+
+- Check boxes of descriptions in the list of tasks line up with their items instead of drifting further down with every item
+
 ## [0.18.0] - 2026-12-04
 
 ### Added
