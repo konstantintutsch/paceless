@@ -1,6 +1,6 @@
 import { Theme, Shortcuts } from "theme.slint";
 import { Store, Preferences } from "store.slint";
-import { GoalDot, Action } from "components.slint";
+import { GoalDot, Action, Markdown } from "components.slint";
 
 // Start screen and working screen: only the next task, nothing else.
 export component FocusView inherits FocusScope {
@@ -195,6 +195,11 @@ export component FocusView inherits FocusScope {
                     root.focus();
                     return accept;
                 }
+                // 1 to 9 tick the check boxes, without modifiers
+                if (event.text >= "1" && event.text <= "9" && event.text.character-count == 1 && !event.modifiers.control && !event.modifiers.meta && !event.modifiers.alt) {
+                    Store.check(Store.focus.id, event.text.to-float() - 1);
+                    return accept;
+                }
                 reject
             }
 
@@ -222,11 +227,11 @@ export component FocusView inherits FocusScope {
                         wrap: word-wrap;
                     }
 
-                    Text {
-                        text: Store.focus.description;
-                        font-size: Theme.body;
-                        color: Theme.text;
-                        wrap: word-wrap;
+                    Markdown {
+                        source: Store.focus.description;
+                        check(index) => {
+                            Store.check(Store.focus.id, index);
+                        }
                     }
                 }
             }

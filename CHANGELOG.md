@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Added
+
+- Descriptions of tasks are Markdown: headings, bold, italic, strikethrough, code, links to the web and to email, lists, quotes, tables and rules. Check boxes like `- [ ] step` tick with a click in the list of tasks and in the open description of the focus task, where 1 to 9 tick them with the keyboard
+
 ## [0.17.1] - 2026-11-28
 
 ### Fixed
