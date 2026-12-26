@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.19.0] - 2026-12-26
+
 ### Added
 
 - Synced rows have the time each of their fields changed last, synced as `changed_at`. Rows without it, from older devices, changed all the fields they have at `updated_at`
