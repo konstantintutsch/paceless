@@ -3,19 +3,7 @@ use diesel::prelude::*;
 use crate::database::schema::routines;
 use crate::models::routines::Routine;
 
-super::synced!(
-    routines,
-    Routine,
-    goal_id,
-    title,
-    weekday,
-    repeat,
-    weekdays,
-    day,
-    variants,
-    next_variant,
-    position
-);
+super::synced!(routines, Routine);
 
 /// By position, the order within each of their days
 pub fn list(conn: &mut SqliteConnection) -> QueryResult<Vec<Routine>> {

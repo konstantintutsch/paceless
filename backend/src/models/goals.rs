@@ -1,5 +1,6 @@
 use chrono::{DateTime, Utc};
 use diesel::prelude::*;
+use serde_json::Value;
 use uuid::Uuid;
 
 use crate::database::schema;
@@ -17,6 +18,8 @@ pub struct Goal {
     pub archived: bool,
     pub updated_at: DateTime<Utc>,
     pub deleted: bool,
+    /// When each field changed last
+    pub changed_at: Value,
 }
 
 impl Goal {
@@ -31,6 +34,7 @@ impl Goal {
             archived: goal.archived,
             updated_at: goal.updated_at,
             deleted: goal.deleted,
+            changed_at: super::write_changed_at(&goal.changed_at),
         }
     }
 }
@@ -46,6 +50,7 @@ impl From<Goal> for shared::sync::Goal {
             archived: goal.archived,
             updated_at: goal.updated_at,
             deleted: goal.deleted,
+            changed_at: super::read_changed_at(goal.changed_at),
         }
     }
 }

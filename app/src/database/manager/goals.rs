@@ -3,7 +3,7 @@ use diesel::prelude::*;
 use crate::database::schema::goals;
 use crate::models::goals::Goal;
 
-super::synced!(goals, Goal, name, description, color, position, archived);
+super::synced!(goals, Goal);
 
 /// Active goals first, each in their order
 pub fn list(conn: &mut SqliteConnection) -> QueryResult<Vec<Goal>> {

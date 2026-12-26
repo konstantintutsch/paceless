@@ -1,6 +1,6 @@
 super::synced!(
     tasks,
-    crate::models::tasks::Task,
+    Task,
     goal_id,
     routine_id,
     title,

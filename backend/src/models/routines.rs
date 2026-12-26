@@ -1,5 +1,6 @@
 use chrono::{DateTime, NaiveDate, Utc};
 use diesel::prelude::*;
+use serde_json::Value;
 use uuid::Uuid;
 
 use crate::database::schema;
@@ -21,6 +22,8 @@ pub struct Routine {
     pub position: i32,
     pub updated_at: DateTime<Utc>,
     pub deleted: bool,
+    /// When each field changed last
+    pub changed_at: Value,
 }
 
 impl Routine {
@@ -39,6 +42,7 @@ impl Routine {
             position: routine.position,
             updated_at: routine.updated_at,
             deleted: routine.deleted,
+            changed_at: super::write_changed_at(&routine.changed_at),
         }
     }
 }
@@ -58,6 +62,7 @@ impl From<Routine> for shared::sync::Routine {
             position: routine.position,
             updated_at: routine.updated_at,
             deleted: routine.deleted,
+            changed_at: super::read_changed_at(routine.changed_at),
         }
     }
 }

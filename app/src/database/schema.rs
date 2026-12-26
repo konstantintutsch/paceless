@@ -9,6 +9,7 @@ diesel::table! {
         updated_at -> Timestamp,
         deleted -> Bool,
         dirty -> Bool,
+        changed_at -> Text,
     }
 }
 
@@ -23,6 +24,7 @@ diesel::table! {
         deleted -> Bool,
         dirty -> Bool,
         description -> Text,
+        changed_at -> Text,
     }
 }
 
@@ -48,6 +50,7 @@ diesel::table! {
         repeat -> SmallInt,
         weekdays -> SmallInt,
         day -> Nullable<Date>,
+        changed_at -> Text,
     }
 }
 
@@ -67,6 +70,7 @@ diesel::table! {
         due -> Nullable<Date>,
         due_early -> Bool,
         due_moved -> Bool,
+        changed_at -> Text,
     }
 }
 

@@ -27,6 +27,9 @@ const CONNECT_TIMEOUT: Duration = Duration::from_secs(10);
 /// Of a whole request to the sync server, so one that stops answering does not block the requests
 /// after it
 const REQUEST_TIMEOUT: Duration = Duration::from_secs(60);
+/// Bytes of an answer, a device pulls everything the account has when it signs in
+#[cfg(not(target_arch = "wasm32"))]
+const RESPONSE_LIMIT: u64 = 64 * 1024 * 1024;
 
 /// Sync server of devices that have not chosen one, set by `PACELESS_SERVER` at build time, empty
 /// without one
@@ -116,6 +119,8 @@ impl Client {
             Ok(mut response) => {
                 let text = response
                     .body_mut()
+                    .with_config()
+                    .limit(RESPONSE_LIMIT)
                     .read_to_string()
                     .map_err(|_| Error::Network)?;
                 decode(response.status().as_u16(), &text)
@@ -399,16 +404,10 @@ impl Sync {
                             tasks::clean(conn, &pushed.1)?;
                             entries::clean(conn, &pushed.2)?;
                             routines::clean(conn, &pushed.3)?;
-                            goals::pull(conn, changes.goals.into_iter().map(Into::into).collect())?;
-                            tasks::pull(conn, changes.tasks.into_iter().map(Into::into).collect())?;
-                            entries::pull(
-                                conn,
-                                changes.entries.into_iter().map(Into::into).collect(),
-                            )?;
-                            routines::pull(
-                                conn,
-                                changes.routines.into_iter().map(Into::into).collect(),
-                            )?;
+                            goals::pull(conn, changes.goals)?;
+                            tasks::pull(conn, changes.tasks)?;
+                            entries::pull(conn, changes.entries)?;
+                            routines::pull(conn, changes.routines)?;
                             preferences::set(conn, CURSOR_KEY, &response.cursor.to_string())?;
                             preferences::set(conn, SYNCED_AT_KEY, &Utc::now().to_rfc3339())
                         });

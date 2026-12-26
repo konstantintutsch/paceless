@@ -622,6 +622,7 @@ dependencies = [
  "log",
  "serde",
  "serde-saphyr",
+ "serde_json",
  "sha2",
  "shared",
  "tokio",
@@ -5882,6 +5883,7 @@ version = "0.18.1"
 dependencies = [
  "chrono",
  "serde",
+ "serde_json",
  "utoipa",
  "uuid",
 ]

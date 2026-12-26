@@ -1,6 +1,6 @@
 super::synced!(
     routines,
-    crate::models::routines::Routine,
+    Routine,
     goal_id,
     title,
     weekday,

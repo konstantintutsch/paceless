@@ -17,6 +17,8 @@ pub struct Goal {
     pub updated_at: NaiveDateTime,
     pub deleted: bool,
     pub dirty: bool,
+    /// When each field changed last, as JSON
+    pub changed_at: String,
 }
 
 impl Goal {
@@ -31,6 +33,7 @@ impl Goal {
             updated_at: Utc::now().naive_utc(),
             deleted: false,
             dirty: true,
+            changed_at: "{}".to_string(),
         }
     }
 }
@@ -46,6 +49,7 @@ impl From<Goal> for shared::sync::Goal {
             archived: goal.archived,
             updated_at: goal.updated_at.and_utc(),
             deleted: goal.deleted,
+            changed_at: super::read_changed_at(&goal.changed_at),
         }
     }
 }
@@ -62,6 +66,7 @@ impl From<shared::sync::Goal> for Goal {
             updated_at: goal.updated_at.naive_utc(),
             deleted: goal.deleted,
             dirty: false,
+            changed_at: super::write_changed_at(&goal.changed_at),
         }
     }
 }

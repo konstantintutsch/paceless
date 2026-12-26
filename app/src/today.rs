@@ -4,6 +4,7 @@
 
 use chrono::{Datelike, NaiveDate};
 use diesel::prelude::*;
+use shared::sync::Change;
 
 use crate::database::manager::{goals, routines, tasks};
 use crate::models::tasks::Task;
@@ -28,11 +29,12 @@ pub fn weekday(day: NaiveDate) -> i16 {
 pub fn renumber(
     conn: &mut SqliteConnection,
     tasks: impl IntoIterator<Item = Task>,
+    change: Change,
 ) -> QueryResult<()> {
     for (position, mut task) in tasks.into_iter().enumerate() {
         if task.position != position as i32 {
             task.position = position as i32;
-            tasks::save(conn, task)?;
+            tasks::save_as(conn, task, change)?;
         }
     }
 
@@ -108,16 +110,16 @@ pub fn prepare(conn: &mut SqliteConnection, today: NaiveDate) -> QueryResult<()>
         return Ok(());
     }
     for task in top {
-        tasks::save(conn, task)?;
+        tasks::save_as(conn, task, Change::Automatic)?;
     }
     due.sort_by_key(|task| task.due);
     for mut task in due {
         task.due_moved = true;
-        tasks::save(conn, task.clone())?;
+        tasks::save_as(conn, task.clone(), Change::Automatic)?;
         raise(&mut listed, task, today);
     }
 
-    renumber(conn, listed)
+    renumber(conn, listed, Change::Automatic)
 }
 
 #[cfg(test)]
@@ -319,7 +321,7 @@ mod tests {
 
         let mut listed = open(conn, day(19)).unwrap();
         listed.reverse();
-        renumber(conn, listed).unwrap();
+        renumber(conn, listed, Change::User).unwrap();
         prepare(conn, day(19)).unwrap();
 
         assert_eq!(titles(conn, day(19)), ["Planned", "Due"]);
@@ -341,5 +343,42 @@ mod tests {
         prepare(conn, day(19)).unwrap();
 
         assert_eq!(titles(conn, day(19)), ["Overdue", "Early", "Planned"]);
+    }
+
+    /// Rows of `from` as the server has them after a sync
+    fn sync(from: &mut SqliteConnection, to: &mut SqliteConnection) {
+        let rows = tasks::all(from).unwrap();
+        tasks::pull(to, rows.into_iter().map(Into::into).collect()).unwrap();
+    }
+
+    #[test]
+    fn tasks_completed_elsewhere_stay_completed_on_their_day() {
+        let (here, elsewhere) = (&mut connection(), &mut connection());
+        let goal = Goal::new("Training".into(), "#b8876c".into(), 0);
+        let mut routine = Routine::new(goal.id.clone(), 0, "Stretch", &[] as &[&str], 0);
+        routine.set_repeat(crate::models::routines::DAILY, 1, day(17));
+        for conn in [&mut *here, &mut *elsewhere] {
+            goals::save(conn, goal.clone()).unwrap();
+            routines::save(conn, routine.clone()).unwrap();
+        }
+        tasks::save(here, Task::new(goal.id, "Write".into(), day(17))).unwrap();
+        sync(here, elsewhere);
+
+        // the other device completes both tasks before this one, signed out, prepares its days
+        prepare(elsewhere, day(17)).unwrap();
+        for mut task in open(elsewhere, day(17)).unwrap() {
+            task.completed_at = Some(chrono::Utc::now().naive_utc());
+            tasks::save_completed(elsewhere, task).unwrap();
+        }
+        prepare(here, day(17)).unwrap();
+        prepare(here, day(18)).unwrap();
+        assert_eq!(open(here, day(18)).unwrap().len(), 2);
+
+        sync(elsewhere, here);
+
+        assert_eq!(open(here, day(18)).unwrap().len(), 0);
+        let mut done = titles(here, day(17));
+        done.sort();
+        assert_eq!(done, ["Stretch", "Write"]);
     }
 }

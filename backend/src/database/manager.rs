@@ -30,35 +30,66 @@ pub fn run_pending_migrations(pool: &DbPool) {
         .expect("Failed to run pending database migrations");
 }
 
-/// Queries of a synced table: `$column`s are the columns a newer row overwrites, besides
-/// `updated_at` and `deleted`
+/// Queries of a synced table: `$column`s are the columns a merged row overwrites, besides
+/// `updated_at`, `deleted` and `changed_at`
 macro_rules! synced {
-    ($table:ident, $row:ty, $($column:ident),+) => {
+    ($table:ident, $row:ident, $($column:ident),+) => {
         use diesel::prelude::*;
         use diesel::upsert::excluded;
+        use shared::sync::Record;
+        use std::collections::HashMap;
         use uuid::Uuid;
 
         use crate::config;
         use crate::database::schema::$table;
+        use crate::models::$table::$row;
 
-        /// Stores the rows unless the stored row is newer or belongs to another user
-        pub fn upsert(conn: &mut PgConnection, rows: &[$row]) -> QueryResult<()> {
+        /// Merges the rows of a device into the stored ones, leaving out rows of other users
+        pub fn push(
+            conn: &mut PgConnection,
+            user_id: Uuid,
+            rows: &[shared::sync::$row],
+        ) -> QueryResult<()> {
             for chunk in rows.chunks(config::SYNC_BATCH_ROWS) {
+                let mut stored: HashMap<Uuid, shared::sync::$row> = $table::table
+                    .filter($table::user_id.eq(user_id))
+                    .filter($table::id.eq_any(chunk.iter().map(|row| row.id)))
+                    .select($row::as_select())
+                    .load(conn)?
+                    .into_iter()
+                    .map(|row| (row.id, row.into()))
+                    .collect();
+                let merged: Vec<$row> = chunk
+                    .iter()
+                    .filter_map(|row| {
+                        let Some(stored) = stored.remove(&row.id) else {
+                            return Some(row.clone());
+                        };
+                        let mut merged = stored.clone().merge(row.clone());
+                        // devices older than `changed_at` only take rows with a newer `updated_at`
+                        if merged != stored && merged.updated_at == stored.updated_at {
+                            merged.updated_at += chrono::Duration::microseconds(1);
+                        }
+                        // written if the stored row changes or the device has to pull the merged one
+                        (merged != stored || merged != *row).then_some(merged)
+                    })
+                    .map(|row| $row::new(user_id, row))
+                    .collect();
+
                 let statement = diesel::insert_into($table::table)
-                    .values(chunk)
+                    .values(&merged)
                     .on_conflict($table::id)
                     .do_update()
                     .set((
                         $($table::$column.eq(excluded($table::$column)),)+
                         $table::updated_at.eq(excluded($table::updated_at)),
                         $table::deleted.eq(excluded($table::deleted)),
+                        $table::changed_at.eq(excluded($table::changed_at)),
                     ));
                 // `filter` of an upsert, not of a query
                 diesel::query_dsl::methods::FilterDsl::filter(
                     statement,
-                    $table::user_id
-                        .eq(excluded($table::user_id))
-                        .and($table::updated_at.lt(excluded($table::updated_at))),
+                    $table::user_id.eq(excluded($table::user_id)),
                 )
                 .execute(conn)?;
             }

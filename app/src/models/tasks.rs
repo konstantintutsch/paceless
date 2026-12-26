@@ -25,6 +25,8 @@ pub struct Task {
     pub updated_at: NaiveDateTime,
     pub deleted: bool,
     pub dirty: bool,
+    /// When each field changed last, as JSON
+    pub changed_at: String,
 }
 
 impl Task {
@@ -44,6 +46,7 @@ impl Task {
             updated_at: Utc::now().naive_utc(),
             deleted: false,
             dirty: true,
+            changed_at: "{}".to_string(),
         }
     }
 
@@ -77,6 +80,7 @@ impl From<Task> for shared::sync::Task {
             completed_at: task.completed_at.map(|time| time.and_utc()),
             updated_at: task.updated_at.and_utc(),
             deleted: task.deleted,
+            changed_at: super::read_changed_at(&task.changed_at),
         }
     }
 }
@@ -98,6 +102,7 @@ impl From<shared::sync::Task> for Task {
             updated_at: task.updated_at.naive_utc(),
             deleted: task.deleted,
             dirty: false,
+            changed_at: super::write_changed_at(&task.changed_at),
         }
     }
 }

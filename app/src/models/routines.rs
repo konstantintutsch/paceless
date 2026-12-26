@@ -31,6 +31,8 @@ pub struct Routine {
     pub updated_at: NaiveDateTime,
     pub deleted: bool,
     pub dirty: bool,
+    /// When each field changed last, as JSON
+    pub changed_at: String,
     pub repeat: i16,
     /// Weekdays it repeats on weekly and every two weeks, bit 0 for Monday
     pub weekdays: i16,
@@ -77,6 +79,7 @@ impl Routine {
             updated_at: Utc::now().naive_utc(),
             deleted: false,
             dirty: true,
+            changed_at: "{}".to_string(),
             repeat: WEEKLY,
             weekdays: bit(weekday),
             day: None,
@@ -200,6 +203,7 @@ impl From<Routine> for shared::sync::Routine {
             position: routine.position,
             updated_at: routine.updated_at.and_utc(),
             deleted: routine.deleted,
+            changed_at: super::read_changed_at(&routine.changed_at),
         }
     }
 }
@@ -217,6 +221,7 @@ impl From<shared::sync::Routine> for Routine {
             updated_at: routine.updated_at.naive_utc(),
             deleted: routine.deleted,
             dirty: false,
+            changed_at: super::write_changed_at(&routine.changed_at),
             repeat: routine.repeat,
             // devices older than them repeat on their weekday
             weekdays: match routine.weekdays {

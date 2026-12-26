@@ -4,7 +4,7 @@ use diesel::prelude::*;
 use crate::database::schema::entries;
 use crate::models::entries::Entry;
 
-super::synced!(entries, Entry, task_id, started_at, ended_at);
+super::synced!(entries, Entry);
 
 /// The entry of the task being worked on
 pub fn running(conn: &mut SqliteConnection) -> QueryResult<Option<Entry>> {

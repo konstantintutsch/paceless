@@ -2,10 +2,22 @@
 
 ## [Unreleased]
 
+### Added
+
+- Synced rows have the time each of their fields changed last, synced as `changed_at`. Rows without it, from older devices, changed all the fields they have at `updated_at`
+
+### Changed
+
+- Changes of the same task, goal, recurring task or time entry on several devices are merged field by field instead of keeping only the newest row, e.g. moving a task on one device no longer undoes completing it on another
+- The apps pull everything from the sync server once after the update, to get the values that older versions left out
+- `POST /sync` takes up to 64 MB and the Mac, Linux and Windows apps read answers up to 64 MB, instead of 2 MB and 10 MB
+
 ### Fixed
 
 - The apps give up on a request to the sync server after 60 seconds, instead of no longer syncing until they are opened again when the server stops answering
 - A device stays signed in when it does not get the answer to `POST /auth/refresh`: the replaced refresh token works until the new one is used
+- Devices with an older version no longer erase fields they do not know, e.g. descriptions and due days, when they change a task, goal or recurring task
+- Tasks completed on another device are no longer open again after signing in on a device that prepared its day while signed out. What a device does on its own, moving unfinished and due tasks to today and adding recurring tasks, no longer wins over changes of the user
 
 ## [0.18.1] - 2026-12-04
 

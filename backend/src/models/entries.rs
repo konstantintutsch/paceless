@@ -1,5 +1,6 @@
 use chrono::{DateTime, Utc};
 use diesel::prelude::*;
+use serde_json::Value;
 use uuid::Uuid;
 
 use crate::database::schema;
@@ -15,6 +16,8 @@ pub struct Entry {
     pub ended_at: Option<DateTime<Utc>>,
     pub updated_at: DateTime<Utc>,
     pub deleted: bool,
+    /// When each field changed last
+    pub changed_at: Value,
 }
 
 impl Entry {
@@ -27,6 +30,7 @@ impl Entry {
             ended_at: entry.ended_at,
             updated_at: entry.updated_at,
             deleted: entry.deleted,
+            changed_at: super::write_changed_at(&entry.changed_at),
         }
     }
 }
@@ -40,6 +44,7 @@ impl From<Entry> for shared::sync::Entry {
             ended_at: entry.ended_at,
             updated_at: entry.updated_at,
             deleted: entry.deleted,
+            changed_at: super::read_changed_at(entry.changed_at),
         }
     }
 }

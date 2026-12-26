@@ -10,6 +10,7 @@ diesel::table! {
         ended_at -> Nullable<Timestamptz>,
         updated_at -> Timestamptz,
         deleted -> Bool,
+        changed_at -> Jsonb,
     }
 }
 
@@ -25,6 +26,7 @@ diesel::table! {
         updated_at -> Timestamptz,
         deleted -> Bool,
         description -> Text,
+        changed_at -> Jsonb,
     }
 }
 
@@ -61,6 +63,7 @@ diesel::table! {
         repeat -> Int2,
         weekdays -> Int2,
         day -> Nullable<Date>,
+        changed_at -> Jsonb,
     }
 }
 
@@ -95,6 +98,7 @@ diesel::table! {
         due -> Nullable<Date>,
         due_early -> Bool,
         due_moved -> Bool,
+        changed_at -> Jsonb,
     }
 }
 
