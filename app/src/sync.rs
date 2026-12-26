@@ -399,7 +399,7 @@ impl Sync {
                 match result {
                     Ok(response) => {
                         let changes = response.changes;
-                        app.db(|conn| {
+                        let ended = app.db(|conn| {
                             goals::clean(conn, &pushed.0)?;
                             tasks::clean(conn, &pushed.1)?;
                             entries::clean(conn, &pushed.2)?;
@@ -409,8 +409,12 @@ impl Sync {
                             entries::pull(conn, changes.entries)?;
                             routines::pull(conn, changes.routines)?;
                             preferences::set(conn, CURSOR_KEY, &response.cursor.to_string())?;
-                            preferences::set(conn, SYNCED_AT_KEY, &Utc::now().to_rfc3339())
+                            preferences::set(conn, SYNCED_AT_KEY, &Utc::now().to_rfc3339())?;
+                            entries::end_overlapped(conn)
                         });
+                        if ended {
+                            app.sync.soon(app);
+                        }
                         account.set_state(2);
                         app.refresh();
                     }

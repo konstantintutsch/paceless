@@ -118,8 +118,9 @@ pub(crate) use synced;
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::models::entries::Entry;
     use crate::models::tasks::Task;
-    use chrono::{NaiveDate, Utc};
+    use chrono::{Duration, NaiveDate, Utc};
     use shared::sync::{Change, Record};
 
     fn connection() -> SqliteConnection {
@@ -165,6 +166,24 @@ mod tests {
 
         tasks::pull(conn, vec![merged.into()]).unwrap();
         assert!(!tasks::get(conn, &task.id).unwrap().dirty);
+    }
+
+    #[test]
+    fn only_the_newest_entry_keeps_running() {
+        let conn = &mut connection();
+        let task = uuid::Uuid::new_v4().to_string();
+        let mut older = Entry::start(task.clone());
+        older.started_at -= Duration::hours(2);
+        let newer = Entry::start(task);
+        entries::save(conn, newer.clone()).unwrap();
+        entries::save(conn, older.clone()).unwrap();
+
+        assert!(entries::end_overlapped(conn).unwrap());
+        assert!(!entries::end_overlapped(conn).unwrap());
+
+        assert_eq!(entries::running(conn).unwrap().unwrap().id, newer.id);
+        let entries = entries::since(conn, older.started_at).unwrap();
+        assert_eq!(entries[0].ended_at, Some(newer.started_at));
     }
 
     #[test]
