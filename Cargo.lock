@@ -5882,6 +5882,7 @@ version = "0.18.1"
 dependencies = [
  "chrono",
  "serde",
+ "serde_json",
  "utoipa",
  "uuid",
 ]
