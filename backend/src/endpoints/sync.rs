@@ -1,5 +1,5 @@
 use axum::Json;
-use axum::extract::State;
+use axum::extract::{DefaultBodyLimit, State};
 use diesel::Connection;
 use shared::sync::{Changes, SyncRequest, SyncResponse};
 use utoipa_axum::router::OpenApiRouter;
@@ -7,15 +7,14 @@ use utoipa_axum::routes;
 
 use crate::app::{AppState, Db};
 use crate::authentication::session::Auth;
+use crate::config;
 use crate::database::manager;
 use crate::error::{ApiResult, AppError};
-use crate::models::entries::Entry;
-use crate::models::goals::Goal;
-use crate::models::routines::Routine;
-use crate::models::tasks::Task;
 
 pub fn router() -> OpenApiRouter<AppState> {
-    OpenApiRouter::new().routes(routes!(sync))
+    OpenApiRouter::new()
+        .routes(routes!(sync))
+        .layer(DefaultBodyLimit::max(config::SYNC_BODY_LIMIT))
 }
 
 #[utoipa::path(
@@ -24,7 +23,7 @@ pub fn router() -> OpenApiRouter<AppState> {
     request_body = SyncRequest,
     security(("access_token" = [])),
     responses(
-        (status = OK, description = "Rows changed since the cursor, including the pushed ones that were stored", body = SyncResponse),
+        (status = OK, description = "Rows changed since the cursor, including the pushed ones that were merged", body = SyncResponse),
         (status = UNAUTHORIZED, description = "Invalid access token"),
     )
 )]
@@ -42,16 +41,10 @@ pub async fn sync(
                 // revisions of the user only grow while no other sync of the user runs
                 manager::users::lock(conn, user)?;
 
-                manager::goals::upsert(conn, &rows(changes.goals, |row| Goal::new(user, row)))?;
-                manager::tasks::upsert(conn, &rows(changes.tasks, |row| Task::new(user, row)))?;
-                manager::entries::upsert(
-                    conn,
-                    &rows(changes.entries, |row| Entry::new(user, row)),
-                )?;
-                manager::routines::upsert(
-                    conn,
-                    &rows(changes.routines, |row| Routine::new(user, row)),
-                )?;
+                manager::goals::push(conn, user, &changes.goals)?;
+                manager::tasks::push(conn, user, &changes.tasks)?;
+                manager::entries::push(conn, user, &changes.entries)?;
+                manager::routines::push(conn, user, &changes.routines)?;
 
                 let (goals, goals_revision) = manager::goals::changed(conn, user, cursor)?;
                 let (tasks, tasks_revision) = manager::tasks::changed(conn, user, cursor)?;

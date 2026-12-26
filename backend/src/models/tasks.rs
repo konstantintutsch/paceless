@@ -1,5 +1,6 @@
 use chrono::{DateTime, NaiveDate, Utc};
 use diesel::prelude::*;
+use serde_json::Value;
 use uuid::Uuid;
 
 use crate::database::schema;
@@ -22,6 +23,8 @@ pub struct Task {
     pub completed_at: Option<DateTime<Utc>>,
     pub updated_at: DateTime<Utc>,
     pub deleted: bool,
+    /// When each field changed last
+    pub changed_at: Value,
 }
 
 impl Task {
@@ -41,6 +44,7 @@ impl Task {
             completed_at: task.completed_at,
             updated_at: task.updated_at,
             deleted: task.deleted,
+            changed_at: super::write_changed_at(&task.changed_at),
         }
     }
 }
@@ -61,6 +65,7 @@ impl From<Task> for shared::sync::Task {
             completed_at: task.completed_at,
             updated_at: task.updated_at,
             deleted: task.deleted,
+            changed_at: super::read_changed_at(task.changed_at),
         }
     }
 }

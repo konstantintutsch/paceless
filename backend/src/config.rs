@@ -108,3 +108,5 @@ pub const CREDENTIALS_RATE_LIMIT_REPLENISH_SECONDS: u64 = 60;
 
 /// Rows per insert, Postgres takes at most 65535 bind parameters per statement
 pub const SYNC_BATCH_ROWS: usize = 1000;
+/// Bytes of a sync request, a device pushes everything it has when it signs in
+pub const SYNC_BODY_LIMIT: usize = 64 * 1024 * 1024;
