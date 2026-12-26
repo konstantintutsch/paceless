@@ -157,18 +157,20 @@ pub fn create(conn: &mut PgConnection, user_id: Uuid, headers: &HeaderMap) -> Ap
     })
 }
 
-/// Swaps a refresh token for new tokens, the old refresh token stops working
+/// Swaps a refresh token for new tokens. The old refresh token works until the new one is used, so
+/// a device that never got the answer stays signed in.
 pub fn refresh(conn: &mut PgConnection, refresh_token: &str) -> ApiResult<Tokens> {
-    let session =
-        match manager::sessions::by_token_hash(conn, &credentials::hash_token(refresh_token)) {
-            Err(diesel::result::Error::NotFound) => return Err(AppError::Unauthorized),
-            result => result?,
-        };
+    let used = credentials::hash_token(refresh_token);
+    let session = match manager::sessions::by_token_hash(conn, &used) {
+        Err(diesel::result::Error::NotFound) => return Err(AppError::Unauthorized),
+        result => result?,
+    };
     let refresh_token = credentials::random_token();
 
     manager::sessions::renew(
         conn,
         session.id,
+        used,
         credentials::hash_token(&refresh_token),
         Utc::now() + Duration::days(config::SESSION_EXPIRE_DAYS),
     )?;

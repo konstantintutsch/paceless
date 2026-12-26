@@ -74,6 +74,7 @@ diesel::table! {
         created_at -> Timestamptz,
         last_used_at -> Timestamptz,
         expires_at -> Timestamptz,
+        previous_token_hash -> Nullable<Text>,
     }
 }
 
