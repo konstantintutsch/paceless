@@ -622,6 +622,7 @@ dependencies = [
  "log",
  "serde",
  "serde-saphyr",
+ "serde_json",
  "sha2",
  "shared",
  "tokio",

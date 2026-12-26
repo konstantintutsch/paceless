@@ -15,6 +15,8 @@ pub struct Entry {
     pub updated_at: NaiveDateTime,
     pub deleted: bool,
     pub dirty: bool,
+    /// When each field changed last, as JSON
+    pub changed_at: String,
 }
 
 impl Entry {
@@ -30,6 +32,7 @@ impl Entry {
             updated_at: now,
             deleted: false,
             dirty: true,
+            changed_at: "{}".to_string(),
         }
     }
 
@@ -50,6 +53,7 @@ impl From<Entry> for shared::sync::Entry {
             ended_at: entry.ended_at.map(|time| time.and_utc()),
             updated_at: entry.updated_at.and_utc(),
             deleted: entry.deleted,
+            changed_at: super::read_changed_at(&entry.changed_at),
         }
     }
 }
@@ -64,6 +68,7 @@ impl From<shared::sync::Entry> for Entry {
             updated_at: entry.updated_at.naive_utc(),
             deleted: entry.deleted,
             dirty: false,
+            changed_at: super::write_changed_at(&entry.changed_at),
         }
     }
 }

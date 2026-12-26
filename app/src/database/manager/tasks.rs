@@ -4,20 +4,7 @@ use diesel::prelude::*;
 use crate::database::schema::tasks;
 use crate::models::tasks::Task;
 
-super::synced!(
-    tasks,
-    Task,
-    goal_id,
-    routine_id,
-    title,
-    description,
-    day,
-    due,
-    due_early,
-    due_moved,
-    position,
-    completed_at
-);
+super::synced!(tasks, Task);
 
 /// Tasks of the days from `from` to `to`, by day and position
 pub fn between(
