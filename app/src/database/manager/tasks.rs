@@ -6,6 +6,19 @@ use crate::models::tasks::Task;
 
 super::synced!(tasks, Task);
 
+/// Stores a task the user completed. Its day counts as changed too, so it stays on the day it was
+/// completed on when a device that does not know of it yet has moved it to a later one.
+pub fn save_completed(conn: &mut SqliteConnection, task: Task) -> QueryResult<()> {
+    let id = task.id.clone();
+    save(conn, task)?;
+
+    let mut task = shared::sync::Task::from(get(conn, &id)?);
+    task.changed_at.insert("day".to_string(), task.updated_at);
+    let mut task = Task::from(task);
+    task.dirty = true;
+    replace(conn, &task)
+}
+
 /// Tasks of the days from `from` to `to`, by day and position
 pub fn between(
     conn: &mut SqliteConnection,

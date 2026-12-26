@@ -2,6 +2,7 @@
 
 use chrono::{Datelike, Duration, Local, NaiveDate, NaiveDateTime, NaiveTime, Timelike, Utc};
 use diesel::prelude::*;
+use shared::sync::Change;
 use slint::{ComponentHandle, Model, SharedString, VecModel};
 use std::rc::Rc;
 
@@ -208,7 +209,7 @@ impl App {
             let mut open = today::open(conn, day)?;
             open.insert(if top { 0 } else { open.len() }, task.clone());
             tasks::save(conn, task)?;
-            today::renumber(conn, open)
+            today::renumber(conn, open, Change::User)
         });
 
         id
@@ -239,7 +240,7 @@ impl App {
             task.position = today::open(conn, day)?.len() as i32;
             tasks::save(conn, task)?;
             let left = today::open(conn, from)?;
-            today::renumber(conn, left)
+            today::renumber(conn, left, Change::User)
         });
     }
 
@@ -287,7 +288,7 @@ impl App {
             let task = open.remove(from);
             open.insert(to.min(open.len()), task);
 
-            today::renumber(conn, open)
+            today::renumber(conn, open, Change::User)
         });
     }
 
@@ -519,7 +520,7 @@ fn complete(conn: &mut SqliteConnection, id: &str, time: NaiveDateTime) -> Query
         routine.next_variant += 1;
         routines::save(conn, routine)?;
     }
-    tasks::save(conn, task)
+    tasks::save_completed(conn, task)
 }
 
 /// Stored UTC time of the local time `minutes` from the midnight starting `day`
