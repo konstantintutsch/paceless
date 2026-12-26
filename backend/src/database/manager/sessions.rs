@@ -12,25 +12,31 @@ pub fn create(conn: &mut PgConnection, session: NewSession) -> QueryResult<Sessi
         .get_result(conn)
 }
 
-/// The unexpired session of a refresh token
+/// The unexpired session of a refresh token, its current one or the one replaced last
 pub fn by_token_hash(conn: &mut PgConnection, hash: &str) -> QueryResult<Session> {
     sessions::table
-        .filter(sessions::refresh_token_hash.eq(hash))
+        .filter(
+            sessions::refresh_token_hash
+                .eq(hash)
+                .or(sessions::previous_token_hash.eq(hash)),
+        )
         .filter(sessions::expires_at.gt(Utc::now()))
         .select(Session::as_select())
         .first(conn)
 }
 
-/// Replaces the refresh token and extends the session
+/// Replaces the refresh token `used` and extends the session
 pub fn renew(
     conn: &mut PgConnection,
     id: Uuid,
+    used: String,
     hash: String,
     expires_at: DateTime<Utc>,
 ) -> QueryResult<()> {
     diesel::update(sessions::table.find(id))
         .set((
             sessions::refresh_token_hash.eq(hash),
+            sessions::previous_token_hash.eq(used),
             sessions::expires_at.eq(expires_at),
             sessions::last_used_at.eq(Utc::now()),
         ))
