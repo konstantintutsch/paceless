@@ -252,7 +252,7 @@ fn installed() -> Option<PathBuf> {
 
 /// Newest version on the website if it is newer than the app
 fn newer() -> Result<Option<String>, String> {
-    let release: Release = sync::agent()
+    let release: Release = sync::agent(None)
         .get(format!("{WEBSITE}/releases/release.json"))
         .call()
         .and_then(|mut response| response.body_mut().read_json())
@@ -279,7 +279,7 @@ fn parse(version: &str) -> Option<[u64; 3]> {
 
 /// Downloads and verifies the archive of `version`, reporting the share downloaded from 0 to 1
 fn download(version: &str, progress: impl Fn(f32)) -> Result<Vec<u8>, String> {
-    let agent = sync::agent();
+    let agent = sync::agent(None);
     let url = format!(
         "{WEBSITE}/releases/{}",
         ARCHIVE.replace("{version}", version)

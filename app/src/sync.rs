@@ -24,6 +24,10 @@ const INTERVAL: Duration = Duration::from_secs(60);
 #[cfg(not(target_arch = "wasm32"))]
 const CONNECT_TIMEOUT: Duration = Duration::from_secs(10);
 
+/// Of a whole request to the sync server, so one that stops answering does not block the requests
+/// after it
+const REQUEST_TIMEOUT: Duration = Duration::from_secs(60);
+
 /// Sync server of devices that have not chosen one, set by `PACELESS_SERVER` at build time, empty
 /// without one
 pub const DEFAULT_SERVER: &str = env!("PACELESS_DEFAULT_SERVER");
@@ -49,11 +53,13 @@ pub fn url(server: &str) -> String {
     }
 }
 
-/// HTTP client for the sync server and the updates from the website
+/// HTTP client for the sync server and the updates from the website, whose downloads may take
+/// longer than any `timeout` of a whole request
 #[cfg(not(target_arch = "wasm32"))]
-pub fn agent() -> ureq::Agent {
+pub fn agent(timeout: Option<Duration>) -> ureq::Agent {
     ureq::Agent::config_builder()
         .timeout_connect(Some(CONNECT_TIMEOUT))
+        .timeout_global(timeout)
         .build()
         .new_agent()
 }
@@ -129,7 +135,10 @@ impl Client {
         body: Option<&B>,
     ) -> Result<R, Error> {
         let mut request = gloo_net::http::RequestBuilder::new(&format!("{}{path}", self.server))
-            .method(method.parse().expect("Invalid HTTP method"));
+            .method(method.parse().expect("Invalid HTTP method"))
+            .abort_signal(Some(&web_sys::AbortSignal::timeout_with_u32(
+                REQUEST_TIMEOUT.as_millis() as u32,
+            )));
         if let Some(token) = token {
             request = request.header("Authorization", &format!("Bearer {token}"));
         }
@@ -275,7 +284,7 @@ impl Sync {
         let (sender, receiver) = async_channel::unbounded::<Job>();
         let mut client = Client {
             #[cfg(not(target_arch = "wasm32"))]
-            agent: agent(),
+            agent: agent(Some(REQUEST_TIMEOUT)),
             server: url(&app.server()),
             refresh_token: app.preference(REFRESH_TOKEN_KEY),
             access_token: None,
@@ -444,5 +453,27 @@ impl Sync {
     pub fn reset(app: &App) {
         app.set_preference(CURSOR_KEY, None);
         app.set_preference(SYNCED_AT_KEY, None);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn requests_to_a_server_that_stops_answering_end() {
+        // accepts connections, but never answers
+        let server = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let mut client = Client {
+            agent: agent(Some(Duration::from_millis(200))),
+            server: format!("http://{}", server.local_addr().unwrap()),
+            refresh_token: Some("token".to_string()),
+            access_token: None,
+        };
+
+        let result = pollster::block_on(client.call::<(), ()>("GET", "/users/me", None));
+
+        assert!(matches!(result, Err(Error::Network)));
+        assert!(client.refresh_token.is_some());
     }
 }

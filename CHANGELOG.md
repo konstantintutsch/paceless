@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Fixed
+
+- The apps give up on a request to the sync server after 60 seconds, instead of no longer syncing until they are opened again when the server stops answering
+
 ## [0.18.1] - 2026-12-04
 
 ### Fixed
